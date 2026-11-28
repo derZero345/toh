@@ -24,6 +24,8 @@
  *   @radialpoint PART FILE  write "x y" of an open radial menu part (radial_part_point: center, ring.N,
  *                    parent.N) to FILE
  *   @clickradial PART  left click on a radial menu part
+ *   @panelrect ID PART FILE  write "x y w h" of a part of an open panel (panel.h; hud_part_rect's names) to FILE
+ *   @clickpanel ID PART      left click in the middle of a part of an open panel
  * A wait that times out ends the program with exit status 3.
  * --auto-file makes every file dialog (images, :save, :load) return the given file.
  * --port sets the port :host listens on (default 41234). TOH_NO_PORTMAP=1 skips the router.
@@ -34,6 +36,7 @@
 #include "font.h"
 #include "hud.h"
 #include "hud_game.h"
+#include "panel.h"
 #include "radial_game.h"
 #include "session.h"
 #include "settings.h"
@@ -199,6 +202,28 @@ static int run_script_line(const char *line, const char **screenshot) {
             FILE *f = file[0] ? fopen(file, "w") : NULL;
             if (!f) {
                 fprintf(stderr, "@hudrect: cannot write \"%s\"\n", file);
+            } else {
+                fprintf(f, "%d %d %d %d\n", (int)r.x, (int)r.y, (int)r.w, (int)r.h);
+                fclose(f);
+            }
+        }
+    } else if (!strcmp(cmd, "panelrect") || !strcmp(cmd, "clickpanel")) {
+        char id[64] = { 0 }, part[64] = { 0 }, file[256] = { 0 };
+        sscanf(arg, "%63s %63s %255s", id, part, file);
+        HudScreen scr = hud_game_screen();
+        panel_set_screen(&scr);
+        HudRect r;
+        if (!panel_part_rect(id, part, &r)) {
+            fprintf(stderr, "@%s: no part \"%s\" of panel \"%s\"\n", cmd, part, id);
+        } else if (cmd[0] == 'c') {
+            float cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+            push_motion(cx, cy, 0);
+            push_mouse_button(cx, cy, SDL_BUTTON_LEFT, true);
+            push_mouse_button(cx, cy, SDL_BUTTON_LEFT, false);
+        } else {
+            FILE *f = file[0] ? fopen(file, "w") : NULL;
+            if (!f) {
+                fprintf(stderr, "@panelrect: cannot write \"%s\"\n", file);
             } else {
                 fprintf(f, "%d %d %d %d\n", (int)r.x, (int)r.y, (int)r.w, (int)r.h);
                 fclose(f);

@@ -4,6 +4,7 @@
 #include "draw.h"
 #include "hud_game.h"
 #include "hud_theme.h"
+#include "panel.h"
 #include "move_ui.h"
 #include "target_ui.h"
 #include "blocks.h"
@@ -1197,6 +1198,15 @@ static void draw_radial(void) {
     radial_draw();
 }
 
+/* ---- panels (on top of everything: panel.h) ---------------------------------------------------------------- */
+
+static void draw_panels(void) {
+    HudScreen s = hud_game_screen();
+    panel_set_screen(&s);
+    panel_update(gh->console.active); /* typing goes to the console while it is open */
+    panel_draw();
+}
+
 bool gfx_draw_frame(const char *screenshot_path) {
     bool theme_fading = theme_fade_step();
     const Theme *t = gfx_theme();
@@ -1217,6 +1227,7 @@ bool gfx_draw_frame(const char *screenshot_path) {
     draw_test_mode();
     draw_console();
     draw_radial();
+    draw_panels();
 
     dr_end_and_render(t->primary, screenshot_path);
     return bars_moving || theme_fading || radial_moving;

@@ -7,6 +7,7 @@
 #include "target_ui.h"
 #include "move_ui.h"
 #include "radial_game.h"
+#include "panel.h"
 
 #include <stdio.h>
 
@@ -343,10 +344,40 @@ static void zoom_at_cursor(int notches) {
     else gfx_zoom(notches, (Vec2){ gh->winW / 2, gh->winH / 2 }, true);
 }
 
+/* the HUD's text-field handling, run on the top panel's surface (panel_run_on_top); Tab goes on to panel_keys */
+static bool panel_edit_key(const void *arg) {
+    SDL_Keycode key = *(const SDL_Keycode *)arg;
+    return key != SDLK_TAB && hud_game_text_key(key);
+}
+static bool panel_text_input(const void *arg) { return hud_game_text((const char *)arg); }
+
+/* Keys for the open panels while the console is closed. True = used. A modal panel keeps every other key from the
+ * map, except the modifiers, Ctrl / Alt + Enter (console, log), ':' (the console, so :q always works) and
+ * Ctrl + / - (UI size). */
+static bool panel_keys(const SDL_KeyboardEvent *k) {
+    SDL_Keycode key = k->key;
+    bool enter = key == SDLK_RETURN || key == SDLK_KP_ENTER;
+    if (key == SDLK_TAB) return panel_key(PANEL_KEY_TAB);
+    if (key == SDLK_ESCAPE) return panel_key(PANEL_KEY_ESCAPE);
+    if (enter && !gh->isCtrlDown && !gh->isAltDown) return k->repeat ? panel_any_modal() : panel_key(PANEL_KEY_ENTER);
+    if (!panel_any_modal()) return false;
+    switch (key) {
+    case SDLK_LSHIFT: case SDLK_RSHIFT: case SDLK_LCTRL: case SDLK_RCTRL: case SDLK_LALT: case SDLK_RALT:
+    case SDLK_RETURN: case SDLK_KP_ENTER: case SDLK_PERIOD: case SDLK_COLON: case SDLK_SEMICOLON:
+        return false;
+    case SDLK_PLUS: case SDLK_KP_PLUS: case SDLK_EQUALS: case SDLK_MINUS: case SDLK_KP_MINUS:
+        return !gh->isCtrlDown;
+    default:
+        return true;
+    }
+}
+
 static void key_pressed(const SDL_KeyboardEvent *k) {
     SDL_Keycode key = k->key;
     CON->swallowText = false;
+    if (!CON->active && panel_text_focused() && panel_run_on_top(panel_edit_key, &key)) return; /* a panel's field */
     if (!CON->active && hud_game_text_key(key)) return; /* the HUD's name field has the focus */
+    if (!CON->active && panel_any_open() && panel_keys(k)) return;
 
     if (CON->active) {
         switch (key) {
@@ -486,6 +517,7 @@ static void text_input(const char *text) {
     }
     SDL_Keymod mods = SDL_GetModState();
     if (mods & (SDL_KMOD_CTRL | SDL_KMOD_LALT)) return;
+    if (!CON->active && panel_text_focused() && panel_run_on_top(panel_text_input, text)) return;
     if (!CON->active && hud_game_text(text)) return; /* the HUD's name field has the focus */
     if (!CON->active) return;
     console_insert(text);
@@ -499,6 +531,7 @@ void io_handle_event(const SDL_Event *e) {
         gh->mouseActive = true;
         gh->mousePos = (Vec2){ e->button.x, e->button.y };
         if (e->button.button == SDL_BUTTON_LEFT) {
+            if (panel_mouse_down(gh->mousePos.x, gh->mousePos.y)) break; /* a panel, or outside a modal one */
             if (radial_game_mouse_down(gh->mousePos)) break; /* the open menu takes every left press */
             if (hud_game_mouse_down(gh->mousePos)) break;     /* the HUD keeps its clicks from the map */
             Hex h;
@@ -512,6 +545,7 @@ void io_handle_event(const SDL_Event *e) {
         } else if (e->button.button == SDL_BUTTON_RIGHT) {
             rclick_pending = false;
             hud_game_right_down(); /* the name field loses the focus */
+            if (panel_right_down(gh->mousePos.x, gh->mousePos.y)) break;
             if (radial_game_right_down(gh->mousePos)) break; /* closed the menu */
             if (move_ui_active()) { /* a right click cancels choosing a tile */
                 move_ui_cancel();
@@ -540,7 +574,7 @@ void io_handle_event(const SDL_Event *e) {
     case SDL_EVENT_MOUSE_BUTTON_UP:
         if (e->button.button == SDL_BUTTON_LEFT) {
             Vec2 p = { e->button.x, e->button.y };
-            if (!radial_game_mouse_up(p)) hud_game_mouse_up(p);
+            if (!panel_mouse_up(p.x, p.y) && !radial_game_mouse_up(p)) hud_game_mouse_up(p);
             gh->LMBDown = false;
         } else if (e->button.button == SDL_BUTTON_RIGHT) {
             gh->RMBDown = false;
@@ -555,6 +589,13 @@ void io_handle_event(const SDL_Event *e) {
         if (rclick_pending && (p.x - rclick_at.x) * (p.x - rclick_at.x) + (p.y - rclick_at.y) * (p.y - rclick_at.y) >
                                   RCLICK_SLOP * RCLICK_SLOP)
             rclick_pending = false; /* a drag, not a click */
+        bool held = (e->motion.state & (SDL_BUTTON_LMASK | SDL_BUTTON_MMASK | SDL_BUTTON_RMASK)) != 0;
+        if (panel_mouse_move(p.x, p.y, held)) { /* over a panel (or a modal one is open): nothing below reacts */
+            gh->mousePos = p;
+            gh->hasTileUnderMouse = false;
+            da_clear(&gh->entityPreviewTiles);
+            break;
+        }
         if (radial_game_mouse_move(p)) { /* over the open menu: nothing under it is highlighted */
             gh->mousePos = p;
             gh->hasTileUnderMouse = false;
@@ -583,7 +624,9 @@ void io_handle_event(const SDL_Event *e) {
         int notches = -y; /* Java: positive rotation = towards the user */
         if (notches == 0 && gh->isShiftDown) notches = -x;
         gh->mousePos = (Vec2){ e->wheel.mouse_x, e->wheel.mouse_y };
-        if (hud_game_contains(gh->mousePos) || radial_game_contains(gh->mousePos)) break;
+        if (panel_contains(gh->mousePos.x, gh->mousePos.y) || hud_game_contains(gh->mousePos) ||
+            radial_game_contains(gh->mousePos))
+            break;
         mouse_wheel(notches);
         break;
     }
@@ -598,6 +641,7 @@ void io_handle_event(const SDL_Event *e) {
         break;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
         hud_clear_hover(); /* a held slider press stays */
+        panel_clear_hover();
         radial_clear_hover();
         break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
@@ -606,6 +650,7 @@ void io_handle_event(const SDL_Event *e) {
         gh->WDown = gh->ADown = gh->SDown = gh->DDown = false;
         gh->LMBDown = gh->RMBDown = false;
         hud_cancel_press(); /* a release we won't see */
+        panel_cancel_press();
         radial_cancel_press();
         rclick_pending = false;
         gh->hasDragStart = false;

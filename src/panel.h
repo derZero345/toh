@@ -86,7 +86,7 @@ bool panel_key(PanelKey k);
 /* Does the top panel have a focused text field? */
 bool panel_text_focused(void);
 /* Runs fn(arg) with the top panel's surface selected (the HUD's text-field key and text functions work on it), and
- * dispatches what it sent. False without a panel. */
+ * dispatches what it sent. Returns fn's result; false without a panel. */
 bool panel_run_on_top(bool (*fn)(const void *arg), const void *arg);
 /* A part of a panel (hud_part_rect's names), for scripts and tests. False if it isn't open or has no such part. */
 bool panel_part_rect(const char *id, const char *part, HudRect *out);

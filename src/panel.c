@@ -367,8 +367,8 @@ bool panel_run_on_top(bool (*fn)(const void *arg), const void *arg) {
     Panel *p = top();
     if (!p) return false;
     Sel s = enter(p);
-    fn(arg);
+    bool used = fn(arg);
     leave(s);
     panel_flush();
-    return true;
+    return used;
 }

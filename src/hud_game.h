@@ -11,6 +11,7 @@ void hud_game_shutdown(void);
  * frame while bars move, else 0. True while a bar is still moving. */
 bool hud_game_update(float dt);
 void hud_game_refresh_screen(void); /* sets the HUD's screen now (scripts ask for part rectangles before a frame) */
+HudScreen hud_game_screen(void); /* the HUD's (and the panels') screen right now */
 /* May the viewer see this character's HP? The GM (or playing alone): any character; a player: their own and
  * those in a party with one of their own (party.h). */
 bool hud_can_see(const Entity *e);
