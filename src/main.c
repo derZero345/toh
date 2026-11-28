@@ -24,6 +24,8 @@
  *   @radialpoint PART FILE  write "x y" of an open radial menu part (radial_part_point: center, ring.N,
  *                    parent.N) to FILE
  *   @clickradial PART  left click on a radial menu part
+ *   @toastfile FILE  write the toasts on screen (one per line) to FILE
+ *   @clicklogbutton  left click in the middle of the toolbox's log button (it moves up while the log view is open)
  *   @panelrect ID PART FILE  write "x y w h" of a part of an open panel (panel.h; hud_part_rect's names) to FILE
  *   @clickpanel ID PART      left click in the middle of a part of an open panel
  * A wait that times out ends the program with exit status 3.
@@ -37,6 +39,7 @@
 #include "hud.h"
 #include "hud_game.h"
 #include "panel.h"
+#include "toast.h"
 #include "radial_game.h"
 #include "session.h"
 #include "settings.h"
@@ -256,6 +259,21 @@ static int run_script_line(const char *line, const char **screenshot) {
             fclose(f);
         } else {
             fprintf(stderr, "@logfile: cannot write \"%s\"\n", arg);
+        }
+    } else if (!strcmp(cmd, "clicklogbutton")) {
+        Rect r = toolbox_log_rect(&gh->toolbox, gh->winH - console_panel_rect().h);
+        float cx = (float)r.x + (float)r.w / 2, cy = (float)r.y + (float)r.h / 2;
+        push_motion(cx, cy, 0);
+        push_mouse_button(cx, cy, SDL_BUTTON_LEFT, true);
+        push_mouse_button(cx, cy, SDL_BUTTON_LEFT, false);
+    } else if (!strcmp(cmd, "toastfile")) { /* the toasts on screen now, one per line */
+        FILE *f = fopen(arg, "w");
+        if (f) {
+            int n = console_log_visible() ? 0 : toast_visible(SDL_GetTicks());
+            for (int i = 0; i < n; i++) fprintf(f, "%s\n", toast_text(i));
+            fclose(f);
+        } else {
+            fprintf(stderr, "@toastfile: cannot write \"%s\"\n", arg);
         }
     } else if (!strcmp(cmd, "touch")) {
         FILE *f = fopen(arg, "w");

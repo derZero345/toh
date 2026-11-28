@@ -41,6 +41,15 @@ The console at the bottom of the window takes all commands. It is hidden when th
 | Mouse wheel over the console | Scroll the log (long lines wrap to the console's width; a new message scrolls back to the newest line) |
 | `:h` / `:h <command>` | List the commands / help for one command |
 
+**Without the console.** The bottom square of the toolbox (three lines) opens the **log view**: the last five log
+lines at the bottom of the window, without the input line. The mouse wheel over it scrolls the log; the keys keep
+controlling the map. Click the square again to close it (it has a blue outline while open). Opening the console
+shows the console instead.
+
+While the log isn't on screen (log view closed, console closed or its log hidden with Alt + Enter), every new log
+line pops up for 4 seconds above the HUD. At most four are shown, the newest at the bottom. A long one wraps to two
+lines and is cut after that. Opening the log view or the console clears them.
+
 Most commands have a long and a short form (`character` / `:c`). Double quotes keep spaces inside one argument:
 `:c name "Mao Clausewitz"`. When the game asks a yes/no question in the
 console, type `y` or `n` (or `yes` / `no`) and press Enter. Enter alone also means yes. Anything else is not
@@ -704,6 +713,7 @@ the theme you chose with `:t` for the next start.
 | 1 … 9, 0 (console closed; also on the keypad) | Use hotbar slot 1–10 (once per key press; holding does not repeat) |
 | `:cl` | Clear the log and command history |
 | `:d` | Debug mode on / off (tile coordinates at the mouse) |
+| Log button (bottom of the toolbox) | Open / close the log view (see section 1) |
 
 The HUD at the bottom centre holds the character's tab, its HP and stamina bars, its STR and AGI beside the HP bar
 (they show "—" while no character is shown) and a hotbar of ten slots (keys 1–9 and 0). While you create a

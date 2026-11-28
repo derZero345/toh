@@ -269,6 +269,8 @@ typedef struct {
 void toolbox_init(Toolbox *tb, const char *resource_dir);
 void toolbox_free(Toolbox *tb);
 void toolbox_change_size(Toolbox *tb, int delta);
+/* The log button: the bottom square of the toolbox strip, which is strip_h high. */
+Rect toolbox_log_rect(const Toolbox *tb, int strip_h);
 
 bool measure_line(Measure *m, Vec2 *a, Vec2 *b);
 bool measure_finish(Measure *m); /* true => all measurements were cleared */
@@ -312,6 +314,7 @@ typedef struct {
     int logScroll; /* wrapped log lines scrolled back from the newest (0: the newest is at the bottom) */
     bool active;
     bool showLog;
+    bool logView; /* the log without the input line while the console is closed (the toolbox's log button) */
     int fontSize;
 
     struct { struct Marker **items; int count, cap; } diceMarkers;
@@ -326,6 +329,8 @@ void console_scroll_log(int notches);
 void console_clear_logs(void);
 void console_clear_history(void); /* the command history (:cl) */
 void console_toggle_log(void);
+void console_toggle_log_view(void); /* the toolbox's log button */
+bool console_log_visible(void);     /* the log is on screen: the log view, or the console with its log */
 void console_change_font_size(int delta);
 int  console_panel_height(void);
 Rect console_panel_rect(void);

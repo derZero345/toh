@@ -8,6 +8,7 @@
 #include "savefmt.h"
 #include "session.h"
 #include "commands.h"
+#include "toast.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -180,6 +181,7 @@ void console_log(const char *fmt, ...) {
     va_end(ap);
     da_push(&C->logs, str_dup(buf));
     C->logScroll = 0; /* show the new message */
+    if (!console_log_visible()) toast_push(buf, SDL_GetTicks());
 }
 
 void console_write_log(FILE *f) {
@@ -201,6 +203,13 @@ void console_clear_logs(void) {
 
 void console_toggle_log(void) { C->showLog = !C->showLog; }
 
+bool console_log_visible(void) { return (C->active && C->showLog) || (!C->active && C->logView); }
+
+void console_toggle_log_view(void) {
+    C->logView = !C->logView;
+    if (C->logView) toast_clear(); /* the log shows those lines now */
+}
+
 void console_change_font_size(int delta) {
     C->fontSize += delta;
     if (C->fontSize < 4) C->fontSize = 4;
@@ -211,9 +220,15 @@ int console_panel_height(void) {
 }
 
 Rect console_panel_rect(void) {
-    if (!C->active) return (Rect){ 0, gh->winH, gh->winW, 0 };
-    int h = console_panel_height();
-    return (Rect){ 0, gh->winH - h, gh->winW, h };
+    if (C->active) {
+        int h = console_panel_height();
+        return (Rect){ 0, gh->winH - h, gh->winW, h };
+    }
+    if (C->logView) { /* the log lines only */
+        int h = 1 + C->fontSize * 8 / 5 * CONSOLE_LOG_LINES;
+        return (Rect){ 0, gh->winH - h, gh->winW, h };
+    }
+    return (Rect){ 0, gh->winH, gh->winW, 0 };
 }
 
 /* ---- text editing ------------------------------------------------------------------------- */

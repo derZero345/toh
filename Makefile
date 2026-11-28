@@ -135,6 +135,7 @@ e2e: $(BIN) build/toh-relay
 	./tests/e2e_hud.sh
 	./tests/e2e_radial.sh
 	./tests/e2e_settings.sh
+	./tests/e2e_log.sh
 	./tests/e2e_moves.sh
 	./tests/e2e_attack.sh
 	./tests/e2e_create.sh

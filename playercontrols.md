@@ -206,6 +206,7 @@ On other tiles the entries are placeholders: choosing one writes `Menu: <entry> 
 
 | Input | Action |
 |---|---|
+| Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
 | Ctrl + Enter | Open / close the console |
 | Alt + Enter | Show / hide the log |
 | Up / Down in the console | Earlier commands |

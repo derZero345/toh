@@ -52,6 +52,7 @@ in the Java version.
 | WASD | pan (Shift = fast, Ctrl = medium, Alt = paused) |
 | Arrow keys | move the keyboard cursor; Right Shift + Up/Down zooms |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
+| Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
 | Ctrl + C / V / A | copy / paste / select all entities |
@@ -167,7 +168,7 @@ screenshot, which makes headless-ish regression checks possible:
 ```
 
 See the comment at the top of `src/main.c` for the full action list (including `@waitnet`, `@waitfile`,
-`@waitbars` (waits until the HUD bars stop moving), `@hudrect` / `@clickhud` (HUD part positions), `@radialpoint` / `@clickradial` (radial menu parts), `@rdown` / `@rdrag` / `@rup` (a right drag) and `@touch`, which `tests/e2e_net.sh` uses to synchronize a host and a client).
+`@waitbars` (waits until the HUD bars stop moving), `@hudrect` / `@clickhud` (HUD part positions), `@radialpoint` / `@clickradial` (radial menu parts), `@panelrect` / `@clickpanel` (parts of open panels), `@clicklogbutton` and `@toastfile` (the log button and the toasts on screen), `@rdown` / `@rdrag` / `@rup` (a right drag) and `@touch`, which `tests/e2e_net.sh` uses to synchronize a host and a client).
 
 ## Differences from the Java version
 

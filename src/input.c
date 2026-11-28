@@ -214,6 +214,14 @@ static bool toolbox_pressed(void) {
     return false;
 }
 
+/* A press on the toolbox's log button opens or closes the log view; true = it hit it. */
+static bool log_button_pressed(void) {
+    int strip_h = gh->winH - console_panel_rect().h;
+    if (!rect_contains(toolbox_log_rect(&gh->toolbox, strip_h), gh->mousePos)) return false;
+    console_toggle_log_view();
+    return true;
+}
+
 static void lmb_pressed(void) {
     gh->LMBDown = true;
     toolbox_pressed();
@@ -532,6 +540,7 @@ void io_handle_event(const SDL_Event *e) {
         gh->mousePos = (Vec2){ e->button.x, e->button.y };
         if (e->button.button == SDL_BUTTON_LEFT) {
             if (panel_mouse_down(gh->mousePos.x, gh->mousePos.y)) break; /* a panel, or outside a modal one */
+            if (log_button_pressed()) break;
             if (radial_game_mouse_down(gh->mousePos)) break; /* the open menu takes every left press */
             if (hud_game_mouse_down(gh->mousePos)) break;     /* the HUD keeps its clicks from the map */
             Hex h;

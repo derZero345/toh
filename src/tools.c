@@ -46,6 +46,10 @@ void toolbox_free(Toolbox *tb) {
     tb->ntools = 0;
 }
 
+Rect toolbox_log_rect(const Toolbox *tb, int strip_h) {
+    return (Rect){ 1, strip_h - tb->size + 1, tb->size - 2, tb->size - 2 };
+}
+
 void toolbox_change_size(Toolbox *tb, int delta) {
     tb->size += delta;
     for (int i = 0; i < tb->ntools; i++) {

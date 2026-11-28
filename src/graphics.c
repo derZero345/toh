@@ -5,6 +5,7 @@
 #include "hud_game.h"
 #include "hud_theme.h"
 #include "panel.h"
+#include "toast.h"
 #include "move_ui.h"
 #include "target_ui.h"
 #include "blocks.h"
@@ -213,6 +214,7 @@ bool gfx_change_theme(const char *name) {
 void gfx_toggle_console(void) {
     gh->console.active = !gh->console.active;
     gh->console.swallowText = false;
+    if (gh->console.active) toast_clear(); /* the console's log shows those lines */
 }
 
 void gfx_set_console_visibility(bool visible) {
@@ -1075,6 +1077,14 @@ static void draw_toolbox(void) {
         Rect r = tb->tools[tb->selected].hitbox;
         dr_stroke_rect(r.x, r.y, r.w, r.h, 2, COLOR_BLUE);
     }
+    /* the log button at the bottom: three lines like text */
+    Rect lr = toolbox_log_rect(tb, (int)h);
+    Color ink = t->primary;
+    for (int i = 0; i < 3; i++) {
+        float ly = lr.y + lr.h * (0.3f + 0.2f * (float)i), lx = lr.x + lr.w * 0.2f;
+        dr_line(lx, ly, lx + lr.w * (i == 2 ? 0.4f : 0.6f), ly, fmaxf(1.5f, lr.h / 14.0f), ink);
+    }
+    if (gh->console.logView) dr_stroke_rect(lr.x, lr.y, lr.w, lr.h, 2, COLOR_BLUE);
     dr_clear_clip();
 }
 
@@ -1108,13 +1118,22 @@ static void draw_log(Console *con, float x, float y, float w, float line_h, Colo
 
 static void draw_console(void) {
     Console *con = &gh->console;
-    if (!con->active) return;
+    if (!con->active && !con->logView) return;
     const Theme *t = gfx_theme();
     Rect r = console_panel_rect();
     float fs = (float)con->fontSize;
     float input_h = fminf((float)r.h, (float)(con->fontSize * 8 / 5 + 2));
     float ascent, descent;
     dr_font_metrics(FONT_PLAIN, fs, &ascent, &descent);
+    if (!con->active) { /* the log view: the log without the input line */
+        dr_fill_rect(r.x, r.y, r.w, r.h, color_alpha(t->primary, 220));
+        float line_h = ((float)r.h - 10) / CONSOLE_LOG_LINES;
+        dr_set_clip(r.x + 5, r.y, r.w - 10, r.h);
+        draw_log(con, r.x + 5, r.y + 5, r.w - 10, line_h, t->secondary);
+        dr_clear_clip();
+        draw_border(r.x, r.y, r.w, r.h, t->secondary);
+        return;
+    }
 
     /* log lines on a translucent background */
     if (con->showLog) {
@@ -1176,6 +1195,49 @@ static void draw_top_label(const char *text, int row, Color bg) {
 }
 
 /* ":tm": a label while test mode is on, so nobody forgets it; below it the round's phase (phases.h) */
+/* ---- toasts (toast.h): the newest log lines above the HUD while the log is hidden -------------------------- */
+
+static bool toasts_shown; /* in the previous frame: keep redrawing so they fade */
+
+static void draw_toasts(void) {
+    Uint64 now = SDL_GetTicks();
+    int n = console_log_visible() ? 0 : toast_visible(now);
+    toasts_shown = n > 0;
+    if (n == 0) return;
+    float s = gh->console.fontSize > 0 ? (float)gh->console.fontSize / 16.0f : 1;
+    float fs = HUD_THEME.font * s, pad = HUD_THEME.tipPad * s, gap = 6 * s, lh = fs * HUD_LINE_HEIGHT;
+    float maxw = 460 * s, ascent, descent;
+    dr_font_metrics(FONT_PLAIN, fs, &ascent, &descent);
+    HudRect hud;
+    float bottom = (float)console_panel_rect().y;
+    if (hud_part_rect("tab", &hud) || hud_part_rect("panel", &hud)) bottom = hud.y; /* the tab is above the panel */
+    float left = (float)gh->toolbox.size, y = bottom - gap;
+    for (int i = n - 1; i >= 0; i--) { /* the newest at the bottom */
+        const char *text = toast_text(i);
+        TextSpan sp[2];
+        int lines = text_wrap(FONT_PLAIN, fs, text, maxw - 2 * pad, sp, 2);
+        if (lines > 2) lines = 2;
+        float w = 0;
+        char line[2][TOAST_TEXT_MAX];
+        for (int k = 0; k < lines; k++) {
+            snprintf(line[k], sizeof(line[k]), "%.*s", sp[k].len, text + sp[k].start);
+            float lw = dr_text_width(FONT_PLAIN, fs, line[k]);
+            if (lw > w) w = lw;
+        }
+        w += 2 * pad;
+        float h = (float)lines * lh + 2 * pad, x = left + ((float)gh->winW - left - w) / 2;
+        y -= h;
+        if (y < 0) break;
+        dr_set_alpha(toast_alpha(i, now));
+        hud_draw_panel((HudRect){ x, y, w, h }, s * 0.6f);
+        for (int k = 0; k < lines; k++)
+            dr_text(FONT_PLAIN, fs, x + pad, y + pad + (float)k * lh + (lh + ascent - descent) / 2, HUD_THEME.text,
+                    line[k]);
+        dr_set_alpha(1);
+        y -= gap;
+    }
+}
+
 static void draw_test_mode(void) {
     int row = 0;
     if (gh->testMode) draw_top_label("TEST MODE", row++, HUD_THEME.accent[HUD_ACCENT_GOLD]);
@@ -1225,10 +1287,11 @@ bool gfx_draw_frame(const char *screenshot_path) {
     draw_toolbox();
     draw_hud();
     draw_test_mode();
+    draw_toasts();
     draw_console();
     draw_radial();
     draw_panels();
 
     dr_end_and_render(t->primary, screenshot_path);
-    return bars_moving || theme_fading || radial_moving;
+    return bars_moving || theme_fading || radial_moving || toasts_shown;
 }
