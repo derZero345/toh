@@ -25,6 +25,9 @@
  *                          (HUD_SLIDER) is available but not in the config.
  *   Text fields, buttons and the other controls: see hud_create.c, whose rows hud_game.c swaps in while a
  *                          character is created or the viewer has none.
+ *   Floating panels (dialogs, menus): panel.h. They are surfaces of their own (hud_surface_new / hud_select) with
+ *                          the same rows and components; dialog.h has ready-made message and confirm dialogs.
+ *   Wrapped text:          a label with .lines > 1 wraps over up to that many lines.
  */
 #ifndef TOH_HUD_H
 #define TOH_HUD_H
