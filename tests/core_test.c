@@ -9,6 +9,7 @@
 #include "hud_create.h"
 #include "panel.h"
 #include "dialog.h"
+#include "commands.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -68,6 +69,7 @@ extern bool stub_clip_on;
 extern int stub_log_count;
 extern Texture *stub_background;
 extern int stub_bad_releases;
+extern int stub_theme_changes, stub_log_clears, stub_history_clears, stub_gm_toggles;
 int stub_refs(Texture *t);
 
 static int failures, checks;
@@ -4341,6 +4343,61 @@ static void test_dialogs(void) {
     panel_flush();
 }
 
+/* ---- shared commands (A2) ---- */
+
+static void test_commands(void) {
+    reset_table();
+    settings_init(NULL); /* memory only */
+    snprintf(app.themes[0].name, sizeof(app.themes[0].name), "light");
+    snprintf(app.themes[1].name, sizeof(app.themes[1].name), "dark");
+    app.nthemes = 2;
+    app.currentTheme = 0;
+
+    /* a theme is chosen and remembered; an unknown one changes nothing */
+    cmd_theme_set("dark");
+    CHECK(app.currentTheme == 1 && settings_get("theme") && !strcmp(settings_get("theme"), "dark"));
+    cmd_theme_set("nope");
+    CHECK(app.currentTheme == 1 && !strcmp(settings_get("theme"), "dark"));
+
+    cmd_clear();
+    CHECK(stub_log_clears == 1 && stub_history_clears == 1);
+
+    bool dbg = app.debugMode;
+    cmd_debug_toggle();
+    CHECK(app.debugMode == !dbg);
+    cmd_debug_toggle();
+
+    /* the HUD: on, off, toggle; on the main surface even while another one is selected */
+    HudSurface *a = hud_surface_new(T_ROWS_BTN, 1), *prev = hud_select(a);
+    cmd_hud(0);
+    hud_select(NULL);
+    CHECK(!hud_visible());
+    hud_select(a);
+    cmd_hud(-1);
+    hud_select(prev);
+    hud_surface_free(a);
+    CHECK(hud_visible());
+    cmd_hud(1);
+    CHECK(hud_visible());
+
+    /* test mode: the GM switches it; "already" when it doesn't change; players can't */
+    cmd_test_mode(1);
+    CHECK(app.testMode);
+    cmd_test_mode(1);
+    CHECK(app.testMode && !strcmp(stub_last_log, "Test mode is already on"));
+    cmd_test_mode(-1);
+    CHECK(!app.testMode);
+    stub_client = true;
+    cmd_test_mode(1);
+    CHECK(!app.testMode && !strcmp(stub_last_log, ops_result_text(OPR_GM_ONLY)));
+    cmd_game_master_toggle();
+    CHECK(stub_gm_toggles == 0 && !strcmp(stub_last_log, ops_result_text(OPR_GM_ONLY)));
+    stub_client = false;
+    cmd_game_master_toggle();
+    CHECK(stub_gm_toggles == 1);
+    settings_free();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4402,6 +4459,7 @@ int main(void) {
     test_panels();
     test_panel_input();
     test_dialogs();
+    test_commands();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

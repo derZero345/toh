@@ -398,10 +398,14 @@ static void cmd_theme(Args *a) {
     }
 }
 
-static void cmd_clear(void) {
+void console_clear_history(void) {
     for (int i = 0; i < C->history.count; i++) free(C->history.items[i]);
     da_clear(&C->history);
     C->historyIndex = 0;
+}
+
+static void cmd_clear(void) {
+    console_clear_history();
     console_clear_logs();
 }
 

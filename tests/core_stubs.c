@@ -199,3 +199,19 @@ void io_select_entity(const Entity *e) {
     da_push(&gh->selectedEntities, e->id);
     gh->hasSelectedEntity = true;
 }
+
+/* commands.c's calls into graphics.c, console.c and input.c */
+int stub_theme_changes, stub_log_clears, stub_history_clears, stub_gm_toggles;
+bool gfx_change_theme(const char *name) {
+    for (int i = 0; i < gh->nthemes; i++)
+        if (!strcmp(gh->themes[i].name, name)) {
+            gh->currentTheme = i;
+            stub_theme_changes++;
+            return true;
+        }
+    console_log("Unknown theme: %s", name);
+    return false;
+}
+void console_clear_logs(void) { stub_log_clears++; }
+void console_clear_history(void) { stub_history_clears++; }
+void io_toggle_game_master(void) { stub_gm_toggles++; }

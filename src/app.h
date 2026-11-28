@@ -324,6 +324,7 @@ void console_log(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void console_write_log(FILE *f); /* every log line, oldest first (scripts) */
 void console_scroll_log(int notches);
 void console_clear_logs(void);
+void console_clear_history(void); /* the command history (:cl) */
 void console_toggle_log(void);
 void console_change_font_size(int delta);
 int  console_panel_height(void);
