@@ -4102,6 +4102,32 @@ static void test_hud_surfaces(void) {
     CHECK(hud_part_rect("hp", &r));
 }
 
+static void test_hud_placement(void) {
+    const HudTheme *t = &HUD_THEME;
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    float w = 100 + 2 * t->padding, h = t->controlH + 2 * t->padding;
+    HudSurface *a = hud_surface_new(T_ROWS_BTN, 1);
+    HudSurface *prev = hud_select(a);
+    hud_set_screen(&scr);
+    hud_begin_frame();
+    HudRect r;
+    CHECK(hud_part_rect("panel", &r)); /* new surfaces are centred right of the toolbox */
+    CHECK(near(r.x, 32 + (800 - 32 - w) / 2, 0.01f) && near(r.y, (600 - h) / 2, 0.01f));
+    hud_set_placement(HUD_PLACE_AT, 500, 100);
+    CHECK(hud_part_rect("panel", &r) && near(r.x, 500, 0.01f) && near(r.y, 100, 0.01f));
+    hud_set_placement(HUD_PLACE_AT, 790, 590); /* kept inside the window */
+    CHECK(hud_part_rect("panel", &r) && near(r.x, 800 - t->margin - w, 0.01f) &&
+          near(r.y, 600 - t->margin - h, 0.01f));
+    hud_set_placement(HUD_PLACE_AT, 0, 0); /* and right of the toolbox */
+    CHECK(hud_part_rect("panel", &r) && near(r.x, 32 + t->margin, 0.01f) && near(r.y, t->margin, 0.01f));
+    hud_set_target("Title", "", true); /* the tab goes above the panel, inside the window */
+    CHECK(hud_part_rect("panel", &r) && near(r.y, t->margin + t->tabH + t->tabGap, 0.01f));
+    hud_set_placement(HUD_PLACE_BOTTOM, 0, 0);
+    CHECK(hud_part_rect("panel", &r) && near(r.y, 600 - t->margin - h, 0.01f));
+    hud_select(prev);
+    hud_surface_free(a);
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4157,6 +4183,7 @@ int main(void) {
     test_action_menu();
     test_settings();
     test_hud_surfaces();
+    test_hud_placement();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

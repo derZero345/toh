@@ -16,6 +16,8 @@ typedef struct {
     int nrows;
     HudScreen screen;
     HudTarget target;
+    HudPlacement place;
+    float px, py;
     /* the result */
     float scale;
     HudRect panel, tab, close;
@@ -40,6 +42,8 @@ struct HudSurface {
     bool visible;
     HudUiState ui;
     bool pressActive; /* a left press started on this surface and is still held */
+    HudPlacement place;
+    float px, py;
     Layout layout;
     /* the focused text field: its flat element index, its text and the caret (a byte offset) */
     struct { int idx; char text[HUD_TEXT_MAX]; int caret; } edit;
@@ -49,7 +53,7 @@ struct HudSurface {
 
 static HudSurface main_surface = {
     .rows = HUD_ROWS, .nrows = -1, .screen = { 800, 600, 600, 0, 1 }, .visible = true,
-    .ui = UI_NONE_INIT, .edit = { -1, "", 0 },
+    .ui = UI_NONE_INIT, .edit = { -1, "", 0 }, .place = HUD_PLACE_BOTTOM,
 };
 static HudSurface *S = &main_surface; /* the selected surface */
 
@@ -71,6 +75,7 @@ HudSurface *hud_surface_new(const HudRow *r, int n) {
     s->visible = true;
     s->ui = UI_NONE;
     s->edit.idx = -1;
+    s->place = HUD_PLACE_CENTER;
     return s;
 }
 
@@ -78,6 +83,12 @@ void hud_surface_free(HudSurface *s) {
     if (!s || s == &main_surface) return;
     if (S == s) S = &main_surface;
     free(s);
+}
+
+void hud_set_placement(HudPlacement p, float x, float y) {
+    S->place = p;
+    S->px = x;
+    S->py = y;
 }
 
 static int row_count(void) { return S->nrows < 0 ? HUD_NROWS : S->nrows; }
@@ -368,11 +379,27 @@ static void layout_compute(void) {
         }
         h += rowh[i] + (i > 0 ? t->rowGap * s : 0);
     }
-    float x = (S->screen.winW - w) / 2;
-    if (x < S->screen.left + t->margin * s) x = S->screen.left + t->margin * s;
-    float side = t->plusSize * s, gap = t->elemGap * s;
-    if (S->plus && x < S->screen.left + t->margin * s + side + gap) x = S->screen.left + t->margin * s + side + gap;
-    float y = S->screen.bottom - t->margin * s - h;
+    float side = t->plusSize * s, gap = t->elemGap * s, lo = S->screen.left + t->margin * s;
+    float tab_room = S->target.shown ? (t->tabH + t->tabGap) * s : 0, x, y;
+    if (S->place == HUD_PLACE_BOTTOM) {
+        x = (S->screen.winW - w) / 2;
+        if (x < lo) x = lo;
+        if (S->plus && x < lo + side + gap) x = lo + side + gap;
+        y = S->screen.bottom - t->margin * s - h;
+    } else {
+        if (S->place == HUD_PLACE_CENTER) {
+            x = S->screen.left + (S->screen.winW - S->screen.left - w) / 2;
+            y = (S->screen.bottom - h + tab_room) / 2;
+        } else {
+            x = S->px;
+            y = S->py + tab_room;
+        }
+        float hi_x = S->screen.winW - t->margin * s - w, hi_y = S->screen.bottom - t->margin * s - h;
+        if (x > hi_x) x = hi_x;
+        if (x < lo) x = lo;
+        if (y > hi_y) y = hi_y;
+        if (y < t->margin * s + tab_room) y = t->margin * s + tab_room;
+    }
     S->layout.panel = (HudRect){ x, y, w, h };
     S->layout.plusRect = S->plus ? (HudRect){ x - gap - side, y + h - side, side, side } : (HudRect){ 0 };
     S->layout.plus = S->plus;
@@ -409,6 +436,9 @@ static void layout_compute(void) {
     S->layout.nrows = n;
     S->layout.screen = S->screen;
     S->layout.target = S->target;
+    S->layout.place = S->place;
+    S->layout.px = S->px;
+    S->layout.py = S->py;
     S->layout.valid = true;
     layout_count++;
 }
@@ -421,6 +451,7 @@ static bool same_target(const HudTarget *a, const HudTarget *b) {
 /* Recomputes only when something the layout depends on changed. */
 static void ensure_layout(void) {
     if (S->layout.valid && S->layout.rows == S->rows && S->layout.nrows == row_count() && S->layout.plus == S->plus &&
+        S->layout.place == S->place && S->layout.px == S->px && S->layout.py == S->py &&
         memcmp(&S->layout.screen, &S->screen, sizeof(S->screen)) == 0 && same_target(&S->layout.target, &S->target))
         return;
     layout_compute();

@@ -180,6 +180,11 @@ HudSurface *hud_select(HudSurface *s);
 HudSurface *hud_surface_new(const HudRow *rows, int n);
 /* Frees s; the main surface is never freed. If s was selected, the main surface is selected. */
 void hud_surface_free(HudSurface *s);
+/* Where the selected surface goes: the bottom centre (the HUD), the centre of the map area (right of the toolbox,
+ * above the console), or with the top left corner of its tab (of the panel when it has no tab) at x, y. It is kept
+ * inside the window in every case. */
+typedef enum { HUD_PLACE_BOTTOM, HUD_PLACE_CENTER, HUD_PLACE_AT } HudPlacement;
+void hud_set_placement(HudPlacement p, float x, float y);
 
 /* ---- screen and layout ---- */
 
