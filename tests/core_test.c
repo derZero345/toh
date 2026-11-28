@@ -8,6 +8,7 @@
 #include "hud_game.h"
 #include "hud_create.h"
 #include "panel.h"
+#include "dialog.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -4304,6 +4305,42 @@ static void test_panel_input(void) {
     CHECK(!panel_run_on_top(t_focus_next, NULL)); /* no panel */
 }
 
+static int t_answers;
+static bool t_ok;
+static void t_answer(bool ok, void *ctx) {
+    t_answers++;
+    t_ok = ok;
+    CHECK(ctx == &t_answers);
+}
+
+static void test_dialogs(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    t_answers = 0;
+    dialog_confirm("Unsaved changes", "Load anyway?", "Load", "Cancel", t_answer, &t_answers);
+    CHECK(dialog_is_open() && panel_any_modal());
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect("dialog", "dialog.text", &r) && panel_part_rect("dialog", "dialog.cancel", &r));
+    CHECK(panel_key(PANEL_KEY_ENTER) && t_answers == 1 && t_ok && !dialog_is_open()); /* Enter = the OK button */
+    dialog_confirm("T", "Q?", "Yes", "No", t_answer, &t_answers);
+    panel_update(false);
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && t_answers == 2 && !t_ok); /* Esc = cancel */
+    dialog_confirm("T", "Q?", "Yes", "No", t_answer, &t_answers);
+    dialog_confirm("T", "Other?", "Yes", "No", t_answer, &t_answers); /* replaces the first: it is cancelled */
+    CHECK(t_answers == 3 && !t_ok && dialog_is_open());
+    panel_update(false);
+    CHECK(panel_part_rect("dialog", "dialog.cancel", &r));
+    panel_mouse_down(r.x + 2, r.y + 2);
+    panel_mouse_up(r.x + 2, r.y + 2);
+    CHECK(t_answers == 4 && !t_ok && !dialog_is_open());
+    dialog_message("Saved", "The table was saved.");
+    panel_update(false);
+    CHECK(dialog_is_open() && !panel_part_rect("dialog", "dialog.cancel", &r)); /* only OK */
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !dialog_is_open() && t_answers == 4);
+    panel_flush();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4364,6 +4401,7 @@ int main(void) {
     test_hud_label_lines();
     test_panels();
     test_panel_input();
+    test_dialogs();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
