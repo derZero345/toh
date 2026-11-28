@@ -116,7 +116,8 @@ TOH_JOINCODE_FILE="$out/code" timeout 90 ./toh --size 600x400 --port "$port" --a
     --exec "@click $C" --exec ":c speed 6" \
     --exec ":r 2d6" --exec ":r 0d6" --exec ":tm off" \
     --exec "@touch $out/host-changed" \
-    --exec "@waitfile $out/claimed" --exec "@wait 30" --exec "y" --exec "@touch $out/granted" \
+    --exec "@waitfile $out/claimed" --exec "@wait 30" --exec "@clickpanel question q.yes" --exec "@wait 5" \
+    --exec "@touch $out/granted" \
     --exec "@waitfile $out/client-checked" --exec "@wait 30" \
     --exec "@shot $out/host-claim.png" \
     --exec "@waitfile $out/requested" --exec "@wait 30" --exec "@shot $out/host-request.png" --exec "y" \

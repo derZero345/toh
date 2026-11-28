@@ -51,9 +51,14 @@ line pops up for 4 seconds above the HUD. At most four are shown, the newest at 
 lines and is cut after that. Opening the log view or the console clears them.
 
 Most commands have a long and a short form (`character` / `:c`). Double quotes keep spaces inside one argument:
-`:c name "Mao Clausewitz"`. When the game asks a yes/no question in the
-console, type `y` or `n` (or `yes` / `no`) and press Enter. Enter alone also means yes. Anything else is not
-taken as an answer: the log says "Please answer y or n" and the question is asked again.
+`:c name "Mao Clausewitz"`.
+
+When the game asks a yes/no question, a **Question** card appears at the top right of the window with **No** and
+**Yes** (the question without its "(y/n)"). Click one, or press **Y** or **N** (console closed, no text field
+focused). The card has no ✕ and doesn't block the map. The question is also in the console's input line: there you
+can type `y` or `n` (or `yes` / `no`) and press Enter; Enter alone also means yes, and anything else is not taken
+as an answer (the log says "Please answer y or n" and the question is asked again). The console doesn't open by
+itself for a question.
 
 ## 2. Camera and view
 
@@ -114,7 +119,7 @@ Your new character has full HP and stamina and no owner; give it away with `:c o
 **Typed.** `:c [stats]` with no character selected creates one, then opens a file dialog for its image (PNG). It
 is placed on:
 - the selected tile, if exactly one is selected;
-- every selected tile, if several are selected (the console asks first);
+- every selected tile, if several are selected (a question card asks first: "Create 3 characters, one on each selected tile?");
 - otherwise the tile under the mouse.
 
 Stats can be given right away, e.g. `:c name Mao size 3 str 1 agi 2` or
@@ -653,22 +658,22 @@ Bans last until `:unban` or the end of the session. Players behind the same rout
 school a ban can also keep out classmates. The log then says "Turned away ... (same address)"; `:unban` them if
 needed.
 
-**Claims:** a player can select an unowned character and type `:claim`. The console then asks you
-"<player> wants to claim character #... Allow? (y/n)". Type `y` or `n` and press Enter (Enter alone is yes;
-anything else asks again). Several requests wait in line; each player can have at most 3 waiting.
+**Claims:** a player can select an unowned character and type `:claim`. A question card asks you
+"<player> wants to claim character #... Allow?": click **Yes** or **No**, press Y or N, or type y / n in the console
+(Enter alone is yes). While more requests wait, the card says "+2 more waiting". Several requests wait in line; each player can have at most 3 waiting.
 
 **Player-created characters:**
 - Players can create their own character through the bar's **+ Create character** (while they have none of their
   own; the same steps as yours, see section 4) or with `:c [stats]` on an empty tile, and a picture (at most
   512×512). Their attributes go from −2 to 3 ("Attributes go from -2 to 3").
-- Your log says "<player> asks for a new character.", and the console asks, for example,
-  `Bob: new character Mao [2|7] size 1 HP 15 speed 5 init 0 ST 10 STR 1 AGI 2 COG 0 SPI 0. Allow? (y/n)` (the name
+- Your log says "<player> asks for a new character.", and a question card asks, for example,
+  `Bob: new character Mao [2|7] size 1 HP 15 speed 5 init 0 ST 10 STR 1 AGI 2 COG 0 SPI 0. Allow?` (the name
   only if they gave one). Until you answer, the player's bar shows `Waiting for the GM: Mao`.
 - If a player's request can't be sent (their log says why, e.g. "The picture is too large" or "Could not send that
   to the host"), their draft is kept: they are still placing it (or on the summary) and can try again.
 - While the question is open, only your screen shows the picture faintly on that tile, so you can check it.
-- On `y` the character is created for everyone with full HP and stamina and belongs to that player ("The GM
-  accepted your character."); on `n` the player is told "The GM declined your character."
+- On yes the character is created for everyone with full HP and stamina and belongs to that player ("The GM
+  accepted your character."); on no the player is told "The GM declined your character."
 - If the character no longer fits there (see **Sharing tiles**), nothing is created and the log says so.
 - Change its stats afterwards with `:c` like any other character.
 - These requests share the limit of 3 waiting requests per player with claims. With 3 new characters waiting, the
@@ -781,7 +786,7 @@ Players can:
 - end their declaring turn with `:i next`;
 - roll dice (at most 10 rolls in 10 seconds);
 - ask for existing characters with `:claim`, or for a new one of their own through the bar's **+ Create
-  character** (while they have none) or `:c` (attributes −2 to 3; you answer y/n);
+  character** (while they have none) or `:c` (attributes −2 to 3; you answer yes or no);
 - jump to waypoints and coordinates;
 - use the measure and attack tools, the tile menu (without the entries only you see) and their own characters' action menu;
 - save a copy of the table;

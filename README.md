@@ -42,6 +42,7 @@ in the Java version.
 | Left click (or Enter in keyboard mode) | select tile / entity |
 | Right click (or Right-Shift + Enter) | tool action (drag start, measure point, place attack) |
 | Right click without moving (Drag tool) | tile menu: a ring of entries around the tile; Esc / click outside closes; the GM's Create character on empty tiles |
+| Question card (top right) | yes/no questions (claims, players' new characters, creating on several tiles): No / Yes, or the Y / N keys; typing y / n in the console still works |
 | Right click your character (Drag tool) | action menu: Minor / Info / Mental / Major / Take back; during initiative actions are declared on the character's turn and happen in the resolution phase (Take back undoes the last declaration); its move actions (Walk, Run, Crawl, Step, Sprint) move it on its turn, Recover (1d4) / Full Recover restore its stamina, Major action -> Attack attacks a tile in range in a direction (up / left / right / neutral), and Major action -> Block blocks directions on a tile (switch Up / Right / Left on, confirm in the centre; so far only placeholder attacks and blocks), and Major action -> Dodge steps to an adjacent tile; attacks on the tile left meet the dodge (DV 1d8 + AGI against AV + ET) |
 | + Create character (bar, when you have no character) / + box left of the bar (GM) | create a character in steps: name, size, attributes (STR / AGI shown beside the HP bar), picture, then place it (left click a green tile; Esc / right click back; Enter / Right-Shift + Enter in keyboard mode, but the steps need the mouse) |
 | Shift + left click | move the selected character inside its (green) range (players: outside initiative) |
@@ -82,9 +83,9 @@ along and cannot read the game.
    needs a VPN.
 2. Players: `:join <code> <name>`. Their table is replaced by the GM's; camera, zoom and theme stay their own.
 3. The GM gives characters to players with `:c owner <name>`, or a player selects an unowned character and asks
-   with `:claim` (the GM answers y/n in the console). A player without a character can also create one of their own
+   with `:claim` (the GM answers on a question card). A player without a character can also create one of their own
    through the bar's **+ Create character**, or with `:c [stats]` on an empty tile and a picture; the GM sees the
-   stats and attributes and a faint preview and answers y/n.
+   stats and attributes and a faint preview and answers yes or no.
 
 Players can move their own characters (Shift + click inside the green range; while initiative runs only on their
 turn), change the HP, stamina and name of their own characters, see the HP of characters in a party with one of

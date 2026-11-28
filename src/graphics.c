@@ -6,6 +6,7 @@
 #include "hud_theme.h"
 #include "panel.h"
 #include "toast.h"
+#include "question_ui.h"
 #include "move_ui.h"
 #include "target_ui.h"
 #include "blocks.h"
@@ -507,10 +508,9 @@ void gfx_spawn_character(int size, int maxhealth, int speed, int initiative, int
         snprintf(c->name, sizeof(c->name), "%s", name ? name : "");
         snprintf(c->party, sizeof(c->party), "%s", party ? party : "");
         for (int i = 0; i < ATTR_COUNT; i++) c->attr[i] = attr ? attr[i] : 0;
-        gfx_set_console_visibility(true);
         char msg[128];
-        snprintf(msg, sizeof(msg), "are you sure you want to create [%d] Characters: (Y/N)", gh->selectedTiles.count);
-        console_confirm(msg, spawn_confirmed, NULL);
+        snprintf(msg, sizeof(msg), "Create %d characters, one on each selected tile? (y/n)", gh->selectedTiles.count);
+        console_confirm(msg, spawn_confirmed, NULL); /* the question card shows it (question_ui.h) */
         return;
     } else if (gh->hasTileUnderMouse) {
         da_push(&tiles, gh->tileUnderMouse);
@@ -1265,6 +1265,7 @@ static void draw_radial(void) {
 static void draw_panels(void) {
     HudScreen s = hud_game_screen();
     panel_set_screen(&s);
+    question_ui_update();
     panel_update(gh->console.active); /* typing goes to the console while it is open */
     panel_draw();
 }

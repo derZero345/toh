@@ -898,7 +898,6 @@ static void ask_next_request(void) {
                      p->name, named, c->spec.tile.row, c->spec.tile.col, c->spec.size, c->spec.maxHealth,
                      c->spec.speed, c->spec.initiative, st, at);
         }
-        gfx_set_console_visibility(true);
         S.claimAsked = console_confirm(q, request_answer, NULL);
         return;
     }

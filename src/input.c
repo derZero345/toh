@@ -386,6 +386,12 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
     if (!CON->active && panel_text_focused() && panel_run_on_top(panel_edit_key, &key)) return; /* a panel's field */
     if (!CON->active && hud_game_text_key(key)) return; /* the HUD's name field has the focus */
     if (!CON->active && panel_any_open() && panel_keys(k)) return;
+    /* Y / N answer the open question (the card) while the console is closed */
+    if (!CON->active && !k->repeat && console_confirm_busy() && !gh->isCtrlDown && !gh->isAltDown &&
+        (key == SDLK_Y || key == SDLK_N)) {
+        console_answer(key == SDLK_Y);
+        return;
+    }
 
     if (CON->active) {
         switch (key) {
