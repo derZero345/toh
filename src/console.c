@@ -7,6 +7,7 @@
 #include "party.h"
 #include "savefmt.h"
 #include "session.h"
+#include "commands.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -384,18 +385,8 @@ static bool parse_int_arg(const char *s, int *out) {
 }
 
 static void cmd_theme(Args *a) {
-    if (a->argc > 1) {
-        /* remembered for the next start; a theme shown by :load is not */
-        if (gfx_change_theme(a->argv[1]) && !settings_set("theme", gh->themes[gh->currentTheme].name))
-            console_log("Could not save the theme to %s", settings_path());
-        return;
-    }
-    console_log("The following themes are available:");
-    for (int i = 0; i < gh->nthemes; i++) {
-        const Theme *t = &gh->themes[i];
-        console_log("%s: Primary ff%02x%02x%02x, Secondary ff%02x%02x%02x", t->name,
-                    t->primary.r, t->primary.g, t->primary.b, t->secondary.r, t->secondary.g, t->secondary.b);
-    }
+    if (a->argc > 1) cmd_theme_set(a->argv[1]);
+    else cmd_theme_list();
 }
 
 void console_clear_history(void) {
@@ -404,10 +395,6 @@ void console_clear_history(void) {
     C->historyIndex = 0;
 }
 
-static void cmd_clear(void) {
-    console_clear_history();
-    console_clear_logs();
-}
 
 static bool is_delete(const char *arg) { return strcmp(arg, "delete") == 0 || strcmp(arg, "d") == 0; }
 
@@ -1066,17 +1053,14 @@ void console_command(const char *raw) {
     else if (!strcmp(cmd, "load") || !strcmp(cmd, ":load"))     load_command(rest_of_line(input, rest, sizeof(rest)), false);
     else if (!strcmp(cmd, "load!") || !strcmp(cmd, ":load!"))   load_command(rest_of_line(input, rest, sizeof(rest)), true);
     else if (!strcmp(cmd, "background") || !strcmp(cmd, ":b"))  gfx_set_background_image(a.argc > 1 ? a.argv[1] : NULL);
-    else if (!strcmp(cmd, "debug") || !strcmp(cmd, ":d"))       gh->debugMode = !gh->debugMode;
+    else if (!strcmp(cmd, "debug") || !strcmp(cmd, ":d"))       cmd_debug_toggle();
     else if (!strcmp(cmd, "character") || !strcmp(cmd, ":c"))   cmd_character(&a);
     else if (!strcmp(cmd, "wall") || !strcmp(cmd, ":w"))        cmd_wall(&a);
     else if (!strcmp(cmd, "entity") || !strcmp(cmd, ":e"))      cmd_entity(&a);
     else if (!strcmp(cmd, "help") || !strcmp(cmd, ":h"))        cmd_help(&a);
     else if (!strcmp(cmd, "roll") || !strcmp(cmd, ":r"))        cmd_roll(&a);
     else if (!strcmp(cmd, "grid") || !strcmp(cmd, ":g"))        submit_simple(OP_GRID_ORIENTATION);
-    else if (!strcmp(cmd, "gamemaster") || !strcmp(cmd, ":gm")) {
-        if (session_is_client()) console_log("%s", ops_result_text(OPR_GM_ONLY));
-        else io_toggle_game_master();
-    }
+    else if (!strcmp(cmd, "gamemaster") || !strcmp(cmd, ":gm")) cmd_game_master_toggle();
     else if (!strcmp(cmd, "host") || !strcmp(cmd, ":host")) {
         bool direct = a.argc > 1 && !strcmp(a.argv[1], "--direct");
         int at = direct ? 2 : 1;
@@ -1107,25 +1091,16 @@ void console_command(const char *raw) {
     else if (!strcmp(cmd, "party") || !strcmp(cmd, ":party"))
         party_log(session_is_client() ? session_my_name() : NULL);
     else if (!strcmp(cmd, "hud") || !strcmp(cmd, ":hud")) {
-        if (a.argc == 1) hud_set_visible(!hud_visible());
-        else if (a.argc == 2 && !strcmp(a.argv[1], "on")) hud_set_visible(true);
-        else if (a.argc == 2 && !strcmp(a.argv[1], "off")) hud_set_visible(false);
+        if (a.argc == 1) cmd_hud(-1);
+        else if (a.argc == 2 && !strcmp(a.argv[1], "on")) cmd_hud(1);
+        else if (a.argc == 2 && !strcmp(a.argv[1], "off")) cmd_hud(0);
         else console_log("Usage: :hud [on|off]");
     }
     else if (!strcmp(cmd, "testmode") || !strcmp(cmd, ":tm")) {
-        bool on = !gh->testMode;
-        if (a.argc == 2 && !strcmp(a.argv[1], "on")) on = true;
-        else if (a.argc == 2 && !strcmp(a.argv[1], "off")) on = false;
-        if (a.argc > 2 || (a.argc == 2 && strcmp(a.argv[1], "on") && strcmp(a.argv[1], "off"))) {
-            console_log("Usage: :tm [on|off]");
-        } else if (session_is_client()) {
-            console_log("%s", ops_result_text(OPR_GM_ONLY));
-        } else if (on == gh->testMode) {
-            console_log("Test mode is already %s", on ? "on" : "off");
-        } else {
-            Op tm = { .type = OP_SET_TEST_MODE, .value = on };
-            ops_submit(&tm);
-        }
+        if (a.argc == 1) cmd_test_mode(-1);
+        else if (a.argc == 2 && !strcmp(a.argv[1], "on")) cmd_test_mode(1);
+        else if (a.argc == 2 && !strcmp(a.argv[1], "off")) cmd_test_mode(0);
+        else console_log("Usage: :tm [on|off]");
     }
     else if (!strcmp(cmd, "init") || !strcmp(cmd, ":i"))        cmd_init(&a);
     else if (!strcmp(cmd, "teleport") || !strcmp(cmd, "tp"))    cmd_teleport(&a);
