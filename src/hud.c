@@ -9,10 +9,78 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const HudRow *rows = HUD_ROWS;
-static int nrows = -1; /* -1: HUD_NROWS (not a constant expression, so it can't initialise this) */
+typedef struct {
+    bool valid;
+    /* what it was computed from */
+    const HudRow *rows;
+    int nrows;
+    HudScreen screen;
+    HudTarget target;
+    /* the result */
+    float scale;
+    HudRect panel, tab, close;
+    bool plus;
+    HudRect plusRect;
+    HudRect elems[HUD_MAX_ROWS][HUD_MAX_ROW_ELEMENTS];
+} Layout;
 
-static int row_count(void) { return nrows < 0 ? HUD_NROWS : nrows; }
+static const HudUiState UI_NONE = { .hover = -1, .press = -1, .hoverSub = -1, .pressSub = -1, .focus = -1,
+                                    .editText = "" };
+
+#define UI_NONE_INIT { .hover = -1, .press = -1, .hoverSub = -1, .pressSub = -1, .focus = -1, .editText = "" }
+
+struct HudSurface {
+    const HudRow *rows;
+    int nrows; /* -1: HUD_NROWS (rows is HUD_ROWS) */
+    HudValue values[HUD_MAX_VALUES];
+    int nvalues;
+    HudTarget target;
+    bool plus;
+    HudScreen screen;
+    bool visible;
+    HudUiState ui;
+    bool pressActive; /* a left press started on this surface and is still held */
+    Layout layout;
+    /* the focused text field: its flat element index, its text and the caret (a byte offset) */
+    struct { int idx; char text[HUD_TEXT_MAX]; int caret; } edit;
+    bool configChecked, configOk;
+    void (*handler)(const HudEvent *ev);
+};
+
+static HudSurface main_surface = {
+    .rows = HUD_ROWS, .nrows = -1, .screen = { 800, 600, 600, 0, 1 }, .visible = true,
+    .ui = UI_NONE_INIT, .edit = { -1, "", 0 },
+};
+static HudSurface *S = &main_surface; /* the selected surface */
+
+HudSurface *hud_main(void) { return &main_surface; }
+HudSurface *hud_selected(void) { return S; }
+
+HudSurface *hud_select(HudSurface *s) {
+    HudSurface *prev = S;
+    S = s ? s : &main_surface;
+    return prev;
+}
+
+HudSurface *hud_surface_new(const HudRow *r, int n) {
+    HudSurface *s = calloc(1, sizeof(*s));
+    if (!s) return NULL;
+    s->rows = r;
+    s->nrows = n;
+    s->screen = main_surface.screen;
+    s->visible = true;
+    s->ui = UI_NONE;
+    s->edit.idx = -1;
+    return s;
+}
+
+void hud_surface_free(HudSurface *s) {
+    if (!s || s == &main_surface) return;
+    if (S == s) S = &main_surface;
+    free(s);
+}
+
+static int row_count(void) { return S->nrows < 0 ? HUD_NROWS : S->nrows; }
 
 /* ---- config check ---- */
 
@@ -97,20 +165,15 @@ int hud_config_check(const HudRow *r, int n, char *err, size_t cap) {
 
 /* ---- values ---- */
 
-static HudValue values[HUD_MAX_VALUES];
-static int nvalues;
-static HudTarget target;
-static bool plus;
-
 void hud_begin_frame(void) {
-    nvalues = 0;
-    memset(&target, 0, sizeof(target));
-    plus = false;
+    S->nvalues = 0;
+    memset(&S->target, 0, sizeof(S->target));
+    S->plus = false;
 }
 
 static HudValue *find_value(const char *key) {
-    for (int i = 0; i < nvalues; i++)
-        if (strcmp(values[i].key, key) == 0) return &values[i];
+    for (int i = 0; i < S->nvalues; i++)
+        if (strcmp(S->values[i].key, key) == 0) return &S->values[i];
     return NULL;
 }
 
@@ -121,8 +184,8 @@ static HudValue *value_for(const char *key, HudElementType type) {
     HudValue *v = find_value(key);
     if (v && v->type == type) return v;
     if (!v) {
-        if (nvalues == HUD_MAX_VALUES) return NULL;
-        v = &values[nvalues++];
+        if (S->nvalues == HUD_MAX_VALUES) return NULL;
+        v = &S->values[S->nvalues++];
     }
     memset(v, 0, sizeof(*v));
     snprintf(v->key, sizeof(v->key), "%s", key);
@@ -131,16 +194,16 @@ static HudValue *value_for(const char *key, HudElementType type) {
 }
 
 void hud_set_target(const char *name, const char *extra, bool can_close) {
-    target.shown = true;
-    snprintf(target.name, sizeof(target.name), "%s", name ? name : "");
-    snprintf(target.extra, sizeof(target.extra), "%s", extra ? extra : "");
-    target.canClose = can_close;
+    S->target.shown = true;
+    snprintf(S->target.name, sizeof(S->target.name), "%s", name ? name : "");
+    snprintf(S->target.extra, sizeof(S->target.extra), "%s", extra ? extra : "");
+    S->target.canClose = can_close;
 }
 
-void hud_set_target_tip(const char *tip) { snprintf(target.tip, sizeof(target.tip), "%s", tip ? tip : ""); }
-void hud_set_plus(bool shown) { plus = shown; }
+void hud_set_target_tip(const char *tip) { snprintf(S->target.tip, sizeof(S->target.tip), "%s", tip ? tip : ""); }
+void hud_set_plus(bool shown) { S->plus = shown; }
 
-const HudTarget *hud_target(void) { return &target; }
+const HudTarget *hud_target(void) { return &S->target; }
 
 void hud_set_bar(const char *key, const HudBar *bar) {
     HudValue *v = value_for(key, HUD_BAR);
@@ -215,68 +278,41 @@ void hud_set_image(const char *key, Texture *tex) {
 
 /* ---- screen, visibility and layout ---- */
 
-static HudScreen screen = { 800, 600, 600, 0, 1 };
-static bool visible = true;
 static Color border;
 static bool border_set;
-static const HudUiState UI_NONE = { .hover = -1, .press = -1, .hoverSub = -1, .pressSub = -1, .focus = -1,
-                                    .editText = "" };
-static HudUiState ui = { .hover = -1, .press = -1, .hoverSub = -1, .pressSub = -1, .focus = -1, .editText = "" };
-static bool pressActive; /* a left press started on the HUD and is still held */
 
-typedef struct {
-    bool valid;
-    /* what it was computed from */
-    const HudRow *rows;
-    int nrows;
-    HudScreen screen;
-    HudTarget target;
-    /* the result */
-    float scale;
-    HudRect panel, tab, close;
-    bool plus;
-    HudRect plusRect;
-    HudRect elems[HUD_MAX_ROWS][HUD_MAX_ROW_ELEMENTS];
-} Layout;
-
-static Layout layout;
 static int layout_count;
 
-/* the focused text field: its flat element index, its text and the caret (a byte offset) */
-static struct { int idx; char text[HUD_TEXT_MAX]; int caret; } edit = { -1, "", 0 };
-
 static void ui_reset(void) {
-    ui = UI_NONE;
-    pressActive = false;
-    edit.idx = -1;
+    S->ui = UI_NONE;
+    S->pressActive = false;
+    S->edit.idx = -1;
 }
 
-static bool config_checked, config_ok;
-
 void hud_use_config(const HudRow *r, int n) {
-    rows = r ? r : HUD_ROWS;
-    nrows = r ? n : -1;
-    config_checked = false;
-    layout.valid = false;
+    S->rows = r ? r : HUD_ROWS;
+    S->nrows = r ? n : -1;
+    S->configChecked = false;
+    S->layout.valid = false;
     ui_reset();
 }
 
 /* Checks the config once per change; an invalid one is reported on stderr and the HUD then has no rows. */
 static bool cfg(void) {
-    if (!config_checked) {
+    if (!S->configChecked) {
         char err[160];
-        config_ok = hud_config_check(rows, row_count(), err, sizeof(err)) == 0;
-        if (!config_ok) fprintf(stderr, "HUD config: %s\n", err);
-        config_checked = true;
+        S->configOk = hud_config_check(S->rows, row_count(), err, sizeof(err)) == 0;
+        if (!S->configOk) fprintf(stderr, "HUD config: %s\n", err);
+        S->configChecked = true;
     }
-    return config_ok;
+    return S->configOk;
 }
 
 /* the HUD takes part: shown and its config is valid */
-static bool active(void) { return visible && cfg(); }
+static bool active(void) { return S->visible && cfg(); }
 
-void hud_set_screen(const HudScreen *s) { screen = *s; }
-bool hud_visible(void) { return visible; }
+void hud_set_screen(const HudScreen *s) { S->screen = *s; }
+bool hud_visible(void) { return S->visible; }
 
 void hud_set_border(Color c) {
     border = c;
@@ -286,15 +322,15 @@ void hud_set_border(Color c) {
 Color hud_border(void) { return border_set ? border : HUD_THEME.border; }
 
 void hud_set_visible(bool on) {
-    visible = on;
+    S->visible = on;
     ui_reset();
 }
 
 static const HudElement *element(int idx) {
-    return &rows[idx / HUD_MAX_ROW_ELEMENTS].elements[idx % HUD_MAX_ROW_ELEMENTS];
+    return &S->rows[idx / HUD_MAX_ROW_ELEMENTS].elements[idx % HUD_MAX_ROW_ELEMENTS];
 }
 static HudRect element_rect(int idx) {
-    return layout.elems[idx / HUD_MAX_ROW_ELEMENTS][idx % HUD_MAX_ROW_ELEMENTS];
+    return S->layout.elems[idx / HUD_MAX_ROW_ELEMENTS][idx % HUD_MAX_ROW_ELEMENTS];
 }
 static const HudComponent *component(const HudElement *e) { return HUD_COMPONENTS[e->type]; }
 
@@ -307,7 +343,7 @@ static float row_min_width(const HudRow *row, float s) {
 static float panel_width(float s) {
     float w = 0;
     for (int i = 0; i < row_count(); i++) {
-        float rw = row_min_width(&rows[i], s);
+        float rw = row_min_width(&S->rows[i], s);
         if (rw > w) w = rw;
     }
     return w + 2 * HUD_THEME.padding * s;
@@ -316,8 +352,8 @@ static float panel_width(float s) {
 static void layout_compute(void) {
     const HudTheme *t = &HUD_THEME;
     int n = row_count();
-    float s = screen.scale > 0 ? screen.scale : 1;
-    float w = panel_width(s), avail = screen.winW - screen.left - 2 * t->margin * s;
+    float s = S->screen.scale > 0 ? S->screen.scale : 1;
+    float w = panel_width(s), avail = S->screen.winW - S->screen.left - 2 * t->margin * s;
     if (w > avail) { /* narrow window: shrink, but not below minScale */
         float s2 = avail > 0 ? s * avail / w : 0;
         s = s2 > s * t->minScale ? s2 : s * t->minScale;
@@ -326,24 +362,24 @@ static void layout_compute(void) {
     float inner = w - 2 * t->padding * s, h = 2 * t->padding * s, rowh[HUD_MAX_ROWS];
     for (int i = 0; i < n; i++) {
         rowh[i] = 0;
-        for (int k = 0; k < rows[i].count; k++) {
-            float eh = component(&rows[i].elements[k])->height(&rows[i].elements[k], s);
+        for (int k = 0; k < S->rows[i].count; k++) {
+            float eh = component(&S->rows[i].elements[k])->height(&S->rows[i].elements[k], s);
             if (eh > rowh[i]) rowh[i] = eh;
         }
         h += rowh[i] + (i > 0 ? t->rowGap * s : 0);
     }
-    float x = (screen.winW - w) / 2;
-    if (x < screen.left + t->margin * s) x = screen.left + t->margin * s;
+    float x = (S->screen.winW - w) / 2;
+    if (x < S->screen.left + t->margin * s) x = S->screen.left + t->margin * s;
     float side = t->plusSize * s, gap = t->elemGap * s;
-    if (plus && x < screen.left + t->margin * s + side + gap) x = screen.left + t->margin * s + side + gap;
-    float y = screen.bottom - t->margin * s - h;
-    layout.panel = (HudRect){ x, y, w, h };
-    layout.plusRect = plus ? (HudRect){ x - gap - side, y + h - side, side, side } : (HudRect){ 0 };
-    layout.plus = plus;
+    if (S->plus && x < S->screen.left + t->margin * s + side + gap) x = S->screen.left + t->margin * s + side + gap;
+    float y = S->screen.bottom - t->margin * s - h;
+    S->layout.panel = (HudRect){ x, y, w, h };
+    S->layout.plusRect = S->plus ? (HudRect){ x - gap - side, y + h - side, side, side } : (HudRect){ 0 };
+    S->layout.plus = S->plus;
 
     float ry = y + t->padding * s;
     for (int i = 0; i < n; i++) {
-        const HudRow *row = &rows[i];
+        const HudRow *row = &S->rows[i];
         float free = inner - row_min_width(row, s);
         int nflex = 0;
         for (int k = 0; k < row->count; k++) nflex += component(&row->elements[k])->flex;
@@ -352,28 +388,28 @@ static void layout_compute(void) {
             const HudElement *e = &row->elements[k];
             const HudComponent *c = component(e);
             float ew = c->min_width(e, s) + (c->flex ? free / (float)nflex : 0), eh = c->height(e, s);
-            layout.elems[i][k] = (HudRect){ ex, ry + (rowh[i] - eh) / 2, ew, eh };
+            S->layout.elems[i][k] = (HudRect){ ex, ry + (rowh[i] - eh) / 2, ew, eh };
             ex += ew + t->elemGap * s;
         }
         ry += rowh[i] + t->rowGap * s;
     }
 
-    layout.tab = layout.close = (HudRect){ 0 };
-    if (target.shown) {
-        float tw = hud_tab_width(&target, s), th = t->tabH * s, cs = t->closeSize * s;
-        float tx = x + (w - tw) / 2, hi = screen.winW - t->margin * s - tw, lo = screen.left + t->margin * s;
+    S->layout.tab = S->layout.close = (HudRect){ 0 };
+    if (S->target.shown) {
+        float tw = hud_tab_width(&S->target, s), th = t->tabH * s, cs = t->closeSize * s;
+        float tx = x + (w - tw) / 2, hi = S->screen.winW - t->margin * s - tw, lo = S->screen.left + t->margin * s;
         if (tx > hi) tx = hi;
         if (tx < lo) tx = lo;
-        layout.tab = (HudRect){ tx, y - t->tabGap * s - th, tw, th };
-        if (target.canClose)
-            layout.close = (HudRect){ layout.tab.x + tw - t->tabPad * s - cs, layout.tab.y + (th - cs) / 2, cs, cs };
+        S->layout.tab = (HudRect){ tx, y - t->tabGap * s - th, tw, th };
+        if (S->target.canClose)
+            S->layout.close = (HudRect){ S->layout.tab.x + tw - t->tabPad * s - cs, S->layout.tab.y + (th - cs) / 2, cs, cs };
     }
-    layout.scale = s;
-    layout.rows = rows;
-    layout.nrows = n;
-    layout.screen = screen;
-    layout.target = target;
-    layout.valid = true;
+    S->layout.scale = s;
+    S->layout.rows = S->rows;
+    S->layout.nrows = n;
+    S->layout.screen = S->screen;
+    S->layout.target = S->target;
+    S->layout.valid = true;
     layout_count++;
 }
 
@@ -384,16 +420,16 @@ static bool same_target(const HudTarget *a, const HudTarget *b) {
 
 /* Recomputes only when something the layout depends on changed. */
 static void ensure_layout(void) {
-    if (layout.valid && layout.rows == rows && layout.nrows == row_count() && layout.plus == plus &&
-        memcmp(&layout.screen, &screen, sizeof(screen)) == 0 && same_target(&layout.target, &target))
+    if (S->layout.valid && S->layout.rows == S->rows && S->layout.nrows == row_count() && S->layout.plus == S->plus &&
+        memcmp(&S->layout.screen, &S->screen, sizeof(S->screen)) == 0 && same_target(&S->layout.target, &S->target))
         return;
     layout_compute();
 }
 
 float hud_layout_scale(void) {
-    if (!cfg()) return screen.scale > 0 ? screen.scale : 1;
+    if (!cfg()) return S->screen.scale > 0 ? S->screen.scale : 1;
     ensure_layout();
-    return layout.scale;
+    return S->layout.scale;
 }
 
 int hud_layout_count(void) { return layout_count; }
@@ -402,34 +438,34 @@ bool hud_part_rect(const char *part, HudRect *out) {
     if (!active()) return false;
     ensure_layout();
     if (strcmp(part, "panel") == 0) {
-        *out = layout.panel;
+        *out = S->layout.panel;
         return true;
     }
     if (strcmp(part, "tab") == 0 || strcmp(part, "tab.close") == 0) {
-        if (!target.shown || (part[3] == '.' && !target.canClose)) return false;
-        *out = part[3] == '.' ? layout.close : layout.tab;
+        if (!S->target.shown || (part[3] == '.' && !S->target.canClose)) return false;
+        *out = part[3] == '.' ? S->layout.close : S->layout.tab;
         return true;
     }
     if (strcmp(part, "plus") == 0) {
-        if (!plus) return false;
-        *out = layout.plusRect;
+        if (!S->plus) return false;
+        *out = S->layout.plusRect;
         return true;
     }
     for (int i = 0; i < row_count(); i++)
-        for (int k = 0; k < rows[i].count; k++)
-            if (strcmp(rows[i].elements[k].key, part) == 0) {
-                *out = layout.elems[i][k];
+        for (int k = 0; k < S->rows[i].count; k++)
+            if (strcmp(S->rows[i].elements[k].key, part) == 0) {
+                *out = S->layout.elems[i][k];
                 return true;
             }
     /* "<stepper key>.minus" / ".plus" */
     const char *sdot = strrchr(part, '.');
     if (sdot && (strcmp(sdot, ".minus") == 0 || strcmp(sdot, ".plus") == 0))
         for (int i = 0; i < row_count(); i++)
-            for (int k = 0; k < rows[i].count; k++) {
-                const HudElement *e = &rows[i].elements[k];
+            for (int k = 0; k < S->rows[i].count; k++) {
+                const HudElement *e = &S->rows[i].elements[k];
                 if (e->type == HUD_STEPPER && strlen(e->key) == (size_t)(sdot - part) &&
                     strncmp(e->key, part, (size_t)(sdot - part)) == 0) {
-                    *out = hud_stepper_button(layout.elems[i][k], sdot[1] == 'p', layout.scale);
+                    *out = hud_stepper_button(S->layout.elems[i][k], sdot[1] == 'p', S->layout.scale);
                     return true;
                 }
             }
@@ -443,13 +479,13 @@ bool hud_part_rect(const char *part, HudRect *out) {
     long slot = strtol(dot + 1, &end, 10);
     if (*end) return false;
     for (int i = 0; i < row_count(); i++)
-        for (int k = 0; k < rows[i].count; k++) {
-            const HudElement *e = &rows[i].elements[k];
+        for (int k = 0; k < S->rows[i].count; k++) {
+            const HudElement *e = &S->rows[i].elements[k];
             if (e->type != HUD_HOTBAR || strncmp(e->key, part, (size_t)(dot - part)) != 0 ||
                 e->key[dot - part] != '\0')
                 continue;
             if (slot < 1 || slot > e->slots) return false;
-            *out = hud_slot_rect(layout.elems[i][k], (int)slot - 1, layout.scale);
+            *out = hud_slot_rect(S->layout.elems[i][k], (int)slot - 1, S->layout.scale);
             return true;
         }
     return false;
@@ -458,24 +494,22 @@ bool hud_part_rect(const char *part, HudRect *out) {
 bool hud_contains(float x, float y) {
     if (!active()) return false;
     ensure_layout();
-    return hud_rect_contains(layout.panel, x, y) || (target.shown && hud_rect_contains(layout.tab, x, y)) ||
-           (plus && hud_rect_contains(layout.plusRect, x, y));
+    return hud_rect_contains(S->layout.panel, x, y) || (S->target.shown && hud_rect_contains(S->layout.tab, x, y)) ||
+           (S->plus && hud_rect_contains(S->layout.plusRect, x, y));
 }
 
 /* ---- input and events ---- */
 
-static void (*handler)(const HudEvent *ev);
-
-void hud_set_event_handler(void (*fn)(const HudEvent *ev)) { handler = fn; }
+void hud_set_event_handler(void (*fn)(const HudEvent *ev)) { S->handler = fn; }
 
 static void send(const HudEvent *ev) {
-    if (handler) handler(ev);
+    if (S->handler) S->handler(ev);
 }
 
 static int element_at(float x, float y) {
     for (int i = 0; i < row_count(); i++)
-        for (int k = 0; k < rows[i].count; k++)
-            if (hud_rect_contains(layout.elems[i][k], x, y)) return i * HUD_MAX_ROW_ELEMENTS + k;
+        for (int k = 0; k < S->rows[i].count; k++)
+            if (hud_rect_contains(S->layout.elems[i][k], x, y)) return i * HUD_MAX_ROW_ELEMENTS + k;
     return -1;
 }
 
@@ -490,7 +524,7 @@ static void element_mouse(int idx, HudMouseKind kind, float x, float y) {
     const HudComponent *c = component(e);
     if (!c->mouse) return;
     HudEvent ev = { 0 };
-    if (c->mouse(e, element_rect(idx), element_value(e), (HudMouse){ kind, x, y }, &ui, idx, layout.scale, &ev)) {
+    if (c->mouse(e, element_rect(idx), element_value(e), (HudMouse){ kind, x, y }, &S->ui, idx, S->layout.scale, &ev)) {
         ev.key = e->key;
         send(&ev);
     }
@@ -499,16 +533,16 @@ static void element_mouse(int idx, HudMouseKind kind, float x, float y) {
 /* ---- text fields: focus and editing ---- */
 
 static void sync_edit(void) {
-    ui.focus = edit.idx;
-    ui.editText = edit.text;
-    ui.caret = edit.caret;
+    S->ui.focus = S->edit.idx;
+    S->ui.editText = S->edit.text;
+    S->ui.caret = S->edit.caret;
 }
 
 static void focus_index(int idx) {
     HudValue *v = element_value(element(idx));
-    edit.idx = idx;
-    snprintf(edit.text, sizeof(edit.text), "%s", v ? v->text.text : "");
-    edit.caret = (int)strlen(edit.text);
+    S->edit.idx = idx;
+    snprintf(S->edit.text, sizeof(S->edit.text), "%s", v ? v->text.text : "");
+    S->edit.caret = (int)strlen(S->edit.text);
     sync_edit();
 }
 
@@ -516,8 +550,8 @@ bool hud_focus(const char *key) {
     if (!active()) return false;
     ensure_layout();
     for (int i = 0; i < row_count(); i++)
-        for (int k = 0; k < rows[i].count; k++)
-            if (rows[i].elements[k].type == HUD_TEXTFIELD && strcmp(rows[i].elements[k].key, key) == 0) {
+        for (int k = 0; k < S->rows[i].count; k++)
+            if (S->rows[i].elements[k].type == HUD_TEXTFIELD && strcmp(S->rows[i].elements[k].key, key) == 0) {
                 focus_index(i * HUD_MAX_ROW_ELEMENTS + k);
                 return true;
             }
@@ -525,26 +559,26 @@ bool hud_focus(const char *key) {
 }
 
 void hud_blur(void) {
-    edit.idx = -1;
+    S->edit.idx = -1;
     sync_edit();
 }
 
-bool hud_focused(void) { return edit.idx >= 0 && active(); }
+bool hud_focused(void) { return S->edit.idx >= 0 && active(); }
 
 static int field_max(const HudElement *e) { return e->max_len > 0 ? e->max_len : HUD_TEXT_MAX - 1; }
 
 static void text_changed(void) {
     sync_edit();
-    send(&(HudEvent){ .type = HUD_EV_TEXT, .key = element(edit.idx)->key, .text = edit.text });
+    send(&(HudEvent){ .type = HUD_EV_TEXT, .key = element(S->edit.idx)->key, .text = S->edit.text });
 }
 
 bool hud_text_input(const char *s) {
     if (!s || !hud_focused()) return false;
-    size_t n = strlen(s), len = strlen(edit.text);
-    if (n == 0 || len + n > (size_t)field_max(element(edit.idx))) return true; /* too long: ignored */
-    memmove(edit.text + edit.caret + n, edit.text + edit.caret, len - (size_t)edit.caret + 1);
-    memcpy(edit.text + edit.caret, s, n);
-    edit.caret += (int)n;
+    size_t n = strlen(s), len = strlen(S->edit.text);
+    if (n == 0 || len + n > (size_t)field_max(element(S->edit.idx))) return true; /* too long: ignored */
+    memmove(S->edit.text + S->edit.caret + n, S->edit.text + S->edit.caret, len - (size_t)S->edit.caret + 1);
+    memcpy(S->edit.text + S->edit.caret, s, n);
+    S->edit.caret += (int)n;
     text_changed();
     return true;
 }
@@ -564,31 +598,31 @@ static int char_after(const char *t, int i) {
 
 bool hud_text_key(HudEditKey k) {
     if (!hud_focused()) return false;
-    int len = (int)strlen(edit.text);
+    int len = (int)strlen(S->edit.text);
     switch (k) {
-    case HUD_EDIT_LEFT: edit.caret = char_before(edit.text, edit.caret); break;
-    case HUD_EDIT_RIGHT: edit.caret = char_after(edit.text, edit.caret); break;
-    case HUD_EDIT_HOME: edit.caret = 0; break;
-    case HUD_EDIT_END: edit.caret = len; break;
+    case HUD_EDIT_LEFT: S->edit.caret = char_before(S->edit.text, S->edit.caret); break;
+    case HUD_EDIT_RIGHT: S->edit.caret = char_after(S->edit.text, S->edit.caret); break;
+    case HUD_EDIT_HOME: S->edit.caret = 0; break;
+    case HUD_EDIT_END: S->edit.caret = len; break;
     case HUD_EDIT_BACKSPACE:
-        if (edit.caret > 0) {
-            int p = char_before(edit.text, edit.caret);
-            memmove(edit.text + p, edit.text + edit.caret, (size_t)(len - edit.caret + 1));
-            edit.caret = p;
+        if (S->edit.caret > 0) {
+            int p = char_before(S->edit.text, S->edit.caret);
+            memmove(S->edit.text + p, S->edit.text + S->edit.caret, (size_t)(len - S->edit.caret + 1));
+            S->edit.caret = p;
             text_changed();
             return true;
         }
         break;
     case HUD_EDIT_DELETE:
-        if (edit.caret < len) {
-            int nx = char_after(edit.text, edit.caret);
-            memmove(edit.text + edit.caret, edit.text + nx, (size_t)(len - nx + 1));
+        if (S->edit.caret < len) {
+            int nx = char_after(S->edit.text, S->edit.caret);
+            memmove(S->edit.text + S->edit.caret, S->edit.text + nx, (size_t)(len - nx + 1));
             text_changed();
             return true;
         }
         break;
     case HUD_EDIT_ENTER:
-        send(&(HudEvent){ .type = HUD_EV_SUBMIT, .key = element(edit.idx)->key });
+        send(&(HudEvent){ .type = HUD_EV_SUBMIT, .key = element(S->edit.idx)->key });
         return true;
     case HUD_EDIT_ESCAPE:
         hud_blur();
@@ -602,26 +636,26 @@ bool hud_text_key(HudEditKey k) {
 
 /* hover as if the pointer moved to x, y with no press held */
 static void refresh_hover(float x, float y) {
-    ui.hoverClose = target.shown && target.canClose && hud_rect_contains(layout.close, x, y);
-    ui.hoverTab = target.shown && hud_rect_contains(layout.tab, x, y);
-    ui.hoverPlus = plus && hud_rect_contains(layout.plusRect, x, y);
+    S->ui.hoverClose = S->target.shown && S->target.canClose && hud_rect_contains(S->layout.close, x, y);
+    S->ui.hoverTab = S->target.shown && hud_rect_contains(S->layout.tab, x, y);
+    S->ui.hoverPlus = S->plus && hud_rect_contains(S->layout.plusRect, x, y);
     int idx = element_at(x, y);
-    if (idx != ui.hover) {
-        ui.hover = idx;
-        ui.hoverSub = -1;
+    if (idx != S->ui.hover) {
+        S->ui.hover = idx;
+        S->ui.hoverSub = -1;
     }
     if (idx >= 0) element_mouse(idx, HUD_MOUSE_MOVE, x, y);
 }
 
 void hud_clear_hover(void) {
-    ui.hover = ui.hoverSub = -1;
-    ui.hoverClose = ui.hoverTab = ui.hoverPlus = false;
+    S->ui.hover = S->ui.hoverSub = -1;
+    S->ui.hoverClose = S->ui.hoverTab = S->ui.hoverPlus = false;
 }
 
 void hud_cancel_press(void) {
-    ui.press = ui.pressSub = -1;
-    ui.pressClose = ui.pressPlus = false;
-    pressActive = false;
+    S->ui.press = S->ui.pressSub = -1;
+    S->ui.pressClose = S->ui.pressPlus = false;
+    S->pressActive = false;
 }
 
 bool hud_mouse_down(float x, float y) {
@@ -629,40 +663,40 @@ bool hud_mouse_down(float x, float y) {
     if (!active()) return false;
     ensure_layout();
     refresh_hover(x, y); /* the pressed element is the hovered one, so its hoverSub follows the held press */
-    if (plus && hud_rect_contains(layout.plusRect, x, y)) {
+    if (S->plus && hud_rect_contains(S->layout.plusRect, x, y)) {
         hud_blur();
-        ui.pressPlus = true;
-        pressActive = true;
+        S->ui.pressPlus = true;
+        S->pressActive = true;
         return true;
     }
-    if (target.shown && hud_rect_contains(layout.tab, x, y)) {
-        ui.pressClose = target.canClose && hud_rect_contains(layout.close, x, y);
-        pressActive = true;
+    if (S->target.shown && hud_rect_contains(S->layout.tab, x, y)) {
+        S->ui.pressClose = S->target.canClose && hud_rect_contains(S->layout.close, x, y);
+        S->pressActive = true;
         hud_blur();
         return true;
     }
-    if (!hud_rect_contains(layout.panel, x, y)) {
+    if (!hud_rect_contains(S->layout.panel, x, y)) {
         hud_blur();
         return false;
     }
-    pressActive = true;
-    ui.press = element_at(x, y);
-    if (ui.press >= 0 && element(ui.press)->type == HUD_TEXTFIELD) {
-        if (edit.idx != ui.press) focus_index(ui.press);
+    S->pressActive = true;
+    S->ui.press = element_at(x, y);
+    if (S->ui.press >= 0 && element(S->ui.press)->type == HUD_TEXTFIELD) {
+        if (S->edit.idx != S->ui.press) focus_index(S->ui.press);
     } else {
         hud_blur();
     }
-    if (ui.press >= 0) element_mouse(ui.press, HUD_MOUSE_DOWN, x, y);
+    if (S->ui.press >= 0) element_mouse(S->ui.press, HUD_MOUSE_DOWN, x, y);
     return true;
 }
 
 bool hud_mouse_move(float x, float y) {
     if (!active()) return false;
     ensure_layout();
-    if (pressActive) {
-        ui.hoverClose = target.shown && target.canClose && hud_rect_contains(layout.close, x, y);
-        ui.hoverPlus = plus && hud_rect_contains(layout.plusRect, x, y);
-        if (ui.press >= 0) element_mouse(ui.press, HUD_MOUSE_MOVE, x, y);
+    if (S->pressActive) {
+        S->ui.hoverClose = S->target.shown && S->target.canClose && hud_rect_contains(S->layout.close, x, y);
+        S->ui.hoverPlus = S->plus && hud_rect_contains(S->layout.plusRect, x, y);
+        if (S->ui.press >= 0) element_mouse(S->ui.press, HUD_MOUSE_MOVE, x, y);
         return true;
     }
     refresh_hover(x, y);
@@ -670,28 +704,28 @@ bool hud_mouse_move(float x, float y) {
 }
 
 bool hud_mouse_up(float x, float y) {
-    if (!pressActive) return false;
-    bool close = ui.pressClose, plusPressed = ui.pressPlus;
-    pressActive = false;
-    ui.pressClose = ui.pressPlus = false;
+    if (!S->pressActive) return false;
+    bool close = S->ui.pressClose, plusPressed = S->ui.pressPlus;
+    S->pressActive = false;
+    S->ui.pressClose = S->ui.pressPlus = false;
     if (active()) {
         ensure_layout();
-        if (close && target.shown && target.canClose && hud_rect_contains(layout.close, x, y))
+        if (close && S->target.shown && S->target.canClose && hud_rect_contains(S->layout.close, x, y))
             send(&(HudEvent){ .type = HUD_EV_TARGET_CLOSED });
-        if (plusPressed && plus && hud_rect_contains(layout.plusRect, x, y)) send(&(HudEvent){ .type = HUD_EV_PLUS });
-        if (ui.press >= 0) element_mouse(ui.press, HUD_MOUSE_UP, x, y);
-        ui.press = ui.pressSub = -1;
+        if (plusPressed && S->plus && hud_rect_contains(S->layout.plusRect, x, y)) send(&(HudEvent){ .type = HUD_EV_PLUS });
+        if (S->ui.press >= 0) element_mouse(S->ui.press, HUD_MOUSE_UP, x, y);
+        S->ui.press = S->ui.pressSub = -1;
         refresh_hover(x, y);
     }
-    ui.press = ui.pressSub = -1;
+    S->ui.press = S->ui.pressSub = -1;
     return true;
 }
 
 bool hud_key(int slot) {
     if (!active() || slot < 0 || slot >= HUD_MAX_SLOTS) return false;
     for (int i = 0; i < row_count(); i++)
-        for (int k = 0; k < rows[i].count; k++) {
-            const HudElement *e = &rows[i].elements[k];
+        for (int k = 0; k < S->rows[i].count; k++) {
+            const HudElement *e = &S->rows[i].elements[k];
             if (e->type != HUD_HOTBAR) continue;
             HudValue *v = element_value(e);
             if (slot >= e->slots || !v || !hud_slot_usable(&v->slots[slot])) return false;
@@ -706,28 +740,28 @@ bool hud_key(int slot) {
 const char *hud_tooltip(void) {
     if (!active()) return NULL;
     ensure_layout();
-    if (ui.hoverTab && target.shown && target.tip[0]) return target.tip;
-    if (ui.hover < 0) return NULL;
-    const HudElement *e = element(ui.hover);
+    if (S->ui.hoverTab && S->target.shown && S->target.tip[0]) return S->target.tip;
+    if (S->ui.hover < 0) return NULL;
+    const HudElement *e = element(S->ui.hover);
     const HudComponent *c = component(e);
-    return c->tooltip ? c->tooltip(e, element_value(e), &ui, ui.hover) : NULL;
+    return c->tooltip ? c->tooltip(e, element_value(e), &S->ui, S->ui.hover) : NULL;
 }
 
 void hud_draw(void) {
     if (!active()) return;
     ensure_layout();
-    float s = layout.scale;
-    hud_draw_panel(layout.panel, s);
+    float s = S->layout.scale;
+    hud_draw_panel(S->layout.panel, s);
     for (int i = 0; i < row_count(); i++)
-        for (int k = 0; k < rows[i].count; k++) {
-            const HudElement *e = &rows[i].elements[k];
-            component(e)->draw(e, layout.elems[i][k], element_value(e), &ui, i * HUD_MAX_ROW_ELEMENTS + k, s);
+        for (int k = 0; k < S->rows[i].count; k++) {
+            const HudElement *e = &S->rows[i].elements[k];
+            component(e)->draw(e, S->layout.elems[i][k], element_value(e), &S->ui, i * HUD_MAX_ROW_ELEMENTS + k, s);
         }
-    hud_draw_tab(layout.tab, layout.close, &target, &ui, s);
-    if (plus) {
-        HudRect p = layout.plusRect;
+    hud_draw_tab(S->layout.tab, S->layout.close, &S->target, &S->ui, s);
+    if (S->plus) {
+        HudRect p = S->layout.plusRect;
         hud_draw_panel(p, s);
-        Color c = ui.pressPlus && ui.hoverPlus ? HUD_THEME.pressed : ui.hoverPlus ? HUD_THEME.hover : HUD_THEME.text;
+        Color c = S->ui.pressPlus && S->ui.hoverPlus ? HUD_THEME.pressed : S->ui.hoverPlus ? HUD_THEME.hover : HUD_THEME.text;
         float fs = HUD_THEME.font * 2 * s, a, d;
         dr_font_metrics(FONT_BOLD, fs, &a, &d);
         dr_text(FONT_BOLD, fs, p.x + (p.w - dr_text_width(FONT_BOLD, fs, "+")) / 2, p.y + (p.h + a - d) / 2, c, "+");
@@ -737,17 +771,17 @@ void hud_draw(void) {
         float fs = HUD_THEME.font * s, pad = HUD_THEME.tipPad * s;
         float w = dr_text_width(FONT_PLAIN, fs, tip) + 2 * pad, h = fs + 2 * pad;
         float gap = HUD_THEME.tipGap * s;
-        HudRect over = ui.hover >= 0 ? element_rect(ui.hover) : layout.tab;
+        HudRect over = S->ui.hover >= 0 ? element_rect(S->ui.hover) : S->layout.tab;
         float x = over.x + over.w / 2 - w / 2;
         /* above the panel, and above the tab when it is shown */
-        float top = target.shown && layout.tab.y < layout.panel.y ? layout.tab.y : layout.panel.y;
+        float top = S->target.shown && S->layout.tab.y < S->layout.panel.y ? S->layout.tab.y : S->layout.panel.y;
         float y = top - gap - h;
-        if (ui.hoverTab) y = layout.tab.y + layout.tab.h + gap; /* below the tab, over the panel */
+        if (S->ui.hoverTab) y = S->layout.tab.y + S->layout.tab.h + gap; /* below the tab, over the panel */
         if (y < 2) y = over.y + over.h + gap;                   /* no room above: below what it belongs to */
         if (y < 2) y = 2;
         /* keep it right of the toolbox; wider than the window: cut at the right, not on the left */
-        if (x + w > screen.winW - 2) x = screen.winW - 2 - w;
-        if (x < screen.left + 2) x = screen.left + 2;
+        if (x + w > S->screen.winW - 2) x = S->screen.winW - 2 - w;
+        if (x < S->screen.left + 2) x = S->screen.left + 2;
         hud_draw_tooltip((HudRect){ x, y, w, h }, s, tip);
     }
 }

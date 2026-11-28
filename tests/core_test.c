@@ -4071,6 +4071,37 @@ static void test_hud_create(void) {
     reset_table();
 }
 
+/* ---- HUD surfaces and panels (A1) ---- */
+
+static const HudElement T_BTN[] = {
+    { .type = HUD_BUTTON, .key = "t.ok", .accent = HUD_ACCENT_GREEN, .label = "OK", .width = 100 },
+};
+static const HudRow T_ROWS_BTN[] = { { T_BTN, 1 } };
+
+static void test_hud_surfaces(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    HudSurface *a = hud_surface_new(T_ROWS_BTN, 1);
+    CHECK(a && hud_selected() == hud_main());
+    hud_begin_frame();
+    hud_set_pill("pill.left", "STR", "1"); /* on the main surface */
+    HudSurface *prev = hud_select(a);
+    CHECK(prev == hud_main() && hud_selected() == a);
+    hud_set_screen(&scr);
+    hud_begin_frame();
+    hud_set_button("t.ok", "OK", true, NULL);
+    CHECK(hud_value("t.ok") && !hud_value("pill.left")); /* each surface has its own values */
+    HudRect r;
+    CHECK(hud_part_rect("t.ok", &r) && !hud_part_rect("hp", &r)); /* and its own rows */
+    hud_select(NULL);
+    CHECK(hud_selected() == hud_main() && hud_value("pill.left") && !hud_value("t.ok"));
+    CHECK(hud_part_rect("hp", &r));
+    hud_select(a);
+    hud_surface_free(a); /* freeing the selected surface selects the main one */
+    CHECK(hud_selected() == hud_main());
+    hud_surface_free(hud_main()); /* ignored */
+    CHECK(hud_part_rect("hp", &r));
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4125,6 +4156,7 @@ int main(void) {
     test_radial_toggle();
     test_action_menu();
     test_settings();
+    test_hud_surfaces();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

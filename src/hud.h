@@ -165,6 +165,22 @@ typedef struct {
 } HudTarget;
 const HudTarget *hud_target(void);
 
+/* ---- surfaces ---- */
+
+/* The HUD engine draws one surface at a time: its rows, published values, tab, layout, hover, press and focus. The
+ * bottom HUD is the main surface; panels (panel.h) have their own. Every other hud_* function works on the selected
+ * surface, which is the main one unless hud_select chose another. */
+typedef struct HudSurface HudSurface;
+HudSurface *hud_main(void);
+HudSurface *hud_selected(void);
+/* Selects s (NULL: the main surface) and returns the surface selected before. */
+HudSurface *hud_select(HudSurface *s);
+/* A new surface showing rows[0..n): centred (HUD_PLACE_CENTER), visible, without an event handler. NULL if out of
+ * memory. */
+HudSurface *hud_surface_new(const HudRow *rows, int n);
+/* Frees s; the main surface is never freed. If s was selected, the main surface is selected. */
+void hud_surface_free(HudSurface *s);
+
 /* ---- screen and layout ---- */
 
 typedef struct {
