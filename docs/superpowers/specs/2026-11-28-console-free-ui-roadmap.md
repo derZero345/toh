@@ -235,7 +235,7 @@ character, quick-opening the action menu. Only once the above exist.
 Plans:
 - [G1 Tile menu without placeholders](../plans/2026-11-28-ui-g1-tile-menu.md)
 - [G2 Keyboard reachability](../plans/2026-11-28-ui-g2-keyboard.md)
-- G3 has no plan yet.
+- [G3 Guides UI-first](../plans/2026-11-28-ui-g3-guides.md)
 
 ### G1. Tile menu without placeholders
 Replace "Action 3", "Menu A", "Option A4", "GM action" with real entries from the sub-plans above: Create
@@ -255,7 +255,7 @@ reordering.)
 
 ## Suggested order
 
-Plans exist for A1 to G2 (see their links). They are written to go A1 → A4, then B1 → B5, and each plan says
+Plans exist for A1 to G3 (see their links). They are written to go A1 → A4, then B1 → B5, and each plan says
 which earlier ones it needs. The order below is for the phases after that.
 
 1. **A1 to A4.** Nothing else is pleasant without panels, the command layer, a visible log and clickable answers.
@@ -295,7 +295,7 @@ Update this list as sub-plans get a spec, a plan, and are pushed.
 | F3 Hotbar | in the plan | [plan](../plans/2026-11-28-ui-f3-hotbar.md) | |
 | G1 Tile menu cleanup | in the plan | [plan](../plans/2026-11-28-ui-g1-tile-menu.md) | |
 | G2 Keyboard reachability | in the plan | [plan](../plans/2026-11-28-ui-g2-keyboard.md) | |
-| G3 Guides UI-first | | | |
+| G3 Guides UI-first | in the plan | [plan](../plans/2026-11-28-ui-g3-guides.md) | |
 
 ## Decided (2026-11-28)
 
@@ -323,7 +323,11 @@ Update this list as sub-plans get a spec, a plan, and are pushed.
   saved in `settings.txt`.
 - **G2 keyboard:** keyboard-only play is a goal. Right Shift + Enter opens the tile menu at the keyboard cursor, the
   arrows and Tab pick ring entries, and Tab / Shift + Tab / the arrows move a focus over panel and bar controls.
+- **G3 guides:** `gmcontrols.md` goes in session order (21 sections). Each part starts with the UI, then the
+  command after "**Or type:**". The console section ends with a command index. `playercontrols.md`'s numbered
+  sections have no console commands; a last section, The console, lists the typed equivalents. Run it after A1 to
+  G2; `tests/guides_check.sh` (in `make test`) keeps the rules.
 
 ## Open questions to settle per spec
 
-- None at the moment. G3 (guides UI-first) still needs a plan.
+- None at the moment.
