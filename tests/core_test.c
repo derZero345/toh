@@ -11,6 +11,7 @@
 #include "dialog.h"
 #include "commands.h"
 #include "toast.h"
+#include "question_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -70,6 +71,8 @@ extern bool stub_clip_on;
 extern int stub_log_count;
 extern Texture *stub_background;
 extern int stub_bad_releases;
+extern const char *stub_question;
+extern int stub_answers, stub_answer_yes, stub_waiting;
 extern int stub_theme_changes, stub_log_clears, stub_history_clears, stub_gm_toggles;
 int stub_refs(Texture *t);
 
@@ -4431,6 +4434,49 @@ static void test_toasts(void) {
     toast_clear();
 }
 
+/* ---- questions as cards (A4) ---- */
+
+static void test_question_card(void) {
+    char t[HUD_LABEL_MAX];
+    question_text("Bob wants to claim Mao. Allow? (y/n)", t, sizeof(t));
+    CHECK(!strcmp(t, "Bob wants to claim Mao. Allow?"));
+    question_text("Create 2 characters? (Y/N)  ", t, sizeof(t));
+    CHECK(!strcmp(t, "Create 2 characters?"));
+    question_text("No ending", t, sizeof(t));
+    CHECK(!strcmp(t, "No ending"));
+
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    stub_answers = stub_answer_yes = 0;
+    stub_question = NULL;
+    question_ui_update();
+    CHECK(!panel_find(QUESTION_PANEL));
+    stub_question = "Bob wants to claim Mao. Allow? (y/n)";
+    stub_waiting = 2;
+    question_ui_update();
+    CHECK(panel_find(QUESTION_PANEL) && !panel_any_modal()); /* it doesn't block the map */
+    panel_update(false);
+    HudRect r, yes;
+    CHECK(panel_part_rect(QUESTION_PANEL, "panel", &r) && r.x + r.w > 700); /* top right */
+    CHECK(panel_part_rect(QUESTION_PANEL, "q.yes", &yes) && !panel_part_rect(QUESTION_PANEL, "tab.close", &r));
+    panel_mouse_down(yes.x + 2, yes.y + 2);
+    panel_mouse_up(yes.x + 2, yes.y + 2);
+    CHECK(stub_answers == 1 && stub_answer_yes == 1);
+    question_ui_update(); /* answered: the card goes */
+    CHECK(!panel_find(QUESTION_PANEL));
+    stub_question = "Again? (y/n)";
+    question_ui_update();
+    panel_update(false);
+    CHECK(panel_part_rect(QUESTION_PANEL, "q.no", &r));
+    panel_mouse_down(r.x + 2, r.y + 2);
+    panel_mouse_up(r.x + 2, r.y + 2);
+    CHECK(stub_answers == 2 && stub_answer_yes == 1);
+    question_ui_update();
+    panel_close_all();
+    panel_flush();
+    stub_waiting = 0;
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4494,6 +4540,7 @@ int main(void) {
     test_dialogs();
     test_commands();
     test_toasts();
+    test_question_card();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

@@ -215,3 +215,15 @@ bool gfx_change_theme(const char *name) {
 void console_clear_logs(void) { stub_log_clears++; }
 void console_clear_history(void) { stub_history_clears++; }
 void io_toggle_game_master(void) { stub_gm_toggles++; }
+
+/* the open question (console.c) and the GM's waiting requests (session.c) for question_ui.c */
+const char *stub_question; /* NULL = none */
+int stub_answers, stub_answer_yes, stub_waiting;
+const char *console_confirm_question(void) { return stub_question; }
+void console_answer(bool yes) {
+    if (!stub_question) return;
+    stub_answers++;
+    stub_answer_yes += yes;
+    stub_question = NULL;
+}
+int session_requests_waiting(void) { return stub_waiting; }

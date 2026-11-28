@@ -50,6 +50,7 @@ void session_cmd_claim(void);
 
 /* The console's yes/no prompt became free: asks the next queued request. */
 void session_prompt_free(void);
+int session_requests_waiting(void); /* host: requests waiting behind the one asked now (the question card) */
 #define SESSION_REQUESTS_MAX 3 /* a player's claims and new characters waiting for the GM, together */
 
 /* Client: asks the GM for a new character of ours with this picture (at most NET_CREATE_MAX_DIM per side).

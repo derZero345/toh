@@ -955,6 +955,12 @@ const char *session_pending_name(int i) {
 
 void session_prompt_free(void) { ask_next_request(); }
 
+int session_requests_waiting(void) {
+    if (S.role != ROLE_HOST) return 0;
+    int n = S.requests.count - (S.claimAsked ? 1 : 0);
+    return n > 0 ? n : 0;
+}
+
 /* ---- client -------------------------------------------------------------------------------------- */
 
 static Net *start_join(void) {
