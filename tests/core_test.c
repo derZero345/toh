@@ -7,6 +7,7 @@
 #include "hud.h"
 #include "hud_game.h"
 #include "hud_create.h"
+#include "panel.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -4194,6 +4195,47 @@ static void test_hud_label_lines(void) {
     CHECK(HUD_MAX_ROWS >= 12 && HUD_LABEL_MAX >= 512);
 }
 
+static int t_events, t_closes;
+static char t_last[32];
+
+static void t_publish(Panel *p) { hud_set_button("t.ok", "OK", true, NULL); }
+static void t_on_event(Panel *p, const HudEvent *ev) {
+    t_events++;
+    snprintf(t_last, sizeof(t_last), "%s", ev->key ? ev->key : "");
+    if (ev->type == HUD_EV_BUTTON && !strcmp(ev->key, "t.ok")) panel_close(p);
+}
+static void t_on_close(Panel *p) { t_closes++; }
+
+static const PanelDef T_MODAL = { .id = "t.modal", .rows = T_ROWS_BTN, .nrows = 1, .place = HUD_PLACE_CENTER,
+                                  .modal = true, .title = "Modal", .defaultKey = "t.ok",
+                                  .publish = t_publish, .on_event = t_on_event, .on_close = t_on_close };
+
+static void test_panels(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    t_events = t_closes = 0;
+    Panel *p = panel_open(&T_MODAL);
+    CHECK(p && panel_find("t.modal") == p && panel_any_open() && panel_any_modal());
+    CHECK(!strcmp(panel_id(p), "t.modal"));
+    panel_update(false);
+    CHECK(hud_selected() == hud_main()); /* publishing leaves the main surface selected */
+    HudRect r, tab;
+    CHECK(panel_part_rect("t.modal", "t.ok", &r) && panel_part_rect("t.modal", "tab", &tab));
+    CHECK(!panel_part_rect("t.none", "t.ok", &r));
+    panel_draw(); /* draws without crashing; the stub counts the fills (dim + panel) */
+    /* a click on its button: the event comes after the press is done, the handler closes the panel */
+    float cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    CHECK(panel_mouse_down(cx, cy) && panel_mouse_up(cx, cy));
+    CHECK(t_events == 1 && !strcmp(t_last, "t.ok") && t_closes == 1 && !panel_find("t.modal"));
+    CHECK(!panel_any_open() && !panel_any_modal());
+    /* the same id replaces the open panel */
+    Panel *a = panel_open(&T_MODAL), *b = panel_open(&T_MODAL);
+    CHECK(a && b && panel_find("t.modal") == b && t_closes == 2);
+    panel_close_all();
+    CHECK(!panel_any_open() && t_closes == 3);
+    panel_flush();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4252,6 +4294,7 @@ int main(void) {
     test_hud_placement();
     test_hud_focus_next();
     test_hud_label_lines();
+    test_panels();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

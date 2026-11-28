@@ -57,7 +57,7 @@ typedef struct {
     float radialOpenScale;                  /* opening grows the ring from this fraction of its size */
     float radialOpenMs, radialMoveMs, radialCloseMs;
     /* colours */
-    Color panel, border /* default; see hud_set_border */, shadow, text, textDim;
+    Color panel, border /* default; see hud_set_border */, shadow, modalDim, text, textDim;
     Color barBg, barFrame, dyingBg, marker, emptyLine;
     Color slotBg, veil, hover, pressed;
     Color radialSeg, radialSegHover, radialSegPress, radialSegDim, radialSegDisabled, radialCenter, radialDisabledBand, radialWhy;

@@ -22,6 +22,7 @@ const HudTheme HUD_THEME = {
     .panel = { 0x12, 0x12, 0x16, 217 }, /* about 85 % */
     .border = { 0xA0, 0x8A, 0x5A, 128 }, /* muted brass */
     .shadow = { 0, 0, 0, 40 },
+    .modalDim = { 0, 0, 0, 110 }, /* behind a modal panel (panel.h) */
     .text = { 0xE8, 0xE4, 0xDA, 255 },
     .textDim = { 0xE8, 0xE4, 0xDA, 110 },
     .barBg = { 0x08, 0x08, 0x0A, 230 },
