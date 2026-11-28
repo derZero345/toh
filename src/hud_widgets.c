@@ -326,7 +326,7 @@ static void field_draw(const HudElement *e, HudRect r, const HudValue *v, const 
     if (in.w <= 0) return;
     float x = in.x, cx = 0;
     if (focused) {
-        char before[HUD_TEXT_MAX];
+        char before[HUD_FIELD_MAX];
         snprintf(before, sizeof(before), "%.*s", ui->caret, text);
         cx = dr_text_width(FONT_PLAIN, fs, before);
         float over = x + cx + caret - (in.x + in.w);

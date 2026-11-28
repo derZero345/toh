@@ -42,6 +42,7 @@
 #define HUD_MAX_MARKERS 4
 #define HUD_TEXT_MAX 48
 #define HUD_KEY_MAX 24
+#define HUD_FIELD_MAX 320 /* a text field's text, with the NUL: a join code fits (JOINCODE_MAX_LEN) */
 
 typedef struct { float x, y, w, h; } HudRect;
 
@@ -66,7 +67,8 @@ typedef struct {
     bool two_sided;    /* bar: -max..max; the left half is the zone below 0 */
     bool thin;         /* bar: the thin variant */
     float width;  /* button, text field, stepper, choice, label, image: width in logical pixels (image: also height) */
-    int max_len;  /* text field: at most this many bytes (0 = HUD_TEXT_MAX - 1) */
+    int max_len;  /* text field: at most this many bytes (0 = HUD_TEXT_MAX - 1;
+                     at most HUD_FIELD_MAX - 1) */
 } HudElement;
 
 typedef struct {
@@ -105,7 +107,7 @@ typedef struct { char label[HUD_TEXT_MAX]; int value, min, max; } HudSlider;
 #define HUD_MAX_CHOICES 8
 #define HUD_LABEL_MAX 128
 typedef struct { char label[HUD_TEXT_MAX]; bool enabled; char why[2 * HUD_TEXT_MAX]; } HudButton;
-typedef struct { char text[HUD_TEXT_MAX]; } HudText;
+typedef struct { char text[HUD_FIELD_MAX]; } HudText;
 typedef struct { char label[HUD_TEXT_MAX]; int value, min, max; } HudStepper;
 typedef struct {
     char options[HUD_MAX_CHOICES][16];
@@ -249,6 +251,9 @@ typedef enum { HUD_EDIT_LEFT, HUD_EDIT_RIGHT, HUD_EDIT_HOME, HUD_EDIT_END, HUD_E
  * there is no such field. */
 bool hud_focus(const char *key);
 void hud_blur(void);
+/* Tab: focuses the next text field in row order (the first if none has the focus), wrapping around. False if the
+ * surface has no text field. */
+bool hud_focus_next(void);
 bool hud_focused(void);
 bool hud_text_input(const char *utf8); /* true = used (the field has the focus); NULL: false */
 bool hud_text_key(HudEditKey k);       /* true = used */

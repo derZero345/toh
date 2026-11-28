@@ -46,7 +46,7 @@ struct HudSurface {
     float px, py;
     Layout layout;
     /* the focused text field: its flat element index, its text and the caret (a byte offset) */
-    struct { int idx; char text[HUD_TEXT_MAX]; int caret; } edit;
+    struct { int idx; char text[HUD_FIELD_MAX]; int caret; } edit;
     bool configChecked, configOk;
     void (*handler)(const HudEvent *ev);
 };
@@ -127,8 +127,8 @@ int hud_config_check(const HudRow *r, int n, char *err, size_t cap) {
                 snprintf(err, cap, "row %d element %d: needs a width", i + 1, k + 1);
                 return -1;
             }
-            if (e->type == HUD_TEXTFIELD && (e->max_len < 0 || e->max_len > HUD_TEXT_MAX - 1)) {
-                snprintf(err, cap, "row %d element %d: max_len 0 to %d", i + 1, k + 1, HUD_TEXT_MAX - 1);
+            if (e->type == HUD_TEXTFIELD && (e->max_len < 0 || e->max_len > HUD_FIELD_MAX - 1)) {
+                snprintf(err, cap, "row %d element %d: max_len 0 to %d", i + 1, k + 1, HUD_FIELD_MAX - 1);
                 return -1;
             }
             if (strcmp(e->key, "panel") == 0 || strcmp(e->key, "tab") == 0 || strcmp(e->key, "tab.close") == 0 ||
@@ -592,6 +592,22 @@ bool hud_focus(const char *key) {
 void hud_blur(void) {
     S->edit.idx = -1;
     sync_edit();
+}
+
+bool hud_focus_next(void) {
+    if (!active()) return false;
+    ensure_layout();
+    int fields[HUD_MAX_ROWS * HUD_MAX_ROW_ELEMENTS], nf = 0, at = -1;
+    for (int i = 0; i < row_count(); i++)
+        for (int k = 0; k < S->rows[i].count; k++) {
+            if (S->rows[i].elements[k].type != HUD_TEXTFIELD) continue;
+            int idx = i * HUD_MAX_ROW_ELEMENTS + k;
+            if (idx == S->edit.idx) at = nf;
+            fields[nf++] = idx;
+        }
+    if (nf == 0) return false;
+    focus_index(fields[(at + 1) % nf]);
+    return true;
 }
 
 bool hud_focused(void) { return S->edit.idx >= 0 && active(); }

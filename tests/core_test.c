@@ -1802,7 +1802,7 @@ static void test_hud_controls(void) {
     static const HudElement NOWIDTH[] = { { .type = HUD_BUTTON, .key = "b" } };
     static const HudRow BAD[] = { { NOWIDTH, 1 } };
     CHECK(hud_config_check(BAD, 1, err, sizeof(err)) == -1 && strstr(err, "width"));
-    static const HudElement LONG[] = { { .type = HUD_TEXTFIELD, .key = "t", .width = 50, .max_len = HUD_TEXT_MAX } };
+    static const HudElement LONG[] = { { .type = HUD_TEXTFIELD, .key = "t", .width = 50, .max_len = HUD_FIELD_MAX } };
     static const HudRow BAD2[] = { { LONG, 1 } };
     CHECK(hud_config_check(BAD2, 1, err, sizeof(err)) == -1);
 
@@ -4128,6 +4128,49 @@ static void test_hud_placement(void) {
     hud_surface_free(a);
 }
 
+static const HudElement T_FIELDS[] = {
+    { .type = HUD_TEXTFIELD, .key = "t.a", .width = 100 },
+    { .type = HUD_TEXTFIELD, .key = "t.b", .width = 100, .max_len = 300 },
+};
+static const HudRow T_ROWS_FIELDS[] = { { T_FIELDS, 2 }, { T_BTN, 1 } };
+static char t_field_key[HUD_KEY_MAX], t_field_text[HUD_FIELD_MAX];
+
+static void t_field_events(const HudEvent *ev) {
+    if (ev->type != HUD_EV_TEXT) return;
+    snprintf(t_field_key, sizeof(t_field_key), "%s", ev->key);
+    snprintf(t_field_text, sizeof(t_field_text), "%s", ev->text);
+}
+
+static void test_hud_focus_next(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    HudSurface *a = hud_surface_new(T_ROWS_FIELDS, 2);
+    HudSurface *prev = hud_select(a);
+    hud_set_screen(&scr);
+    hud_set_event_handler(t_field_events);
+    hud_begin_frame();
+    hud_set_textfield("t.a", "x");
+    hud_set_textfield("t.b", "");
+    CHECK(!hud_focused() && hud_focus_next() && hud_focused()); /* the first field */
+    hud_text_input("1");
+    CHECK(!strcmp(t_field_key, "t.a") && !strcmp(t_field_text, "x1"));
+    CHECK(hud_focus_next()); /* the second */
+    char longer[301];
+    memset(longer, 'k', 299);
+    longer[299] = '\0';
+    hud_text_input(longer); /* 299 bytes fit its max_len of 300 */
+    CHECK(!strcmp(t_field_key, "t.b") && strlen(t_field_text) == 299);
+    CHECK(hud_focus_next()); /* wraps to the first */
+    hud_text_input("2");
+    CHECK(!strcmp(t_field_key, "t.a") && !strcmp(t_field_text, "x2")); /* refocused: the published text again */
+    hud_select(prev);
+    hud_surface_free(a);
+    HudSurface *b = hud_surface_new(T_ROWS_BTN, 1);
+    prev = hud_select(b);
+    CHECK(!hud_focus_next()); /* no field */
+    hud_select(prev);
+    hud_surface_free(b);
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4184,6 +4227,7 @@ int main(void) {
     test_settings();
     test_hud_surfaces();
     test_hud_placement();
+    test_hud_focus_next();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
