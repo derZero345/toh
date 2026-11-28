@@ -7,6 +7,7 @@
 #include "panel.h"
 #include "session.h"
 #include "session_ui.h"
+#include "settings_ui.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -100,6 +101,7 @@ static const MenuItem VIEW[] = {
     { "menu.view.log", NULL, log_label, run_log, NULL },
     { "menu.view.hud", NULL, hud_label, run_hud, NULL },
     { "menu.view.coords", NULL, coords_label, run_coords, NULL },
+    { "menu.view.settings", "Settings…", NULL, settings_ui_open, NULL },
 };
 
 /* ---- the groups, top to bottom ---- */

@@ -273,3 +273,8 @@ bool session_join_code(char *out, size_t cap) {
     return true;
 }
 bool session_ready(int n) { return stub_client || (stub_host && n == 0); }
+
+/* graphics.c's UI size for the Settings dialog */
+int stub_ui_steps;
+int gfx_ui_scale_steps(void) { return stub_ui_steps; }
+void gfx_change_ui_scale(int delta) { stub_ui_steps += delta; }

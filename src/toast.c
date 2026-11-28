@@ -9,8 +9,17 @@ static struct {
     uint64_t at;
 } toasts[TOAST_MAX];
 static int count;
+static bool enabled = true;
+
+void toast_set_enabled(bool on) {
+    enabled = on;
+    if (!on) count = 0;
+}
+
+bool toast_enabled(void) { return enabled; }
 
 void toast_push(const char *text, uint64_t now) {
+    if (!enabled) return;
     if (count == TOAST_MAX) {
         memmove(&toasts[0], &toasts[1], sizeof(toasts[0]) * (TOAST_MAX - 1));
         count--;

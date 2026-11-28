@@ -517,6 +517,9 @@ bool gfx_draw_frame(const char *screenshot_path); /* true while a HUD bar moves 
 bool gfx_bars_moving(void);
 bool gfx_change_theme(const char *name); /* false (and a log line) if there is no such theme */
 void gfx_change_ui_scale(int delta);     /* Ctrl + / Ctrl -: +1 / -1 step, remembered in the settings file */
+int gfx_ui_scale_steps(void); /* the UI size: steps from the normal size (GFX_UI_SCALE_MIN..GFX_UI_SCALE_MAX) */
+#define GFX_UI_SCALE_MIN (-24)
+#define GFX_UI_SCALE_MAX 64
 const Theme *gfx_theme(void);
 void gfx_toggle_console(void);
 void gfx_set_console_visibility(bool visible);

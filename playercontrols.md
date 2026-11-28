@@ -215,6 +215,7 @@ On other tiles the entries are placeholders: choosing one writes `Menu: <entry> 
 |---|---|
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
 | ☰ (top of the toolbox) | The menu: save a copy, join a table, show the log, hide the HUD, tile coordinates |
+| ☰ → View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
 | Ctrl + Enter | Open / close the console |
 | Alt + Enter | Show / hide the log |
 | Up / Down in the console | Earlier commands |

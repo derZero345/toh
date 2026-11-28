@@ -28,7 +28,7 @@ and network message decoders, needs clang; `FUZZ_TIME=600` fuzzes each longer) a
 window, then runs a host and a client on localhost; needs a display and ImageMagick).
 Set `TOH_VK_VALIDATION=1` to enable the Khronos validation layer when it is installed.
 
-Your settings (the theme chosen with `:t` and the UI size from Ctrl + / Ctrl -) are kept in `settings.txt` next to the program, a plain text file
+Your settings (the theme chosen with `:t`, the UI size from Ctrl + / Ctrl -, and whether messages pop up (Settings dialog)) are kept in `settings.txt` next to the program, a plain text file
 of `key = value` lines that git ignores. `TOH_SETTINGS=<file>` uses another file, `TOH_SETTINGS=` none (the e2e tests do that).
 
 ## Controls
@@ -54,8 +54,8 @@ in the Java version.
 | Arrow keys | move the keyboard cursor; Right Shift + Up/Down zooms |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
-| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join), View (log, HUD, tile coordinates) |
-| Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…; quit with :q |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join), View (log, HUD, tile coordinates, Settings…) |
+| Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…, Settings…; quit with :q |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
 | Ctrl + C / V / A | copy / paste / select all entities |

@@ -47,7 +47,8 @@ controlling the map. Click the square again to close it (it has a blue outline w
 shows the console instead.
 
 While the log isn't on screen (log view closed, console closed or its log hidden with Alt + Enter), every new log
-line pops up for 4 seconds above the HUD. At most four are shown, the newest at the bottom. A long one wraps to two
+line pops up for 4 seconds above the HUD (unless **Pop-up messages** is Off in the Settings dialog, section 16).
+At most four are shown, the newest at the bottom. A long one wraps to two
 lines and is cut after that. Opening the log view or the console clears them.
 
 Most commands have a long and a short form (`character` / `:c`). Double quotes keep spaces inside one argument:
@@ -636,7 +637,7 @@ Players can jump to waypoints but not create or delete them.
 ## 13. Hosting a session
 
 **The start screen.** The game opens on a start screen: **Play** (or Enter / Esc) goes to the map, **Host a table…**
-and **Join a table…** open the dialogs below, **Load a table…** opens the load dialog. There is no Quit button:
+and **Join a table…** open the dialogs below, **Load a table…** opens the load dialog, **Settings…** the Settings dialog (section 16). There is no Quit button:
 type `:q` in the console (`:` opens it). Scripts (`--exec`) start on the map unless `--start-screen` is given.
 
 **The Host dialog** (start screen, or ☰ → Session → Host a table…): your name (default `GM`), **Players join**:
@@ -767,6 +768,21 @@ hovered.
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |
+| View | Settings… | the Settings dialog (below) |
+
+### The Settings dialog
+
+☰ → View → **Settings…** (or **Settings…** on the start screen) opens it. Every change applies at once:
+
+| Row | Choices | Same as |
+|---|---|---|
+| Theme | Purple, Red, Green, Yellow, Light, Dark, Black | `:t <name>` (saved) |
+| UI size | − / + (0 = normal, −24 to 64) | Ctrl + / Ctrl − (saved) |
+| HUD | Shown / Hidden | `:hud` (until the next start) |
+| Pop-up messages | On / Off | only here (saved as `toasts`); Off: log lines no longer pop up above the HUD |
+| Tile coordinates | Off / On | `:d` |
+
+**Clear log** clears the log and the command history like `:cl`. **Close**, Esc, Enter or ✕ close the dialog.
 
 ### Settings file
 
@@ -774,8 +790,9 @@ The game remembers your settings in `settings.txt` in the game's folder (next to
 
 | Key | Setting |
 |---|---|
-| `theme` | The theme chosen with `:t`, e.g. `theme = dark` |
-| `ui_scale` | The UI size from Ctrl + / Ctrl −: steps from the normal size, e.g. `ui_scale = 3` (0 = normal, −24 to 64) |
+| `theme` | The theme chosen with `:t` or the Settings dialog, e.g. `theme = dark` |
+| `ui_scale` | The UI size from Ctrl + / Ctrl − or the Settings dialog: steps from the normal size, e.g. `ui_scale = 3` (0 = normal, −24 to 64) |
+| `toasts` | Pop-up messages from the Settings dialog: `toasts = off` turns them off (anything else: on) |
 
 It is a plain text file with one `key = value` per line; the game
 rewrites it when a setting changes and keeps any other lines (comments starting with `#`, keys it doesn't know). You

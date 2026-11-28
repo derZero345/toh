@@ -61,7 +61,7 @@ static void add_theme(const char *name, uint32_t primary, uint32_t secondary) {
 
 /* One step makes the console text and the toolbox 1 px bigger; the HUD and the radial menu follow the console's
  * font size. The settings file keeps the steps from the normal size as "ui_scale". */
-enum { UI_SCALE_MIN = -24, UI_SCALE_MAX = 64, TOOLBOX_MIN = 8 };
+enum { UI_SCALE_MIN = GFX_UI_SCALE_MIN, UI_SCALE_MAX = GFX_UI_SCALE_MAX, TOOLBOX_MIN = 8 };
 static int ui_scale_steps; /* from the normal size */
 
 static bool ui_step(int delta) {
@@ -80,6 +80,8 @@ void gfx_change_ui_scale(int delta) {
     snprintf(v, sizeof(v), "%d", ui_scale_steps);
     if (!settings_set("ui_scale", v)) console_log("Could not save the UI scale to %s", settings_path());
 }
+
+int gfx_ui_scale_steps(void) { return ui_scale_steps; }
 
 /* The steps saved last time; a value that isn't a whole number in range is ignored. */
 static void ui_scale_from_settings(void) {
@@ -121,6 +123,8 @@ bool gfx_init(App *app, const char *resource_dir) {
     hud_game_init(resource_dir);
     radial_game_init();
     ui_scale_from_settings();
+    const char *toasts = settings_get("toasts"); /* the Settings dialog's "Pop-up messages" */
+    toast_set_enabled(!toasts || strcmp(toasts, "off") != 0);
     const char *theme = settings_get("theme"); /* the one chosen with :t last time */
     if (!theme || !gfx_change_theme(theme)) gfx_change_theme("light");
     return true;

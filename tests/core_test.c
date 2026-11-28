@@ -15,6 +15,7 @@
 #include "menu_ui.h"
 #include "session_ui.h"
 #include "start_ui.h"
+#include "settings_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -76,6 +77,7 @@ extern Texture *stub_background;
 extern int stub_bad_releases;
 extern const char *stub_question;
 extern bool stub_modified;
+extern int stub_ui_steps;
 extern bool stub_host, stub_joining, stub_host_ok, stub_join_ok, stub_code_ready, stub_host_direct;
 extern int stub_hosts, stub_joins, stub_leaves;
 extern char stub_host_name[32], stub_join_code[320], stub_join_name[32];
@@ -4689,8 +4691,78 @@ static void test_start_screen(void) {
     CHECK(t_click(START_PANEL, "start.load") && !panel_find(START_PANEL) && stub_loads == 1);
     start_ui_open();
     panel_update(false);
+    CHECK(t_click(START_PANEL, "start.settings") && panel_find(SETTINGS_PANEL) && panel_find(START_PANEL));
+    panel_update(false);
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !panel_find(SETTINGS_PANEL) && panel_find(START_PANEL)); /* back */
+    panel_flush();
+    panel_update(false);
     CHECK(t_click(START_PANEL, "start.play") && !panel_find(START_PANEL));
     panel_flush();
+}
+
+static void test_toast_switch(void) {
+    toast_clear();
+    toast_set_enabled(false);
+    CHECK(!toast_enabled());
+    toast_push("hidden", 100);
+    CHECK(toast_visible(100) == 0);
+    toast_push("a", 100);
+    toast_set_enabled(true);
+    CHECK(toast_enabled() && toast_visible(100) == 0); /* nothing comes back */
+    toast_push("b", 100);
+    CHECK(toast_visible(100) == 1);
+    toast_push("c", 100);
+    toast_set_enabled(false); /* turning them off clears what is shown */
+    CHECK(toast_visible(100) == 0);
+    toast_set_enabled(true);
+    toast_clear();
+}
+
+/* ---- the Settings dialog (B4) ---- */
+
+static void test_settings_dialog(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    settings_init(NULL); /* in memory only: test_settings left a file behind */
+    static const char *const NAMES[] = { "purple", "red", "green", "yellow", "light", "dark", "black" };
+    app.nthemes = 7;
+    for (int i = 0; i < 7; i++) snprintf(app.themes[i].name, sizeof(app.themes[i].name), "%s", NAMES[i]);
+    app.currentTheme = 4;
+    stub_ui_steps = 0;
+    stub_theme_changes = stub_log_clears = 0;
+    toast_set_enabled(true);
+    cmd_hud(1);
+    settings_ui_open();
+    CHECK(panel_find(SETTINGS_PANEL) && panel_any_modal());
+    panel_update(false);
+    /* the theme choice: option 5 is "dark" */
+    HudEvent ev = { .type = HUD_EV_CHOICE, .key = "set.theme", .value = 5 };
+    settings_ui_event(&ev);
+    CHECK(stub_theme_changes == 1 && !strcmp(settings_get("theme"), "dark"));
+    ev = (HudEvent){ .type = HUD_EV_STEP, .key = "set.ui", .value = 1 };
+    settings_ui_event(&ev);
+    CHECK(stub_ui_steps == 1);
+    ev = (HudEvent){ .type = HUD_EV_CHOICE, .key = "set.toasts", .value = 1 }; /* Off */
+    settings_ui_event(&ev);
+    CHECK(!toast_enabled() && !strcmp(settings_get("toasts"), "off"));
+    ev = (HudEvent){ .type = HUD_EV_CHOICE, .key = "set.hud", .value = 1 }; /* Hidden */
+    settings_ui_event(&ev);
+    hud_select(NULL);
+    CHECK(!hud_visible());
+    bool dbg = app.debugMode;
+    ev = (HudEvent){ .type = HUD_EV_CHOICE, .key = "set.coords", .value = dbg ? 0 : 1 };
+    settings_ui_event(&ev);
+    CHECK(app.debugMode == !dbg);
+    ev = (HudEvent){ .type = HUD_EV_CHOICE, .key = "set.coords", .value = app.debugMode ? 1 : 0 }; /* no change */
+    settings_ui_event(&ev);
+    CHECK(app.debugMode == !dbg);
+    app.debugMode = dbg;
+    CHECK(t_click(SETTINGS_PANEL, "set.clear") && stub_log_clears == 1);
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !panel_find(SETTINGS_PANEL));
+    panel_flush();
+    toast_set_enabled(true);
+    cmd_hud(1);
+    app.nthemes = 0;
 }
 
 int main(void) {
@@ -4756,12 +4828,14 @@ int main(void) {
     test_dialogs();
     test_commands();
     test_toasts();
+    test_toast_switch();
     test_question_card();
     test_menu();
     test_menu_file();
     test_host_dialog();
     test_join_dialog();
     test_start_screen();
+    test_settings_dialog();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
