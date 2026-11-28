@@ -24,6 +24,8 @@ void session_set_port(uint16_t port); /* --port */
 bool        session_is_host(void);
 bool        session_is_client(void); /* joining or joined */
 const char *session_my_name(void);
+/* Host: our join code once players can join (out: JOINCODE_MAX_LEN bytes); false while connecting or not hosting. */
+bool session_join_code(char *out, size_t cap);
 /* @waitnet: host: at least n players joined; client: joined. */
 bool        session_ready(int n);
 /* Ring color of a character owned by owner: true when a ring is drawn (in a session, owner not empty).

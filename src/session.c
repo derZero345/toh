@@ -140,6 +140,13 @@ bool session_is_host(void) { return S.role == ROLE_HOST; }
 bool session_is_client(void) { return S.role == ROLE_JOINING || S.role == ROLE_CLIENT; }
 const char *session_my_name(void) { return S.myName; }
 
+bool session_join_code(char *out, size_t cap) {
+    char code[JOINCODE_MAX_LEN];
+    if (S.role != ROLE_HOST || !S.codeReady || !joincode_encode(&S.code, code)) return false;
+    snprintf(out, cap, "%s", code);
+    return true;
+}
+
 bool session_ready(int n) {
     if (S.role == ROLE_CLIENT) return true;
     if (S.role != ROLE_HOST) return false;

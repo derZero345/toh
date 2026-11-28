@@ -8,6 +8,13 @@ to open it with a `:` already typed, write the command and press Enter.
 
 ## 1. Join the table
 
+At the start screen click **Join a table…** (later: ☰ → Session → Join a table…). Paste the code the GM gave you
+into **Join code** (Ctrl + V; it starts with `toh1-`), type **Your name** (up to 24 characters, no spaces), and click
+**Join** (or press Enter). The dialog closes once you have joined. If it can't join, it says so and you can try
+again; Cancel stops joining.
+
+Or type it in the console:
+
 ```
 :join <code> <your-name>
 ```
@@ -207,7 +214,7 @@ On other tiles the entries are placeholders: choosing one writes `Menu: <entry> 
 | Input | Action |
 |---|---|
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
-| ☰ (top of the toolbox) | The menu: save a copy, show the log, hide the HUD, tile coordinates |
+| ☰ (top of the toolbox) | The menu: save a copy, join a table, show the log, hide the HUD, tile coordinates |
 | Ctrl + Enter | Open / close the console |
 | Alt + Enter | Show / hide the log |
 | Up / Down in the console | Earlier commands |

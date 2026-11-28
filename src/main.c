@@ -32,6 +32,7 @@
  * A wait that times out ends the program with exit status 3.
  * --auto-file makes every file dialog (images, :save, :load) return the given file.
  * --port sets the port :host listens on (default 41234). TOH_NO_PORTMAP=1 skips the router.
+ * --start-screen shows the start screen also when a script runs (without one it always shows).
  * TOH_SETTINGS=<file> reads and writes the settings there instead of settings.txt next to the program;
  * TOH_SETTINGS= (empty) uses no settings file (the tests do that).
  */
@@ -40,6 +41,7 @@
 #include "hud.h"
 #include "hud_game.h"
 #include "panel.h"
+#include "start_ui.h"
 #include "toast.h"
 #include "radial_game.h"
 #include "session.h"
@@ -328,12 +330,14 @@ int main(int argc, char **argv) {
     const char **script = calloc((size_t)argc + 1, sizeof(char *));
     int nscript = 0;
     int width = 600, height = 400;
+    bool start_screen = false;
     gh = &app;
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--exec") && i + 1 < argc) script[nscript++] = argv[++i];
         else if (!strcmp(argv[i], "--auto-file") && i + 1 < argc) app.autoFile = argv[++i];
         else if (!strcmp(argv[i], "--size") && i + 1 < argc) sscanf(argv[++i], "%dx%d", &width, &height);
+        else if (!strcmp(argv[i], "--start-screen")) start_screen = true;
         else if (!strcmp(argv[i], "--port") && i + 1 < argc) {
             int port = atoi(argv[++i]);
             if (port < 1 || port > 65535) {
@@ -342,7 +346,8 @@ int main(int argc, char **argv) {
             }
             session_set_port((uint16_t)port);
         } else {
-            fprintf(stderr, "usage: %s [--exec <line>]... [--auto-file <png>] [--size WxH] [--port N]\n", argv[0]);
+            fprintf(stderr, "usage: %s [--exec <line>]... [--auto-file <png>] [--size WxH] [--port N]"
+                            " [--start-screen]\n", argv[0]);
             return 2;
         }
     }
@@ -369,6 +374,7 @@ int main(int argc, char **argv) {
     gfx_init(&app, resdir);
     save_init();
     session_init();
+    if (nscript == 0 || start_screen) start_ui_open(); /* scripts start on the map unless they ask for it */
     SDL_StartTextInput(app.window);
 
     Uint64 last = SDL_GetTicks();

@@ -13,6 +13,8 @@
 #include "toast.h"
 #include "question_ui.h"
 #include "menu_ui.h"
+#include "session_ui.h"
+#include "start_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -74,6 +76,9 @@ extern Texture *stub_background;
 extern int stub_bad_releases;
 extern const char *stub_question;
 extern bool stub_modified;
+extern bool stub_host, stub_joining, stub_host_ok, stub_join_ok, stub_code_ready, stub_host_direct;
+extern int stub_hosts, stub_joins, stub_leaves;
+extern char stub_host_name[32], stub_join_code[320], stub_join_name[32];
 extern char stub_current_file[256];
 extern int stub_saves, stub_save_as, stub_loads, stub_forced_loads;
 extern int stub_answers, stub_answer_yes, stub_waiting;
@@ -4577,7 +4582,114 @@ static void test_menu_file(void) {
     t_click(MENU_SUB_PANEL, "menu.file.load");
     CHECK(stub_loads == 2 && menu_ui_is_open()); /* greyed out: nothing happened, the menu stays */
     stub_client = false;
+    stub_host = stub_client = false;
+    open_group("menu.session");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.session.join") && panel_find(JOIN_PANEL));
+    panel_close_all();
+    stub_host = true; /* greyed out while hosting */
+    open_group("menu.session");
+    t_click(MENU_SUB_PANEL, "menu.session.host");
+    CHECK(!panel_find(HOST_PANEL));
+    stub_host = false;
     menu_ui_close();
+    panel_flush();
+}
+
+/* ---- Host and Join dialogs (B3) ---- */
+
+static bool t_type_text(const void *arg) { return hud_text_input((const char *)arg); }
+
+static void test_host_dialog(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    stub_host = stub_client = stub_joining = false;
+    stub_host_ok = true;
+    stub_code_ready = false;
+    stub_hosts = 0;
+    session_ui_host_open();
+    CHECK(panel_find(HOST_PANEL) && panel_any_modal());
+    panel_update(false);
+    CHECK(panel_text_focused()); /* the name field */
+    panel_run_on_top(t_type_text, "2");
+    panel_update(false);
+    CHECK(panel_key(PANEL_KEY_ENTER)); /* Enter = Host */
+    CHECK(stub_hosts == 1 && !strcmp(stub_host_name, "GM2") && !stub_host_direct);
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect(HOST_PANEL, "host.copy", &r) && panel_part_rect(HOST_PANEL, "host.status", &r));
+    stub_code_ready = true;
+    panel_update(false);
+    CHECK(t_click(HOST_PANEL, "host.close") && !panel_find(HOST_PANEL));
+    /* a failed :host keeps the form */
+    stub_host = false;
+    stub_host_ok = false;
+    session_ui_host_open();
+    panel_update(false);
+    CHECK(t_click(HOST_PANEL, "host.ok") && stub_hosts == 2 && panel_part_rect(HOST_PANEL, "host.name", &r));
+    panel_close_all();
+    panel_flush();
+    stub_host_ok = true;
+}
+
+static void test_join_dialog(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    stub_host = stub_client = stub_joining = false;
+    stub_join_ok = true;
+    stub_joins = stub_leaves = 0;
+    session_ui_join_open();
+    panel_update(false);
+    CHECK(panel_text_focused());
+    CHECK(!panel_key(PANEL_KEY_ENTER) || stub_joins == 0); /* greyed out while empty */
+    panel_run_on_top(t_type_text, "toh1-ABCD");
+    panel_key(PANEL_KEY_TAB);
+    panel_run_on_top(t_type_text, "Bob");
+    panel_update(false);
+    CHECK(t_click(JOIN_PANEL, "join.ok") && stub_joins == 1);
+    CHECK(!strcmp(stub_join_code, "toh1-ABCD") && !strcmp(stub_join_name, "Bob"));
+    panel_update(false);
+    CHECK(panel_find(JOIN_PANEL)); /* joining */
+    stub_joining = false; /* joined */
+    stub_client = true;
+    panel_update(false);
+    CHECK(!panel_find(JOIN_PANEL));
+    /* Cancel while joining stops it */
+    stub_client = false;
+    session_ui_join_open();
+    panel_update(false);
+    panel_run_on_top(t_type_text, "c");
+    panel_key(PANEL_KEY_TAB);
+    panel_run_on_top(t_type_text, "n");
+    panel_update(false);
+    t_click(JOIN_PANEL, "join.ok");
+    panel_update(false);
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && stub_leaves == 1 && !panel_find(JOIN_PANEL));
+    panel_close_all();
+    panel_flush();
+    stub_client = stub_joining = false;
+}
+
+static void test_start_screen(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    stub_host = stub_client = stub_joining = false;
+    stub_loads = 0;
+    start_ui_open();
+    CHECK(panel_find(START_PANEL) && panel_any_modal());
+    panel_update(false);
+    HudRect r;
+    CHECK(!panel_part_rect(START_PANEL, "start.quit", &r)); /* no Quit: :q */
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !panel_find(START_PANEL)); /* Esc = Play */
+    start_ui_open();
+    panel_update(false);
+    CHECK(t_click(START_PANEL, "start.host") && panel_find(HOST_PANEL) && panel_find(START_PANEL));
+    panel_update(false);
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !panel_find(HOST_PANEL) && panel_find(START_PANEL)); /* back to it */
+    panel_update(false);
+    CHECK(t_click(START_PANEL, "start.load") && !panel_find(START_PANEL) && stub_loads == 1);
+    start_ui_open();
+    panel_update(false);
+    CHECK(t_click(START_PANEL, "start.play") && !panel_find(START_PANEL));
     panel_flush();
 }
 
@@ -4647,6 +4759,9 @@ int main(void) {
     test_question_card();
     test_menu();
     test_menu_file();
+    test_host_dialog();
+    test_join_dialog();
+    test_start_screen();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

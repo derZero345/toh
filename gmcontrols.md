@@ -635,6 +635,20 @@ Players can jump to waypoints but not create or delete them.
 
 ## 13. Hosting a session
 
+**The start screen.** The game opens on a start screen: **Play** (or Enter / Esc) goes to the map, **Host a table…**
+and **Join a table…** open the dialogs below, **Load a table…** opens the load dialog. There is no Quit button:
+type `:q` in the console (`:` opens it). Scripts (`--exec`) start on the map unless `--start-screen` is given.
+
+**The Host dialog** (start screen, or ☰ → Session → Host a table…): your name (default `GM`), **Players join**:
+**Relay** (through the relay server, no router setup) or **Direct** (`--direct`: straight to this computer), then
+**Host** (Enter). While it connects it says "Connecting…", then shows the join code (also copied to the clipboard)
+with **Copy code** and **Close**. If hosting fails, the form stays and the messages say why. Host is greyed out
+without a name; ☰ → Session → Host is greyed out while you host ("You are already hosting") or are at a table.
+
+**The Join dialog** (start screen, or ☰ → Session → Join a table…) is the players' `:join`: the join code and their
+name, then **Join**. It closes once they have joined; Cancel while joining stops it. ☰ → Session → Join is greyed out
+while you host ("Stop hosting first (:unhost)") or are at a table ("You are already at a table").
+
 | Command | Action |
 |---|---|
 | `:host [name]` | Host this table through the relay. The join code is copied to the clipboard and shown in the log. Your name defaults to `GM`. |
@@ -749,6 +763,7 @@ hovered.
 | Group | Entry | Does the same as |
 |---|---|---|
 | File | Save / Save as… / Load… | `:save` / the save dialog / `:load` (section 15) |
+| Session | Host a table… / Join a table… | `:host` / `:join` (dialogs, section 13) |
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |
@@ -785,7 +800,7 @@ in the name field Enter = Next). `:c` creates a character without them.
 ## 18. Command-line options and environment variables
 
 ```
-./toh [--port N] [--size WxH] [--exec <line>]... [--auto-file <png>]
+./toh [--port N] [--size WxH] [--exec <line>]... [--auto-file <png>] [--start-screen]
 ```
 
 | Option | Meaning |
@@ -794,6 +809,7 @@ in the name field Enter = Next). `:c` creates a character without them.
 | `--size WxH` | Window size |
 | `--exec <line>` | Run a command after start (one per frame; mostly for tests) |
 | `--auto-file <png>` | Every file dialog returns this file (for tests) |
+| `--start-screen` | Show the start screen also when a script runs (without `--exec` it always shows) |
 
 | Variable | Meaning |
 |---|---|

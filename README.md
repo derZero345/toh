@@ -54,7 +54,8 @@ in the Java version.
 | Arrow keys | move the keyboard cursor; Right Shift + Up/Down zooms |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
-| ☰ (top of the toolbox) | menu: File (save, save as, load), View (log, HUD, tile coordinates) |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join), View (log, HUD, tile coordinates) |
+| Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…; quit with :q |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
 | Ctrl + C / V / A | copy / paste / select all entities |
@@ -74,7 +75,8 @@ Console commands: `:q` quit, `:b [file.png]` background, `:d` debug, `:c` charac
 
 The GM hosts the table on their own computer. By default the game connects through a relay (`toh-relay` on a
 home server, see `deploy/relay/README.md`), so the GM needs no router setup; the relay only passes encrypted bytes
-along and cannot read the game.
+along and cannot read the game. The start screen's Host a table… and Join a table… (also ☰ → Session) do the same
+as `:host` and `:join` without typing.
 
 1. GM: `:host [name]` (name defaults to `GM`). The game connects to the relay and copies a join code (`toh1-…`)
    to the clipboard. `:host --direct [name]` skips the relay: the game listens on TCP port 41234
@@ -162,7 +164,8 @@ typical frame is only a few draw calls.
 ### Test hook
 
 `--exec` runs console commands or scripted input actions one per frame. `@shot` saves a
-screenshot, which makes headless-ish regression checks possible:
+screenshot, which makes headless-ish regression checks possible. A script starts on the map, without the start
+screen, unless `--start-screen` is given:
 
 ```sh
 ./toh --auto-file hero.png --exec "@move 300 250" --exec ":c speed 3" \
@@ -170,7 +173,7 @@ screenshot, which makes headless-ish regression checks possible:
 ```
 
 See the comment at the top of `src/main.c` for the full action list (including `@waitnet`, `@waitfile`,
-`@waitbars` (waits until the HUD bars stop moving), `@hudrect` / `@clickhud` (HUD part positions), `@radialpoint` / `@clickradial` (radial menu parts), `@panelrect` / `@clickpanel` (parts of open panels), `@clicklogbutton` and `@toastfile` (the log button and the toasts on screen), `@rdown` / `@rdrag` / `@rup` (a right drag) and `@touch`, which `tests/e2e_net.sh` uses to synchronize a host and a client).
+`@waitbars` (waits until the HUD bars stop moving), `@hudrect` / `@clickhud` (HUD part positions), `@radialpoint` / `@clickradial` (radial menu parts), `@panelrect` / `@clickpanel` (parts of open panels), `@clicklogbutton` and `@toastfile` (the log button and the toasts on screen), `@closewindow` (the window's close button), `@rdown` / `@rdrag` / `@rup` (a right drag) and `@touch`, which `tests/e2e_net.sh` uses to synchronize a host and a client).
 
 ## Differences from the Java version
 

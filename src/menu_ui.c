@@ -6,6 +6,7 @@
 #include "dialog.h"
 #include "panel.h"
 #include "session.h"
+#include "session_ui.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -58,6 +59,22 @@ static const MenuItem FILE_ITEMS[] = {
     { "menu.file.load", "Load…", NULL, run_load, load_why_not },
 };
 
+/* ---- Session ---- */
+
+static const char *host_why_not(void) {
+    if (session_is_host()) return "You are already hosting";
+    return session_is_client() ? "Leave the table first (:leave)" : NULL;
+}
+static const char *join_why_not(void) {
+    if (session_is_host()) return "Stop hosting first (:unhost)";
+    return session_is_client() ? "You are already at a table" : NULL;
+}
+
+static const MenuItem SESSION_ITEMS[] = {
+    { "menu.session.host", "Host a table…", NULL, session_ui_host_open, host_why_not },
+    { "menu.session.join", "Join a table…", NULL, session_ui_join_open, join_why_not },
+};
+
 /* ---- View ---- */
 
 static bool main_hud_visible(void) {
@@ -89,6 +106,7 @@ static const MenuItem VIEW[] = {
 
 static const MenuGroup GROUPS[] = {
     { "menu.file", "File >", FILE_ITEMS, N(FILE_ITEMS), NULL },
+    { "menu.session", "Session >", SESSION_ITEMS, N(SESSION_ITEMS), NULL },
     { "menu.view", "View >", VIEW, N(VIEW), NULL },
 };
 

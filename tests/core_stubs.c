@@ -88,8 +88,10 @@ void gfx_toggle_grid_orientation(void) { gh->isFlat = !gh->isFlat; }
 #include "session.h"
 bool stub_client;
 int stub_sent_ops;
-bool session_is_client(void) { return stub_client; }
-bool session_is_host(void) { return false; }
+bool stub_joining;
+bool session_is_client(void) { return stub_client || stub_joining; }
+bool stub_host;
+bool session_is_host(void) { return stub_host; }
 const char *session_my_name(void) { return "alice"; }
 void session_send_op(const Op *op) {
     (void)op;
@@ -243,3 +245,31 @@ void load_command(const char *path, bool force) {
     stub_loads++;
     stub_forced_loads += force;
 }
+
+/* session.c's commands for the Host and Join dialogs (session_ui.c); stub_*_ok: the command succeeds */
+bool stub_host_ok = true, stub_join_ok = true, stub_code_ready;
+int stub_hosts, stub_joins, stub_leaves;
+bool stub_host_direct;
+char stub_host_name[32], stub_join_code[320], stub_join_name[32];
+void session_cmd_host(const char *name, bool direct) {
+    stub_hosts++;
+    stub_host_direct = direct;
+    snprintf(stub_host_name, sizeof(stub_host_name), "%s", name);
+    stub_host = stub_host_ok;
+}
+void session_cmd_join(const char *code, const char *name) {
+    stub_joins++;
+    snprintf(stub_join_code, sizeof(stub_join_code), "%s", code);
+    snprintf(stub_join_name, sizeof(stub_join_name), "%s", name);
+    stub_joining = stub_join_ok;
+}
+void session_cmd_leave(void) {
+    stub_leaves++;
+    stub_client = stub_joining = false;
+}
+bool session_join_code(char *out, size_t cap) {
+    if (!stub_host || !stub_code_ready) return false;
+    snprintf(out, cap, "toh1-TEST-CODE");
+    return true;
+}
+bool session_ready(int n) { return stub_client || (stub_host && n == 0); }
