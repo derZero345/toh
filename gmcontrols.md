@@ -701,7 +701,14 @@ needed.
 | `:q` | Quit (refused if there are unsaved changes) |
 | `:q!` | Quit without saving |
 
-Paths may contain spaces, with or without quotes around them; `~/` means your home folder. The window's close button always quits.
+Paths may contain spaces, with or without quotes around them; `~/` means your home folder. The window's close button doesn't quit, as in the
+Java version: the log says "Type :q to quit". Only `:q` and `:q!` end the game (Ctrl + C in the terminal that
+started it, logging out or shutting down still end it).
+
+**From the ☰ menu (File):** the first line shows the current file (or "Unsaved table") and "· unsaved changes" when
+there are any. **Save** is `:save`, **Save as…** always opens the save dialog, **Load…** is `:load`; with unsaved
+changes it asks first ("Load another table? Your unsaved changes are lost.": **Cancel** / **Load anyway**, which is
+`:load!`). Players see Load greyed out: "Only the GM can load a table". There is no Quit entry: quit with `:q`.
 
 A save holds the background, characters (image, stats, attributes, current HP and stamina, name, owner, party and
 the actions used this turn), walls, initiative (with the round's phase, but not the declarations), waypoints, grid
@@ -741,6 +748,7 @@ hovered.
 
 | Group | Entry | Does the same as |
 |---|---|---|
+| File | Save / Save as… / Load… | `:save` / the save dialog / `:load` (section 15) |
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |

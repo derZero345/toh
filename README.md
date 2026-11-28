@@ -54,7 +54,7 @@ in the Java version.
 | Arrow keys | move the keyboard cursor; Right Shift + Up/Down zooms |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
-| ☰ (top of the toolbox) | menu: View (log, HUD, tile coordinates) |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), View (log, HUD, tile coordinates) |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
 | Ctrl + C / V / A | copy / paste / select all entities |
@@ -115,7 +115,7 @@ current file; a later `:save` without a name writes there again, or opens a save
 
 Like nvim, `:q` and `:load` refuse to throw away unsaved changes: `No write since last change (add ! to override)`.
 Use `:q!` / `:load!` to discard them. Camera, zoom and theme are saved but don't count as changes. The window's
-close button always quits.
+close button doesn't quit ("Type :q to quit"); ☰ → File has Save, Save as… and Load….
 
 A save contains the background, characters (image, stats, attributes, current HP and stamina, name, owner and party), walls, the initiative order (and the round's phase; not the declarations), waypoints, grid
 orientation, camera and theme (loading shows it, but the theme remembered for the next start stays the one from `:t`);
@@ -181,8 +181,7 @@ The changes below are deliberate:
 
 - **File dialogs are non-blocking** (SDL portal/zenity dialog). `:b` also accepts a file path.
 - **Confirmation prompts** (spawning on several tiles) no longer use a waiting thread; the answer
-  typed into the console is handled directly. The console opens if it was hidden.
-- **The close button quits.** The Java window ignored it, so `:q` was the only way out.
+  comes from the question card or the console and is handled directly. The console no longer opens for it.
 - **Help text is complete.** The Java `help` command had lost most of its text.
 - **Dice accept `+K` / `-K`** as the README already promised. Bad syntax prints a message
   instead of throwing.

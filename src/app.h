@@ -565,6 +565,8 @@ bool save_is_modified(void);       /* table differs from the last save / load */
 void save_command(const char *path);              /* :save [path]; NULL or "" = current file or dialog */
 void load_command(const char *path, bool force);  /* :load[!] [path] */
 void quit_command(bool force);                    /* :q / :q! */
+void save_as_command(void);         /* the save dialog, also when there is a current file */
+const char *save_current_file(void); /* the file of the last :save / :load, "" = none */
 void save_handle_dialog(ActionKind kind, const char *path); /* path NULL = cancelled */
 /* The table as save file bytes (free with free()); a SaveError (0 = ok). Caches WebP data on the textures. */
 int  save_encode_table(uint8_t **out, size_t *out_len);

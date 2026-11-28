@@ -197,9 +197,9 @@ On other tiles the entries are placeholders: choosing one writes `Menu: <entry> 
 |---|---|
 | `:players` | Who is at the table, and their colors |
 | `:party` | Your parties and who is in them |
-| `:save [file]` | Save a copy of the table for yourself |
+| `:save [file]` | Save a copy of the table for yourself (also ☰ → File → Save / Save as…) |
 | `:leave` | Leave the table (you keep a copy as an unsaved table) |
-| `:q` / `:q!` | Quit / quit without saving |
+| `:q` / `:q!` | Quit / quit without saving (the window's close button doesn't quit) |
 | `:h [command]` | Help |
 
 ## 11. Comfort
@@ -207,7 +207,7 @@ On other tiles the entries are placeholders: choosing one writes `Menu: <entry> 
 | Input | Action |
 |---|---|
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
-| ☰ (top of the toolbox) | The menu: show the log, hide the HUD, tile coordinates |
+| ☰ (top of the toolbox) | The menu: save a copy, show the log, hide the HUD, tile coordinates |
 | Ctrl + Enter | Open / close the console |
 | Alt + Enter | Show / hide the log |
 | Up / Down in the console | Earlier commands |

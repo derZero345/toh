@@ -24,6 +24,7 @@
  *   @radialpoint PART FILE  write "x y" of an open radial menu part (radial_part_point: center, ring.N,
  *                    parent.N) to FILE
  *   @clickradial PART  left click on a radial menu part
+ *   @closewindow     the window's close button (it doesn't quit)
  *   @toastfile FILE  write the toasts on screen (one per line) to FILE
  *   @clicklogbutton  left click in the middle of the toolbox's log button (it moves up while the log view is open)
  *   @panelrect ID PART FILE  write "x y w h" of a part of an open panel (panel.h; hud_part_rect's names) to FILE
@@ -266,6 +267,12 @@ static int run_script_line(const char *line, const char **screenshot) {
         push_motion(cx, cy, 0);
         push_mouse_button(cx, cy, SDL_BUTTON_LEFT, true);
         push_mouse_button(cx, cy, SDL_BUTTON_LEFT, false);
+    } else if (!strcmp(cmd, "closewindow")) { /* the window's close button */
+        SDL_Event ev;
+        SDL_zero(ev);
+        ev.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+        ev.window.windowID = SDL_GetWindowID(gh->window);
+        SDL_PushEvent(&ev);
     } else if (!strcmp(cmd, "toastfile")) { /* the toasts on screen now, one per line */
         FILE *f = fopen(arg, "w");
         if (f) {
@@ -341,6 +348,7 @@ int main(int argc, char **argv) {
     }
 
     srand((unsigned)SDL_GetPerformanceCounter());
+    SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0"); /* the close button doesn't quit */
     if (!SDL_Init(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL_Init: %s\n", SDL_GetError());
         return 1;
@@ -390,8 +398,10 @@ int main(int argc, char **argv) {
         while (have_event || SDL_PollEvent(&e)) {
             have_event = false;
             redraw = true;
-            if (e.type == SDL_EVENT_QUIT) {
+            if (e.type == SDL_EVENT_QUIT) { /* SIGINT / SIGTERM: Ctrl + C, logging out, shutting down */
                 app.running = false;
+            } else if (e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
+                console_log("Type :q to quit"); /* as in the Java version: only :q / :q! end the game */
             } else if (e.type == SDL_EVENT_WINDOW_RESIZED || e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED ||
                        e.type == SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED) {
                 update_window_size();

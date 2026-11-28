@@ -73,6 +73,9 @@ extern int stub_log_count;
 extern Texture *stub_background;
 extern int stub_bad_releases;
 extern const char *stub_question;
+extern bool stub_modified;
+extern char stub_current_file[256];
+extern int stub_saves, stub_save_as, stub_loads, stub_forced_loads;
 extern int stub_answers, stub_answer_yes, stub_waiting;
 extern int stub_theme_changes, stub_log_clears, stub_history_clears, stub_gm_toggles;
 int stub_refs(Texture *t);
@@ -4526,6 +4529,58 @@ static void test_menu(void) {
     cmd_hud(1);
 }
 
+static void open_group(const char *group) {
+    menu_ui_close();
+    menu_ui_toggle(36, 4);
+    panel_update(false);
+    t_click(MENU_PANEL, group);
+    panel_update(false);
+}
+
+static void test_menu_file(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    stub_client = false;
+    stub_modified = false;
+    stub_saves = stub_save_as = stub_loads = stub_forced_loads = 0;
+    snprintf(stub_current_file, sizeof(stub_current_file), "/home/x/maps/mao.tuhh");
+    char line[HUD_TEXT_MAX];
+    menu_file_label(line, sizeof(line));
+    CHECK(!strcmp(line, "mao.tuhh"));
+    stub_modified = true;
+    menu_file_label(line, sizeof(line));
+    CHECK(!strcmp(line, "mao.tuhh · unsaved changes"));
+    stub_current_file[0] = '\0';
+    menu_file_label(line, sizeof(line));
+    CHECK(!strcmp(line, "Unsaved table · unsaved changes"));
+
+    open_group("menu.file");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.file.save") && stub_saves == 1 && !menu_ui_is_open());
+    open_group("menu.file");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.file.saveas") && stub_save_as == 1);
+    /* with unsaved changes Load asks first; Cancel loads nothing, Load anyway loads with force */
+    open_group("menu.file");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.file.load") && dialog_is_open() && stub_loads == 0);
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.cancel") && stub_loads == 0 && !dialog_is_open());
+    open_group("menu.file");
+    t_click(MENU_SUB_PANEL, "menu.file.load");
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && stub_loads == 1 && stub_forced_loads == 1);
+    /* without changes it loads at once */
+    stub_modified = false;
+    open_group("menu.file");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.file.load") && !dialog_is_open() && stub_loads == 2 && stub_forced_loads == 1);
+    /* players can't load */
+    stub_client = true;
+    open_group("menu.file");
+    t_click(MENU_SUB_PANEL, "menu.file.load");
+    CHECK(stub_loads == 2 && menu_ui_is_open()); /* greyed out: nothing happened, the menu stays */
+    stub_client = false;
+    menu_ui_close();
+    panel_flush();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4591,6 +4646,7 @@ int main(void) {
     test_toasts();
     test_question_card();
     test_menu();
+    test_menu_file();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

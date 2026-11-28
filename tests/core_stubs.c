@@ -229,3 +229,17 @@ void console_answer(bool yes) {
 int session_requests_waiting(void) { return stub_waiting; }
 
 void console_toggle_log_view(void) { gh->console.logView = !gh->console.logView; }
+
+/* save.c for the File menu (menu_ui.c) */
+bool stub_modified;
+char stub_current_file[256];
+int stub_saves, stub_save_as, stub_loads, stub_forced_loads;
+bool save_is_modified(void) { return stub_modified; }
+const char *save_current_file(void) { return stub_current_file; }
+void save_command(const char *path) { (void)path; stub_saves++; }
+void save_as_command(void) { stub_save_as++; }
+void load_command(const char *path, bool force) {
+    (void)path;
+    stub_loads++;
+    stub_forced_loads += force;
+}

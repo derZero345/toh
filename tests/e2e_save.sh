@@ -51,4 +51,10 @@ similar "$out/modified.png" "$out/load-refused.png" || fail ":load replaced a mo
 similar "$out/loaded.png" "$out/reloaded.png" || fail ":load! did not restore the saved table"
 ! similar "$out/loaded.png" "$out/modified.png" || fail "the modification was not visible (test is not sensitive)"
 
+# the window's close button doesn't quit (only :q does): the program goes on and says how to quit
+timeout 60 ./toh --size 400x300 --exec "@closewindow" --exec "@wait 5" --exec "@touch $out/alive" \
+    --exec "@toastfile $out/close.txt" --exec ":q" >> "$out/toh.log" 2>&1 || fail "toh exited with status $?"
+[ -f "$out/alive" ] || fail "the close button quit the game"
+grep -q "Type :q to quit" "$out/close.txt" || fail "no hint after the close button: $(cat "$out/close.txt")"
+
 echo "e2e save/load: OK ($(stat -c %s "$out/table.tuhh") byte save file)"

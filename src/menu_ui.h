@@ -8,6 +8,7 @@
 #define TOH_MENU_UI_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 #define MENU_PANEL "menu"
 #define MENU_SUB_PANEL "menu.sub"
@@ -16,5 +17,6 @@
 void menu_ui_toggle(float x, float y);
 bool menu_ui_is_open(void);
 void menu_ui_close(void);
+void menu_file_label(char *out, size_t cap); /* the File group's first line: the file and "· unsaved changes" */
 
 #endif

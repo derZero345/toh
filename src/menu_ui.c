@@ -3,7 +3,9 @@
 
 #include "app.h"
 #include "commands.h"
+#include "dialog.h"
 #include "panel.h"
+#include "session.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -26,6 +28,35 @@ typedef struct {
 #define N(a) ((int)(sizeof(a) / sizeof((a)[0])))
 #define ITEM_W 230
 #define GROUP_W 150
+
+/* ---- File ---- */
+
+void menu_file_label(char *out, size_t cap) {
+    const char *path = save_current_file(), *slash = strrchr(path, '/');
+    const char *name = path[0] ? (slash ? slash + 1 : path) : "Unsaved table";
+    snprintf(out, cap, "%s%s", name, save_is_modified() ? " · unsaved changes" : "");
+}
+
+static void run_save(void) { save_command(NULL); }
+static void run_save_as(void) { save_as_command(); }
+
+static void load_confirmed(bool ok, void *ctx) {
+    if (ok) load_command(NULL, true);
+}
+static void run_load(void) {
+    if (save_is_modified())
+        dialog_confirm("Unsaved changes", "Load another table? Your unsaved changes are lost.", "Load anyway",
+                       "Cancel", load_confirmed, NULL);
+    else load_command(NULL, false);
+}
+static const char *load_why_not(void) { return session_is_client() ? "Only the GM can load a table" : NULL; }
+
+static const MenuItem FILE_ITEMS[] = {
+    { "menu.file.name", NULL, menu_file_label, NULL, NULL },
+    { "menu.file.save", "Save", NULL, run_save, NULL },
+    { "menu.file.saveas", "Save as…", NULL, run_save_as, NULL },
+    { "menu.file.load", "Load…", NULL, run_load, load_why_not },
+};
 
 /* ---- View ---- */
 
@@ -57,6 +88,7 @@ static const MenuItem VIEW[] = {
 /* ---- the groups, top to bottom ---- */
 
 static const MenuGroup GROUPS[] = {
+    { "menu.file", "File >", FILE_ITEMS, N(FILE_ITEMS), NULL },
     { "menu.view", "View >", VIEW, N(VIEW), NULL },
 };
 

@@ -440,6 +440,10 @@ void save_command(const char *path) {
     else gfx_request_file(ACTION_SAVE, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL);
 }
 
+void save_as_command(void) { gfx_request_file(ACTION_SAVE, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL); }
+
+const char *save_current_file(void) { return current_file; }
+
 void load_command(const char *path, bool force) {
     if (session_is_client()) {
         console_log("Only the GM can load a table");
