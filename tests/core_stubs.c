@@ -278,3 +278,14 @@ bool session_ready(int n) { return stub_client || (stub_host && n == 0); }
 int stub_ui_steps;
 int gfx_ui_scale_steps(void) { return stub_ui_steps; }
 void gfx_change_ui_scale(int delta) { stub_ui_steps += delta; }
+
+/* session.c's status for the chip (session_chip.c) */
+int stub_player_count, stub_unhosts;
+char stub_end_reason[192], stub_host_note[512];
+const char *session_end_reason(void) { return stub_end_reason; }
+const char *session_host_note(void) { return stub_host_note; }
+int session_player_count(void) { return stub_player_count; }
+void session_cmd_unhost(void) {
+    stub_unhosts++;
+    stub_host = false;
+}

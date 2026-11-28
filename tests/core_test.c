@@ -18,6 +18,7 @@
 #include "settings_ui.h"
 #include "help_text.h"
 #include "help_ui.h"
+#include "session_chip.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -80,6 +81,8 @@ extern int stub_bad_releases;
 extern const char *stub_question;
 extern bool stub_modified;
 extern int stub_ui_steps;
+extern int stub_player_count, stub_unhosts;
+extern char stub_end_reason[192], stub_host_note[512];
 extern bool stub_host, stub_joining, stub_host_ok, stub_join_ok, stub_code_ready, stub_host_direct;
 extern int stub_hosts, stub_joins, stub_leaves;
 extern char stub_host_name[32], stub_join_code[320], stub_join_name[32];
@@ -4649,7 +4652,15 @@ static void test_join_dialog(void) {
     panel_key(PANEL_KEY_TAB);
     panel_run_on_top(t_type_text, "Bob");
     panel_update(false);
+    /* a failed join keeps the dialog (it shows session_end_reason) */
+    stub_join_ok = false;
+    snprintf(stub_end_reason, sizeof(stub_end_reason), "That is not a valid join code.");
     CHECK(t_click(JOIN_PANEL, "join.ok") && stub_joins == 1);
+    panel_update(false);
+    CHECK(panel_find(JOIN_PANEL) && !stub_joining);
+    stub_join_ok = true;
+    stub_end_reason[0] = '\0';
+    CHECK(t_click(JOIN_PANEL, "join.ok") && stub_joins == 2);
     CHECK(!strcmp(stub_join_code, "toh1-ABCD") && !strcmp(stub_join_name, "Bob"));
     panel_update(false);
     CHECK(panel_find(JOIN_PANEL)); /* joining */
@@ -4803,6 +4814,63 @@ static void test_help(void) {
     panel_flush();
 }
 
+/* ---- the session chip (C1) ---- */
+
+static void test_session_chip(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    char t[HUD_TEXT_MAX];
+    stub_host = stub_client = stub_joining = false;
+    CHECK(!session_chip_text(t, sizeof(t)));
+    session_chip_update();
+    CHECK(!panel_find(SESSION_CHIP_PANEL));
+    stub_host = true;
+    stub_code_ready = false;
+    CHECK(session_chip_text(t, sizeof(t)) && !strcmp(t, "Hosting · connecting…"));
+    stub_code_ready = true;
+    stub_player_count = 0;
+    session_chip_text(t, sizeof(t));
+    CHECK(!strcmp(t, "Hosting · no players"));
+    stub_player_count = 1;
+    session_chip_text(t, sizeof(t));
+    CHECK(!strcmp(t, "Hosting · 1 player"));
+    stub_player_count = 3;
+    session_chip_text(t, sizeof(t));
+    CHECK(!strcmp(t, "Hosting · 3 players"));
+    session_chip_update();
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect(SESSION_CHIP_PANEL, "panel", &r) && r.x + r.w > 760 && r.y < 20); /* top right */
+    /* the chip's menu: Stop hosting asks first */
+    CHECK(t_click(SESSION_CHIP_PANEL, "chip.btn") && panel_find(SESSION_CHIP_MENU));
+    panel_update(false);
+    CHECK(t_click(SESSION_CHIP_MENU, "chip.stop") && dialog_is_open() && stub_unhosts == 0);
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && stub_unhosts == 1 && !stub_host);
+    session_chip_update(); /* not hosting any more: the chip goes */
+    CHECK(!panel_find(SESSION_CHIP_PANEL));
+    /* a player */
+    stub_client = true;
+    stub_player_count = 2;
+    session_chip_text(t, sizeof(t));
+    CHECK(!strcmp(t, "At the table as alice · 2 players"));
+    stub_client = false;
+    stub_joining = true; /* session_is_client, but not ready */
+    session_chip_text(t, sizeof(t));
+    CHECK(!strcmp(t, "Joining…"));
+    session_chip_update();
+    panel_update(false);
+    t_click(SESSION_CHIP_PANEL, "chip.btn");
+    panel_update(false);
+    CHECK(t_click(SESSION_CHIP_MENU, "chip.leave") && dialog_is_open());
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && stub_leaves >= 1 && !stub_joining);
+    session_chip_update();
+    panel_close_all();
+    panel_flush();
+    stub_player_count = 0;
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4872,6 +4940,7 @@ int main(void) {
     test_menu_file();
     test_host_dialog();
     test_join_dialog();
+    test_session_chip();
     test_start_screen();
     test_settings_dialog();
     test_help();

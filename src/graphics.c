@@ -7,6 +7,7 @@
 #include "panel.h"
 #include "toast.h"
 #include "question_ui.h"
+#include "session_chip.h"
 #include "menu_ui.h"
 #include "move_ui.h"
 #include "target_ui.h"
@@ -1277,6 +1278,7 @@ static void draw_radial(void) {
 static void draw_panels(void) {
     HudScreen s = hud_game_screen();
     panel_set_screen(&s);
+    session_chip_update();
     question_ui_update();
     panel_update(gh->console.active); /* typing goes to the console while it is open */
     panel_draw();

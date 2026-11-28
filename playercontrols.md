@@ -15,6 +15,10 @@ into **Join code** (Ctrl + V; it starts with `toh1-`), type **Your name** (up to
 **Join** (or press Enter). The dialog closes once you have joined. If it can't join, it says so and you can try
 again; Cancel stops joining.
 
+If joining fails, the dialog says why (for example "Could not join: The host runs a different version of ToH.").
+At the table, the button in the top right corner ("At the table as Bob · 3 players") has **Leave the table…**,
+which asks first; ☰ → Session has it too.
+
 Or type it in the console:
 
 ```
@@ -216,7 +220,7 @@ On other tiles the entries are placeholders: choosing one writes `Menu: <entry> 
 | Input | Action |
 |---|---|
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
-| ☰ (top of the toolbox) | The menu: save a copy, join a table, show the log, hide the HUD, tile coordinates, the controls help |
+| ☰ (top of the toolbox) | The menu: save a copy, join or leave a table, show the log, hide the HUD, tile coordinates, the controls help |
 | ☰ → View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
 | Ctrl + Enter | Open / close the console |
 | Alt + Enter | Show / hide the log |

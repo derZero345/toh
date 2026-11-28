@@ -26,6 +26,13 @@ bool        session_is_client(void); /* joining or joined */
 const char *session_my_name(void);
 /* Host: our join code once players can join (out: JOINCODE_MAX_LEN bytes); false while connecting or not hosting. */
 bool session_join_code(char *out, size_t cap);
+/* Why the last join or session ended on this side ("" = it didn't, or it was :leave); for the Join dialog. */
+const char *session_end_reason(void);
+/* Host, direct: the port and router result that the log showed when players could first join ("" = none, e.g.
+ * through the relay); lines separated by '\n'. */
+const char *session_host_note(void);
+/* Players at the table, not counting the GM (a client counts itself). 0 offline. */
+int session_player_count(void);
 /* @waitnet: host: at least n players joined; client: joined. */
 bool        session_ready(int n);
 /* Ring color of a character owned by owner: true when a ring is drawn (in a session, owner not empty).

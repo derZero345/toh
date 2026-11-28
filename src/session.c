@@ -95,10 +95,12 @@ static struct {
     bool codeReady;
     JoinCode code; /* host: our code; client: the code we joined with */
     char relay[NET_RELAY_ADDR_MAX]; /* "" = no relay */
+    char hostNote[512];             /* host, direct: finish_hosting's lines for the Host dialog */
     /* client */
     uint32_t seq;
     DA(PendingCreate) pending; /* our create requests the GM hasn't answered, oldest first */
     bool rejoined;
+    char endReason[NET_RELAY_ADDR_MAX + 128]; /* why the last join or session ended (session_end_reason) */
     /* own presence */
     bool presenceDirty;
     uint64_t presenceSent;
@@ -139,6 +141,18 @@ void session_set_port(uint16_t port) { S.port = port; }
 bool session_is_host(void) { return S.role == ROLE_HOST; }
 bool session_is_client(void) { return S.role == ROLE_JOINING || S.role == ROLE_CLIENT; }
 const char *session_my_name(void) { return S.myName; }
+
+const char *session_end_reason(void) { return S.endReason; }
+const char *session_host_note(void) { return S.role == ROLE_HOST ? S.hostNote : ""; }
+
+int session_player_count(void) {
+    int n = 0;
+    for (int i = 0; i < MAX_PLAYERS; i++) /* a client's list has the GM somewhere in it: the role check skips it */
+        if (S.players[i].used && S.players[i].welcomed && !S.players[i].leaving &&
+            S.players[i].role != NET_ROLE_GM)
+            n++;
+    return n;
+}
 
 bool session_join_code(char *out, size_t cap) {
     char code[JOINCODE_MAX_LEN];
@@ -985,6 +999,19 @@ static void end_client(void) {
     if (was_joined) save_mark_modified(); /* the table is now an unsaved offline table */
 }
 
+/* The session ends on our side for this reason: the log says it and the Join dialog shows it. */
+static void client_end(const char *why) {
+    console_log("%s", why);
+    snprintf(S.endReason, sizeof(S.endReason), "%s", why);
+    end_client();
+}
+
+/* A join that doesn't start: logged, and the Join dialog shows it. */
+static void join_fail(const char *why) {
+    console_log("%s", why);
+    snprintf(S.endReason, sizeof(S.endReason), "%s", why);
+}
+
 static void lost_sync(const char *what) {
     fprintf(stderr, "lost sync: %s\n", what);
     if (!S.rejoined) {
@@ -1159,14 +1186,12 @@ static void client_message(const NetMsg *m) {
         } else if (m->reason == NET_REJECT_SNAPSHOT) {
             msg = "The host could not send its table.";
         }
-        console_log("%s", msg);
-        end_client();
+        client_end(msg);
         break;
     }
     case NM_CLOSE:
-        console_log("%s", m->reason == NET_CLOSE_KICKED ? "You were removed from the table by the GM."
-                                                        : "The GM closed the session.");
-        end_client();
+        client_end(m->reason == NET_CLOSE_KICKED ? "You were removed from the table by the GM."
+                                                 : "The GM closed the session.");
         break;
     default:
         break;
@@ -1184,21 +1209,24 @@ static void client_event(NetEvent *ev) {
     case NET_EV_MESSAGE:
         client_message(&ev->msg);
         break;
-    case NET_EV_CLOSED:
-        if (S.role == ROLE_CLIENT) console_log("Connection to the host lost.");
-        else if (ev->end == NET_END_UNREACHABLE && S.code.relay) console_log("Could not reach the relay %s.", S.relay);
+    case NET_EV_CLOSED: {
+        char why[NET_RELAY_ADDR_MAX + 96];
+        if (S.role == ROLE_CLIENT) snprintf(why, sizeof(why), "Connection to the host lost.");
+        else if (ev->end == NET_END_UNREACHABLE && S.code.relay)
+            snprintf(why, sizeof(why), "Could not reach the relay %s.", S.relay);
         else if (ev->end == NET_END_UNREACHABLE)
-            console_log("Could not reach the host. Is the GM still hosting and the port open?");
+            snprintf(why, sizeof(why), "Could not reach the host. Is the GM still hosting and the port open?");
         else if (ev->end == NET_END_NO_ROOM)
-            console_log("No game with this join code is hosted right now. Ask the GM for a new one.");
-        else if (ev->end == NET_END_RELAY_FULL) console_log("The relay is full. Try again later.");
-        else if (ev->end == NET_END_TIMEOUT) console_log("The host did not answer.");
+            snprintf(why, sizeof(why), "No game with this join code is hosted right now. Ask the GM for a new one.");
+        else if (ev->end == NET_END_RELAY_FULL) snprintf(why, sizeof(why), "The relay is full. Try again later.");
+        else if (ev->end == NET_END_TIMEOUT) snprintf(why, sizeof(why), "The host did not answer.");
         else if (ev->end == NET_END_VERSION)
-            console_log("The relay speaks a different version. Update the game or the relay.");
-        else if (S.code.relay) console_log("The relay closed the connection. Try again.");
-        else console_log("The host rejected the join code. Ask the GM for a new one.");
-        end_client();
+            snprintf(why, sizeof(why), "The relay speaks a different version. Update the game or the relay.");
+        else if (S.code.relay) snprintf(why, sizeof(why), "The relay closed the connection. Try again.");
+        else snprintf(why, sizeof(why), "The host rejected the join code. Ask the GM for a new one.");
+        client_end(why);
         break;
+    }
     case NET_EV_RELAY: /* only hosts get these */
         break;
     }
@@ -1234,25 +1262,39 @@ static bool publish_code(char code[JOINCODE_MAX_LEN]) {
     return true;
 }
 
+/* finish_hosting's lines: logged, and kept for the Host dialog. */
+static void host_note(const char *fmt, ...) {
+    char line[256];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof(line), fmt, ap);
+    va_end(ap);
+    console_log("%s", line);
+    size_t n = strlen(S.hostNote);
+    snprintf(S.hostNote + n, sizeof(S.hostNote) - n, "%s%s", n ? "\n" : "", line);
+}
+
 static void finish_hosting(const PortmapStatus *st) {
+    S.hostNote[0] = '\0';
     S.codeReady = true;
     S.code.naddrs = (uint8_t)portmap_collect_addrs(st, S.code.addrs, NET_MAX_ADDRS);
     char code[JOINCODE_MAX_LEN];
     if (!publish_code(code)) return;
     if (!st) {
-        console_log("Hosting on port %u (router port mapping off). Join code copied to clipboard.", S.code.port);
+        host_note("Hosting on port %u (router port mapping off). The join code is in your clipboard.", S.code.port);
     } else if (st->method) {
-        console_log("Hosting on port %u. Router port opened via %s. Join code copied to clipboard.", S.code.port, st->method);
+        host_note("Hosting on port %u. Router port opened via %s. The join code is in your clipboard.", S.code.port,
+                  st->method);
     } else {
-        console_log("Hosting on port %u. The router did not open the port (%s).", S.code.port,
-                    st->why[0] ? st->why : "no answer");
-        if (st->hint) console_log("%s", st->hint);
-        console_log("Forward TCP %u to this computer by hand, or use a VPN such as Tailscale. Join code copied%s.",
-                    S.code.port, st->have_external && !st->cgnat ? "" : " (LAN/VPN addresses only)");
+        host_note("Hosting on port %u. The router did not open the port (%s).", S.code.port,
+                  st->why[0] ? st->why : "no answer");
+        if (st->hint) host_note("%s", st->hint);
+        host_note("Forward TCP %u to this computer by hand, or use a VPN such as Tailscale. The join code is in your "
+                  "clipboard%s.", S.code.port, st->have_external && !st->cgnat ? "" : " (LAN/VPN addresses only)");
     }
     if (st && st->cgnat)
-        console_log("Your router is behind carrier-grade NAT (%u.%u.x.x): players outside your network cannot "
-                    "reach you without a VPN such as Tailscale.", st->external[0], st->external[1]);
+        host_note("Your router is behind carrier-grade NAT (%u.%u.x.x): players outside your network cannot "
+                  "reach you without a VPN such as Tailscale.", st->external[0], st->external[1]);
     console_log("Join code: %s", code);
 }
 
@@ -1328,6 +1370,7 @@ static void end_host(void) {
     players_clear();
     cache_clear();
     sodium_memzero(&S.code, sizeof(S.code));
+    S.hostNote[0] = '\0';
     S.role = ROLE_OFFLINE;
 }
 
@@ -1364,24 +1407,32 @@ void session_cmd_join(const char *code, const char *name) {
         console_log(S.role == ROLE_HOST ? "End your session first (:unhost)" : "Leave the table first (:leave)");
         return;
     }
+    S.endReason[0] = '\0';
     JoinCode c;
     if (!joincode_decode(code, &c)) {
-        console_log("That is not a valid join code.");
+        join_fail("That is not a valid join code.");
         return;
     }
     if (c.relay && !S.relay[0]) {
-        console_log("This join code goes through a relay, but none is set (TOH_RELAY=host:port).");
+        join_fail("This join code goes through a relay, but none is set (TOH_RELAY=host:port).");
         return;
     }
-    if (c.relay && !relay_addr_ok()) return;
-    if (!name_ok(name)) return;
+    if (c.relay && !relay_addr_ok()) {
+        snprintf(S.endReason, sizeof(S.endReason), "The relay address \"%s\" is not valid; set TOH_RELAY=host:port.",
+                 S.relay);
+        return;
+    }
+    if (!name_ok(name)) {
+        snprintf(S.endReason, sizeof(S.endReason), "Names are 1-24 characters without spaces");
+        return;
+    }
     S.code = c;
     snprintf(S.myName, sizeof(S.myName), "%s", name);
     S.rejoined = false;
     S.seq = 0;
     S.net = start_join();
     if (!S.net) {
-        console_log("Could not start the network");
+        join_fail("Could not start the network");
         return;
     }
     S.role = ROLE_JOINING;
@@ -1394,6 +1445,7 @@ void session_cmd_leave(void) {
         return;
     }
     end_client();
+    S.endReason[0] = '\0'; /* a chosen leave is no failure */
     console_log("You left the table.");
 }
 

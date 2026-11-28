@@ -8,5 +8,6 @@
 
 void session_ui_host_open(void);
 void session_ui_join_open(void);
+void session_ui_host_show_code(void); /* the Host dialog showing our join code (while hosting) */
 
 #endif

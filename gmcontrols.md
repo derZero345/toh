@@ -54,7 +54,8 @@ lines and is cut after that. Opening the log view or the console clears them.
 Most commands have a long and a short form (`character` / `:c`). Double quotes keep spaces inside one argument:
 `:c name "Mao Clausewitz"`.
 
-When the game asks a yes/no question, a **Question** card appears at the top right of the window with **No** and
+When the game asks a yes/no question, a **Question** card appears at the top right of the window (under the session
+chip while you host, section 13) with **No** and
 **Yes** (the question without its "(y/n)"). Click one, or press **Y** or **N** (console closed, no text field
 focused). The card has no ✕ and doesn't block the map. The question is also in the console's input line: there you
 can type `y` or `n` (or `yes` / `no`) and press Enter; Enter alone also means yes, and anything else is not taken
@@ -643,11 +644,21 @@ type `:q` in the console (`:` opens it). Scripts (`--exec`) start on the map unl
 **The Host dialog** (start screen, or ☰ → Session → Host a table…): your name (default `GM`), **Players join**:
 **Relay** (through the relay server, no router setup) or **Direct** (`--direct`: straight to this computer), then
 **Host** (Enter). While it connects it says "Connecting…", then shows the join code (also copied to the clipboard)
-with **Copy code** and **Close**. If hosting fails, the form stays and the messages say why. Host is greyed out
-without a name; ☰ → Session → Host is greyed out while you host ("You are already hosting") or are at a table.
+with **Copy code** and **Close**; for direct hosting it also shows the port and router result the log shows. If
+hosting fails, the form stays and the messages say why. Host is greyed out without a name; ☰ → Session → Host is
+greyed out while you host ("You are already hosting") or are at a table.
+
+**The session chip.** While you host, a small button in the top right corner shows "Hosting · connecting…", then
+"Hosting · 3 players" (players: "At the table as Bob · 3 players"; while joining "Joining…"). Click it for **Show
+the join code** (the Host dialog with the code, Copy, and for direct hosting the router result) and **Stop
+hosting…**, which asks "Stop hosting? Everyone leaves the table; they keep a copy of it." before `:unhost`. The same
+entries are in ☰ → Session (greyed out with "You are not hosting" / "No join code yet" when they can't be used).
+A question card opens under the chip.
 
 **The Join dialog** (start screen, or ☰ → Session → Join a table…) is the players' `:join`: the join code and their
-name, then **Join**. It closes once they have joined; Cancel while joining stops it. ☰ → Session → Join is greyed out
+name, then **Join**. It closes once they have joined; if joining fails it says why ("Could not join: …", the same
+text as the log). Cancel while joining stops it. A player leaves with the chip's **Leave the table…** (or ☰ →
+Session), which asks "Leave the table? Your table becomes an unsaved copy of the GM's." before `:leave`. ☰ → Session → Join is greyed out
 while you host ("Stop hosting first (:unhost)") or are at a table ("You are already at a table").
 
 | Command | Action |
@@ -766,6 +777,7 @@ hovered.
 |---|---|---|
 | File | Save / Save as… / Load… | `:save` / the save dialog / `:load` (section 15) |
 | Session | Host a table… / Join a table… | `:host` / `:join` (dialogs, section 13) |
+| Session | Show the join code / Stop hosting… / Leave the table… | the Host dialog / `:unhost` / `:leave` (they ask first) |
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |

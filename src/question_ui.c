@@ -4,6 +4,7 @@
 #include "app.h"
 #include "panel.h"
 #include "session.h"
+#include "session_chip.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -58,6 +59,10 @@ static const PanelDef CARD = {
 void question_ui_update(void) {
     bool asked = console_confirm_question() != NULL;
     Panel *p = panel_find(QUESTION_PANEL);
-    if (asked && !p) panel_open(&CARD);
+    if (asked && !p) {
+        PanelDef def = CARD; /* under the session chip while it is shown */
+        def.y = session_chip_bottom() + (session_chip_bottom() > 0 ? 4 : 0);
+        panel_open(&def);
+    }
     else if (!asked && p) panel_close(p);
 }

@@ -64,7 +64,11 @@ static void host_publish(Panel *p) {
     bool have = session_join_code(code, sizeof(code));
     if (!session_is_host()) snprintf(text, sizeof(text), "Not hosting any more; see the messages.");
     else if (!have) snprintf(text, sizeof(text), "Connecting…");
-    else snprintf(text, sizeof(text), "Players join with this code (it is in your clipboard):\n%s", code);
+    else {
+        const char *note = session_host_note();
+        snprintf(text, sizeof(text), "Players join with this code (it is in your clipboard):\n%s%s%s", code,
+                 note[0] ? "\n" : "", note);
+    }
     hud_set_label("host.status", text);
     hud_set_button("host.copy", "Copy code", have, "No code yet");
     hud_set_button("host.close", "Close", true, NULL);
@@ -103,6 +107,15 @@ void session_ui_host_open(void) {
     panel_open(&def);
 }
 
+void session_ui_host_show_code(void) {
+    if (!session_is_host()) return;
+    session_ui_host_open();
+    Panel *p = panel_find(HOST_PANEL);
+    if (!p) return;
+    H.waiting = true;
+    panel_set_rows(p, H_WAIT, 2);
+}
+
 /* ---- Join ---- */
 
 static const HudElement J_CODE[] = {
@@ -115,7 +128,7 @@ static const HudElement J_NAME[] = {
     { .type = HUD_TEXTFIELD, .key = "join.name", .accent = HUD_ACCENT_GOLD, .label = "Your name", .width = 300,
       .max_len = PLAYER_NAME_MAX - 1 },
 };
-static const HudElement J_STATUS[] = { { .type = HUD_LABEL, .key = "join.status", .width = 408, .lines = 2 } };
+static const HudElement J_STATUS[] = { { .type = HUD_LABEL, .key = "join.status", .width = 408, .lines = 3 } };
 static const HudElement J_BUTTONS[] = {
     GAP("join.gap"), BTN("join.cancel", "Cancel", HUD_ACCENT_GREY), BTN("join.ok", "Join", HUD_ACCENT_GREEN),
 };
@@ -139,8 +152,11 @@ static void join_publish(Panel *p) {
     }
     hud_set_textfield("join.code", J.code);
     hud_set_textfield("join.name", J.name);
+    char failed[HUD_LABEL_MAX];
+    snprintf(failed, sizeof(failed), "Could not join: %s",
+             session_end_reason()[0] ? session_end_reason() : "see the messages.");
     hud_set_label("join.status", J.joining  ? "Joining…"
-                                 : J.failed ? "Could not join; see the messages."
+                                 : J.failed ? failed
                                             : "The GM gives you the code (it starts with toh1-).");
     hud_set_button("join.cancel", "Cancel", true, NULL);
     bool ready = !J.joining && J.code[0] && J.name[0];

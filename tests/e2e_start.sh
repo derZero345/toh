@@ -24,7 +24,8 @@ timeout 60 ./toh --size 600x400 --start-screen --exec "@wait 2" --exec "@panelre
 TOH_JOINCODE_FILE="$out/code" timeout 90 ./toh --size 600x400 --port "$port" --start-screen \
     --exec "@wait 2" --exec "@clickpanel start start.host" --exec "@wait 2" --exec "@clickpanel host host.ok" \
     --exec "@waitfile $out/code" --exec "@wait 5" --exec "@panelrect host host.copy $out/copy.txt" \
-    --exec "@waitnet 1" --exec "@touch $out/host-saw" --exec "@waitfile $out/client-done" --exec "@quit" \
+    --exec "@waitnet 1" --exec "@wait 5" --exec "@panelrect session.chip chip.btn $out/host-chip.txt" \
+    --exec "@touch $out/host-saw" --exec "@waitfile $out/client-done" --exec "@quit" \
     >> "$out/host.log" 2>&1 &
 host=$!
 for _ in $(seq 200); do [ -s "$out/code" ] && break; sleep 0.1; done
@@ -35,9 +36,17 @@ timeout 90 ./toh --size 600x400 --start-screen \
     --exec "@clickpanel join join.code" --exec "@type $code" --exec "@clickpanel join join.name" --exec "@type Bob" \
     --exec "@wait 2" --exec "@clickpanel join join.ok" --exec "@waitnet 0" --exec "@waitfile $out/host-saw" \
     --exec "@wait 10" --exec "@panelrect start panel $out/client-start.txt" \
-    --exec "@panelrect join panel $out/client-join.txt" --exec "@touch $out/client-done" --exec "@quit" \
+    --exec "@panelrect join panel $out/client-join.txt" \
+    --exec "@panelrect session.chip chip.btn $out/client-chip.txt" --exec "@clickpanel session.chip chip.btn" \
+    --exec "@wait 2" --exec "@clickpanel session.chip.menu chip.leave" --exec "@wait 2" \
+    --exec "@clickpanel dialog dialog.ok" --exec "@wait 5" --exec "@panelrect session.chip panel $out/client-gone.txt" \
+    --exec "@logfile $out/client-log.txt" --exec "@touch $out/client-done" --exec "@quit" \
     >> "$out/client.log" 2>&1 || fail "the client exited with status $? (see $out/client.log)"
 wait "$host" || fail "the host exited with status $? (see $out/host.log)"
+[ -s "$out/host-chip.txt" ] || fail "no session chip on the host"
+[ -s "$out/client-chip.txt" ] || fail "no session chip on the client"
+[ ! -s "$out/client-gone.txt" ] || fail "the chip stayed after leaving"
+grep -q "You left the table." "$out/client-log.txt" || fail "the chip's Leave did not leave"
 [ -s "$out/copy.txt" ] || fail "the Host dialog did not show the code"
 [ ! -s "$out/client-start.txt" ] && [ ! -s "$out/client-join.txt" ] || fail "the dialogs stayed open after joining"
 
