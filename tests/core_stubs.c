@@ -227,3 +227,5 @@ void console_answer(bool yes) {
     stub_question = NULL;
 }
 int session_requests_waiting(void) { return stub_waiting; }
+
+void console_toggle_log_view(void) { gh->console.logView = !gh->console.logView; }

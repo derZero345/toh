@@ -7,6 +7,7 @@
 #include "panel.h"
 #include "toast.h"
 #include "question_ui.h"
+#include "menu_ui.h"
 #include "move_ui.h"
 #include "target_ui.h"
 #include "blocks.h"
@@ -1072,11 +1073,18 @@ static void draw_toolbox(void) {
     draw_border(0, 0, tb->size, h, t->secondary);
     dr_set_clip(0, 0, tb->size, h);
     for (int i = 0; i < tb->ntools; i++)
-        if (tb->tools[i].icon) dr_image(tb->tools[i].icon, 1, i * tb->size, tb->size - 2, tb->size - 2);
+        if (tb->tools[i].icon) dr_image(tb->tools[i].icon, 1, (i + 1) * tb->size, tb->size - 2, tb->size - 2);
     if (tb->selected >= 0) {
         Rect r = tb->tools[tb->selected].hitbox;
         dr_stroke_rect(r.x, r.y, r.w, r.h, 2, COLOR_BLUE);
     }
+    /* ☰ at the top (menu_ui.h) */
+    Rect mr = toolbox_menu_rect(tb);
+    for (int i = 0; i < 3; i++) {
+        float ly = mr.y + mr.h * (0.3f + 0.2f * (float)i);
+        dr_line(mr.x + mr.w * 0.2f, ly, mr.x + mr.w * 0.8f, ly, fmaxf(1.5f, mr.h / 12.0f), t->primary);
+    }
+    if (menu_ui_is_open()) dr_stroke_rect(mr.x, mr.y, mr.w, mr.h, 2, COLOR_BLUE);
     /* the log button at the bottom: three lines like text */
     Rect lr = toolbox_log_rect(tb, (int)h);
     Color ink = t->primary;

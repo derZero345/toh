@@ -37,7 +37,7 @@ void toolbox_init(Toolbox *tb, const char *resource_dir) {
         t->icon = load_icon(resource_dir, defs[i].file);
         t->mode = defs[i].mode;
         t->sort = i;
-        t->hitbox = (Rect){ 1, i * 32 - 1, 30, 30 };
+        t->hitbox = (Rect){ 1, (i + 1) * 32 - 1, 30, 30 }; /* ☰ is the top square */
     }
 }
 
@@ -45,6 +45,8 @@ void toolbox_free(Toolbox *tb) {
     for (int i = 0; i < tb->ntools; i++) vkr_texture_release(tb->tools[i].icon);
     tb->ntools = 0;
 }
+
+Rect toolbox_menu_rect(const Toolbox *tb) { return (Rect){ 1, 0, tb->size - 2, tb->size - 2 }; }
 
 Rect toolbox_log_rect(const Toolbox *tb, int strip_h) {
     return (Rect){ 1, strip_h - tb->size + 1, tb->size - 2, tb->size - 2 };
@@ -54,7 +56,7 @@ void toolbox_change_size(Toolbox *tb, int delta) {
     tb->size += delta;
     for (int i = 0; i < tb->ntools; i++) {
         Tool *t = &tb->tools[i];
-        t->hitbox = (Rect){ 1, t->sort * tb->size - 1, tb->size - 2, tb->size - 2 };
+        t->hitbox = (Rect){ 1, (t->sort + 1) * tb->size - 1, tb->size - 2, tb->size - 2 };
     }
 }
 

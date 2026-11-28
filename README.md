@@ -54,6 +54,7 @@ in the Java version.
 | Arrow keys | move the keyboard cursor; Right Shift + Up/Down zooms |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
+| ☰ (top of the toolbox) | menu: View (log, HUD, tile coordinates) |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
 | Ctrl + C / V / A | copy / paste / select all entities |

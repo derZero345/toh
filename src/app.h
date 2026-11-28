@@ -269,6 +269,7 @@ typedef struct {
 void toolbox_init(Toolbox *tb, const char *resource_dir);
 void toolbox_free(Toolbox *tb);
 void toolbox_change_size(Toolbox *tb, int delta);
+Rect toolbox_menu_rect(const Toolbox *tb); /* the ☰ button: the top square of the toolbox strip */
 /* The log button: the bottom square of the toolbox strip, which is strip_h high. */
 Rect toolbox_log_rect(const Toolbox *tb, int strip_h);
 

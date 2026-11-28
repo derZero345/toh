@@ -552,6 +552,9 @@ only show the total in the log. In a session your game rolls for everyone, and e
 
 ## 10. Tools: measure, line, area, cone, drag
 
+The toolbox is the strip on the left: **☰** (the menu, see section 16) at the top, then the tools, and the log
+button (section 1) at the bottom.
+
 Choose a tool by clicking it in the toolbox on the left, or with these shortcuts. Tools use the **right** mouse
 button.
 
@@ -719,6 +722,7 @@ the theme you chose with `:t` for the next start.
 | `:cl` | Clear the log and command history |
 | `:d` | Debug mode on / off (tile coordinates at the mouse) |
 | Log button (bottom of the toolbox) | Open / close the log view (see section 1) |
+| ☰ (top of the toolbox) | Open / close the menu (below) |
 
 The HUD at the bottom centre holds the character's tab, its HP and stamina bars, its STR and AGI beside the HP bar
 (they show "—" while no character is shown) and a hotbar of ten slots (keys 1–9 and 0). While you create a
@@ -727,6 +731,19 @@ slot writes a log line. The HUD is shown at every start; `:hud off`
 hides it until the next start. The map does not react to the pointer over the HUD: no tile is highlighted under it,
 and clicks, the mouse wheel and the right button there don't reach the map (a camera drag can cross it). The keyboard
 cursor scrolls the view when it would move under the HUD.
+
+### The ☰ menu
+
+The top square of the toolbox (☰) opens the menu; clicking ☰ again closes it. Click a group to see its entries
+beside it, then click an entry: it runs and the menu closes. A press outside the menu or a right click closes it
+without running anything. Esc closes the open entries, a second Esc the menu. A greyed-out entry says why when
+hovered.
+
+| Group | Entry | Does the same as |
+|---|---|---|
+| View | Show / Hide the log | the log button (section 1) |
+| View | Hide / Show the HUD | `:hud` |
+| View | Show / Hide tile coordinates | `:d` |
 
 ### Settings file
 

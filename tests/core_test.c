@@ -12,6 +12,7 @@
 #include "commands.h"
 #include "toast.h"
 #include "question_ui.h"
+#include "menu_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -4477,6 +4478,54 @@ static void test_question_card(void) {
     stub_waiting = 0;
 }
 
+/* ---- the ☰ menu (B1) ---- */
+
+/* Left click in the middle of a panel's part; false if there is no such part. */
+static bool t_click(const char *id, const char *part) {
+    HudRect r;
+    if (!panel_part_rect(id, part, &r)) return false;
+    float x = r.x + r.w / 2, y = r.y + r.h / 2;
+    panel_mouse_down(x, y);
+    panel_mouse_up(x, y);
+    return true;
+}
+
+static void test_menu(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    cmd_hud(1);
+    menu_ui_toggle(36, 4);
+    CHECK(menu_ui_is_open() && panel_find(MENU_PANEL) && !panel_any_modal());
+    panel_update(false);
+    CHECK(t_click(MENU_PANEL, "menu.view") && panel_find(MENU_SUB_PANEL));
+    panel_update(false);
+    HudRect root, sub;
+    CHECK(panel_part_rect(MENU_PANEL, "panel", &root) && panel_part_rect(MENU_SUB_PANEL, "panel", &sub));
+    CHECK(sub.x >= root.x + root.w); /* the entries open beside the root menu */
+    CHECK(t_click(MENU_SUB_PANEL, "menu.view.hud")); /* runs it and closes both */
+    CHECK(!menu_ui_is_open() && !panel_find(MENU_SUB_PANEL));
+    hud_select(NULL);
+    CHECK(!hud_visible());
+    menu_ui_toggle(36, 4);
+    panel_update(false);
+    t_click(MENU_PANEL, "menu.view");
+    panel_update(false);
+    bool lv = app.console.logView;
+    CHECK(t_click(MENU_SUB_PANEL, "menu.view.log") && app.console.logView == !lv);
+    app.console.logView = lv;
+    /* ☰ again closes it; so does a press outside */
+    menu_ui_toggle(36, 4);
+    CHECK(menu_ui_is_open());
+    menu_ui_toggle(36, 4);
+    CHECK(!menu_ui_is_open());
+    menu_ui_toggle(36, 4);
+    panel_update(false);
+    CHECK(panel_mouse_down(700, 500) && !menu_ui_is_open());
+    panel_mouse_up(700, 500);
+    panel_flush();
+    cmd_hud(1);
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4541,6 +4590,7 @@ int main(void) {
     test_commands();
     test_toasts();
     test_question_card();
+    test_menu();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

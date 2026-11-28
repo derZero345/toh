@@ -1,0 +1,157 @@
+/* The ☰ menu (see menu_ui.h): its data, and the two popups built from it. */
+#include "menu_ui.h"
+
+#include "app.h"
+#include "commands.h"
+#include "panel.h"
+
+#include <stdio.h>
+#include <string.h>
+
+typedef struct {
+    const char *key;                          /* "menu.<group>.<entry>" */
+    const char *label;                        /* fixed text; NULL: label_fn gives it */
+    void (*label_fn)(char *out, size_t cap);
+    void (*run)(void);                        /* NULL: a line of text, not a button */
+    const char *(*why_not)(void);             /* NULL, or returns NULL when it can be used, else the reason */
+} MenuItem;
+
+typedef struct {
+    const char *key, *label;
+    const MenuItem *items;
+    int n;
+    bool (*shown)(void); /* NULL: always */
+} MenuGroup;
+
+#define N(a) ((int)(sizeof(a) / sizeof((a)[0])))
+#define ITEM_W 230
+#define GROUP_W 150
+
+/* ---- View ---- */
+
+static bool main_hud_visible(void) {
+    HudSurface *prev = hud_select(NULL);
+    bool v = hud_visible();
+    hud_select(prev);
+    return v;
+}
+static void log_label(char *o, size_t c) {
+    snprintf(o, c, "%s", gh->console.logView ? "Hide the log" : "Show the log");
+}
+static void hud_label(char *o, size_t c) {
+    snprintf(o, c, "%s", main_hud_visible() ? "Hide the HUD" : "Show the HUD");
+}
+static void coords_label(char *o, size_t c) {
+    snprintf(o, c, "%s", gh->debugMode ? "Hide tile coordinates" : "Show tile coordinates");
+}
+static void run_log(void) { console_toggle_log_view(); }
+static void run_hud(void) { cmd_hud(-1); }
+static void run_coords(void) { cmd_debug_toggle(); }
+
+static const MenuItem VIEW[] = {
+    { "menu.view.log", NULL, log_label, run_log, NULL },
+    { "menu.view.hud", NULL, hud_label, run_hud, NULL },
+    { "menu.view.coords", NULL, coords_label, run_coords, NULL },
+};
+
+/* ---- the groups, top to bottom ---- */
+
+static const MenuGroup GROUPS[] = {
+    { "menu.view", "View >", VIEW, N(VIEW), NULL },
+};
+
+/* ---- the panels ---- */
+
+static HudElement root_elems[N(GROUPS)];
+static HudRow root_rows[N(GROUPS)];
+static const MenuGroup *root_groups[N(GROUPS)];
+static int nroot;
+static HudElement sub_elems[HUD_MAX_ROWS];
+static HudRow sub_rows[HUD_MAX_ROWS];
+static const MenuGroup *open_group;
+
+static const MenuItem *item_of(const MenuGroup *g, const char *key) {
+    for (int i = 0; g && i < g->n; i++)
+        if (!strcmp(g->items[i].key, key)) return &g->items[i];
+    return NULL;
+}
+
+static void publish_sub(Panel *p) {
+    for (int i = 0; open_group && i < open_group->n && i < HUD_MAX_ROWS; i++) {
+        const MenuItem *it = &open_group->items[i];
+        char text[HUD_TEXT_MAX];
+        if (it->label_fn) it->label_fn(text, sizeof(text));
+        else snprintf(text, sizeof(text), "%s", it->label ? it->label : "");
+        if (!it->run) {
+            hud_set_label(it->key, text);
+            continue;
+        }
+        const char *why = it->why_not ? it->why_not() : NULL;
+        hud_set_button(it->key, text, why == NULL, why);
+    }
+}
+
+static void on_sub_event(Panel *p, const HudEvent *ev) {
+    if (ev->type != HUD_EV_BUTTON) return;
+    const MenuItem *it = item_of(open_group, ev->key);
+    if (!it || !it->run) return;
+    menu_ui_close(); /* first: the entry may open a dialog */
+    it->run();
+}
+
+static void open_sub(const MenuGroup *g) {
+    HudRect root, btn;
+    if (!panel_part_rect(MENU_PANEL, "panel", &root) || !panel_part_rect(MENU_PANEL, g->key, &btn)) return;
+    open_group = g;
+    int n = g->n < HUD_MAX_ROWS ? g->n : HUD_MAX_ROWS;
+    for (int i = 0; i < n; i++) {
+        const MenuItem *it = &g->items[i];
+        sub_elems[i] = it->run ? (HudElement){ .type = HUD_BUTTON, .key = it->key, .accent = HUD_ACCENT_BLUE,
+                                               .label = it->label, .width = ITEM_W }
+                               : (HudElement){ .type = HUD_LABEL, .key = it->key, .label = it->label, .width = ITEM_W };
+        sub_rows[i] = (HudRow){ &sub_elems[i], 1 };
+    }
+    PanelDef def = { .id = MENU_SUB_PANEL, .rows = sub_rows, .nrows = n, .place = HUD_PLACE_AT,
+                     .x = root.x + root.w + 4, .y = btn.y - HUD_THEME.padding * hud_layout_scale(),
+                     .closeOnOutside = true, .publish = publish_sub, .on_event = on_sub_event };
+    panel_open(&def);
+}
+
+static void publish_root(Panel *p) {
+    for (int i = 0; i < nroot; i++) hud_set_button(root_groups[i]->key, root_groups[i]->label, true, NULL);
+}
+
+static void on_root_event(Panel *p, const HudEvent *ev) {
+    if (ev->type != HUD_EV_BUTTON) return;
+    for (int i = 0; i < nroot; i++)
+        if (!strcmp(root_groups[i]->key, ev->key)) open_sub(root_groups[i]);
+}
+
+static void on_root_close(Panel *p) { panel_close_id(MENU_SUB_PANEL); }
+
+void menu_ui_toggle(float x, float y) {
+    if (menu_ui_is_open()) {
+        menu_ui_close();
+        return;
+    }
+    nroot = 0;
+    for (int i = 0; i < N(GROUPS); i++) {
+        if (GROUPS[i].shown && !GROUPS[i].shown()) continue;
+        root_groups[nroot] = &GROUPS[i];
+        root_elems[nroot] = (HudElement){ .type = HUD_BUTTON, .key = GROUPS[i].key, .accent = HUD_ACCENT_GREY,
+                                          .label = GROUPS[i].label, .width = GROUP_W };
+        root_rows[nroot] = (HudRow){ &root_elems[nroot], 1 };
+        nroot++;
+    }
+    PanelDef def = { .id = MENU_PANEL, .rows = root_rows, .nrows = nroot, .place = HUD_PLACE_AT, .x = x, .y = y,
+                     .closeOnOutside = true, .publish = publish_root, .on_event = on_root_event,
+                     .on_close = on_root_close };
+    panel_open(&def);
+}
+
+bool menu_ui_is_open(void) { return panel_find(MENU_PANEL) != NULL; }
+
+void menu_ui_close(void) {
+    panel_close_id(MENU_SUB_PANEL);
+    panel_close_id(MENU_PANEL);
+}
