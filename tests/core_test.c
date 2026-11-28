@@ -16,6 +16,8 @@
 #include "session_ui.h"
 #include "start_ui.h"
 #include "settings_ui.h"
+#include "help_text.h"
+#include "help_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -4765,6 +4767,42 @@ static void test_settings_dialog(void) {
     app.nthemes = 0;
 }
 
+/* ---- the Controls help (B5) ---- */
+
+static void test_help(void) {
+    CHECK(HELP_PAGES == 5 && !strcmp(help_page_name(0), "Map") && !strcmp(help_page_name(4), "Console"));
+    for (int i = 0; i < HELP_PAGES; i++) {
+        const char *t = help_page_text(i);
+        CHECK(t && t[0] && strlen(t) < HUD_LABEL_MAX); /* fits a label */
+        TextSpan sp[HUD_MAX_LABEL_LINES + 4];
+        int lines = text_wrap(FONT_PLAIN, HUD_THEME.font, t, HELP_WIDTH, sp, HUD_MAX_LABEL_LINES + 4);
+        CHECK(lines <= HUD_MAX_LABEL_LINES); /* nothing is cut off (with the test's text widths) */
+    }
+    CHECK(help_page_name(HELP_PAGES)[0] == '\0' && help_page_text(-1)[0] == '\0');
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    help_ui_open();
+    CHECK(panel_find(HELP_PANEL) && panel_any_modal());
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect(HELP_PANEL, "help.tabs", &r) && panel_part_rect(HELP_PANEL, "help.text", &r));
+    HudEvent ev = { .type = HUD_EV_CHOICE, .key = "help.tabs", .value = 3 };
+    help_ui_event(&ev);
+    CHECK(help_ui_page() == 3);
+    CHECK(t_click(HELP_PANEL, "help.close") && !panel_find(HELP_PANEL));
+    help_ui_open(); /* opens on the last page */
+    CHECK(help_ui_page() == 3);
+    help_ui_open(); /* already open: nothing changes */
+    panel_update(false);
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !panel_find(HELP_PANEL));
+    panel_flush();
+    /* ☰ → Help → Controls… */
+    open_group("menu.help");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.help.controls") && panel_find(HELP_PANEL));
+    panel_close_all();
+    panel_flush();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4836,6 +4874,7 @@ int main(void) {
     test_join_dialog();
     test_start_screen();
     test_settings_dialog();
+    test_help();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

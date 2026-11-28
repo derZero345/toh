@@ -8,6 +8,7 @@
 #include "move_ui.h"
 #include "radial_game.h"
 #include "panel.h"
+#include "help_ui.h"
 #include "menu_ui.h"
 
 #include <stdio.h>
@@ -394,6 +395,10 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
     if (!CON->active && panel_text_focused() && panel_run_on_top(panel_edit_key, &key)) return; /* a panel's field */
     if (!CON->active && hud_game_text_key(key)) return; /* the HUD's name field has the focus */
     if (!CON->active && panel_any_open() && panel_keys(k)) return;
+    if (!CON->active && key == SDLK_F1 && !k->repeat && !panel_any_modal()) { /* the Controls help */
+        help_ui_open();
+        return;
+    }
     /* Y / N answer the open question (the card) while the console is closed */
     if (!CON->active && !k->repeat && console_confirm_busy() && !gh->isCtrlDown && !gh->isAltDown &&
         (key == SDLK_Y || key == SDLK_N)) {

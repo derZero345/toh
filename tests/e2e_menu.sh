@@ -25,4 +25,10 @@ run --exec "@click 16 16" --exec "@wait 2" --exec "@click 400 300" --exec "@wait
     --exec "@panelrect menu panel $out/after.txt"
 [ ! -s "$out/after.txt" ] || fail "a click outside did not close the menu"
 
+# F1 opens the Controls help; Esc closes it
+run --exec "@key f1" --exec "@wait 2" --exec "@panelrect help help.text $out/help.txt" --exec "@key escape" \
+    --exec "@wait 2" --exec "@panelrect help panel $out/help-closed.txt"
+[ -s "$out/help.txt" ] || fail "F1 did not open the Controls help"
+[ ! -s "$out/help-closed.txt" ] || fail "Esc did not close the Controls help"
+
 echo "e2e menu: OK"

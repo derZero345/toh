@@ -24,6 +24,8 @@ Check `src/input.c`, `src/console.c`, `src/session.c`, `src/ops.c` and `src/tool
 - `gmcontrols.md` covers everything.
 - `playercontrols.md` covers only what a player can use, and stays short and ordered by importance.
 - Also keep the Controls section of `README.md` consistent with them.
+- The in-game Controls help (`src/help_text.c`, F1) is a short version of the guides: when a change makes one of
+  its lines wrong, fix it in the same change.
 
 ## Test mode: keep it up to date
 

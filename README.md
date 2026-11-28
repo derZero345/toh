@@ -53,8 +53,9 @@ in the Java version.
 | WASD | pan (Shift = fast, Ctrl = medium, Alt = paused) |
 | Arrow keys | move the keyboard cursor; Right Shift + Up/Down zooms |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
+| F1 | the Controls help (also ☰ → Help → Controls…) |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
-| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join), View (log, HUD, tile coordinates, Settings…) |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join), View (log, HUD, tile coordinates, Settings…), Help (Controls…) |
 | Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…, Settings…; quit with :q |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |

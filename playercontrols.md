@@ -6,6 +6,8 @@ The basics for playing at someone else's table, most important first. The GM's f
 Commands are typed into the console at the bottom of the window. It is hidden at start: press `:` (on a German keyboard: Shift + `.`)
 to open it with a `:` already typed, write the command and press Enter.
 
+**F1** (or ☰ → Help → Controls…) shows a short summary of the controls inside the game.
+
 ## 1. Join the table
 
 At the start screen click **Join a table…** (later: ☰ → Session → Join a table…). Paste the code the GM gave you
@@ -214,7 +216,7 @@ On other tiles the entries are placeholders: choosing one writes `Menu: <entry> 
 | Input | Action |
 |---|---|
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
-| ☰ (top of the toolbox) | The menu: save a copy, join a table, show the log, hide the HUD, tile coordinates |
+| ☰ (top of the toolbox) | The menu: save a copy, join a table, show the log, hide the HUD, tile coordinates, the controls help |
 | ☰ → View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
 | Ctrl + Enter | Open / close the console |
 | Alt + Enter | Show / hide the log |

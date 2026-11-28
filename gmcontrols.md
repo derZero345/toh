@@ -745,6 +745,7 @@ the theme you chose with `:t` for the next start.
 | `:d` | Debug mode on / off (tile coordinates at the mouse) |
 | Log button (bottom of the toolbox) | Open / close the log view (see section 1) |
 | ☰ (top of the toolbox) | Open / close the menu (below) |
+| F1 | The Controls help (below) |
 
 The HUD at the bottom centre holds the character's tab, its HP and stamina bars, its STR and AGI beside the HP bar
 (they show "—" while no character is shown) and a hotbar of ten slots (keys 1–9 and 0). While you create a
@@ -769,6 +770,7 @@ hovered.
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |
 | View | Settings… | the Settings dialog (below) |
+| Help | Controls… | the Controls help (F1, below) |
 
 ### The Settings dialog
 
@@ -783,6 +785,12 @@ hovered.
 | Tile coordinates | Off / On | `:d` |
 
 **Clear log** clears the log and the command history like `:cl`. **Close**, Esc, Enter or ✕ close the dialog.
+
+### The Controls help
+
+**F1** (console closed, no dialog open) or ☰ → Help → **Controls…** opens a short summary of the controls with the
+pages Map, Characters, Actions, Tools and Console. Click a page name to switch. **Close**, Esc, Enter or ✕ close it;
+it opens on the page shown last. This guide and playercontrols.md have the full lists.
 
 ### Settings file
 
