@@ -344,6 +344,10 @@ void console_reset_suggestions(void);
 typedef void (*ConfirmFn)(bool yes, void *ctx);
 bool console_confirm(const char *question, ConfirmFn fn, void *ctx);
 bool console_confirm_busy(void);
+/* The open question as it was asked (with its "(y/n)"), or NULL. */
+const char *console_confirm_question(void);
+/* Answers the open question (the card's buttons, Y / N, a typed y / n); nothing without one. */
+void console_answer(bool yes);
 /* The dice markers of :r: one per die, plus the total. */
 void console_show_dice(const int *rolls, int n, int total);
 void console_set_text(const char *text);

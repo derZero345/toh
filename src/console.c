@@ -376,6 +376,19 @@ bool console_confirm(const char *question, ConfirmFn fn, void *ctx) {
     return true;
 }
 
+const char *console_confirm_question(void) { return C->confirm ? confirm_question : NULL; }
+
+void console_answer(bool yes) {
+    if (!C->confirm) return;
+    C->confirm = false;
+    size_t q = strlen(confirm_question);
+    if (strncmp(C->text, confirm_question, q) == 0) console_set_text(""); /* the input line still asks it */
+    ConfirmFn fn = confirm_fn;
+    confirm_fn = NULL;
+    if (fn) fn(yes, confirm_ctx);
+    if (!C->confirm) session_prompt_free(); /* the next request, if one waits */
+}
+
 /* ---- commands ------------------------------------------------------------------------------------ */
 
 typedef struct {
@@ -1046,11 +1059,7 @@ void console_command(const char *raw) {
             console_set_text(confirm_question);
             return;
         }
-        C->confirm = false;
-        ConfirmFn fn = confirm_fn;
-        confirm_fn = NULL;
-        if (fn) fn(ans == ANSWER_YES, confirm_ctx);
-        if (!C->confirm) session_prompt_free();
+        console_answer(ans == ANSWER_YES);
         return;
     }
 
