@@ -10,6 +10,7 @@
 #include "panel.h"
 #include "dialog.h"
 #include "commands.h"
+#include "toast.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -4398,6 +4399,38 @@ static void test_commands(void) {
     settings_free();
 }
 
+/* ---- toasts (A3) ---- */
+
+static void test_toasts(void) {
+    toast_clear();
+    CHECK(toast_visible(0) == 0);
+    toast_push("one", 1000);
+    toast_push("two", 1100);
+    CHECK(toast_visible(1100) == 2 && !strcmp(toast_text(0), "one") && !strcmp(toast_text(1), "two"));
+    CHECK(near(toast_alpha(0, 1000), 1, 0.001f));
+    /* fades during the last TOAST_FADE_MS, then is gone */
+    CHECK(near(toast_alpha(0, 1000 + TOAST_MS - TOAST_FADE_MS / 2), 0.5f, 0.01f));
+    CHECK(toast_visible(1000 + TOAST_MS) == 1 && !strcmp(toast_text(0), "two"));
+    /* at most TOAST_MAX: the oldest goes */
+    toast_clear();
+    char t[8];
+    for (int i = 0; i < TOAST_MAX + 1; i++) {
+        snprintf(t, sizeof(t), "m%d", i);
+        toast_push(t, 5000);
+    }
+    CHECK(toast_visible(5000) == TOAST_MAX && !strcmp(toast_text(0), "m1"));
+    CHECK(!strcmp(toast_text(TOAST_MAX - 1), "m4") && toast_text(TOAST_MAX)[0] == '\0');
+    /* long texts are cut */
+    char longer[TOAST_TEXT_MAX + 50];
+    memset(longer, 'x', sizeof(longer) - 1);
+    longer[sizeof(longer) - 1] = '\0';
+    toast_push(longer, 5000);
+    CHECK(strlen(toast_text(TOAST_MAX - 1)) == TOAST_TEXT_MAX - 1);
+    /* the time running backwards (a new start of the clock) doesn't keep a toast forever */
+    CHECK(toast_visible(10) == TOAST_MAX);
+    toast_clear();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4460,6 +4493,7 @@ int main(void) {
     test_panel_input();
     test_dialogs();
     test_commands();
+    test_toasts();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
