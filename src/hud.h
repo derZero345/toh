@@ -35,7 +35,7 @@
 #include "hud_theme.h"
 #include "vk_renderer.h"
 
-#define HUD_MAX_ROWS 8
+#define HUD_MAX_ROWS 12
 #define HUD_MAX_ROW_ELEMENTS 8
 #define HUD_MAX_SLOTS 10 /* one per number key */
 #define HUD_MAX_VALUES 32
@@ -43,6 +43,8 @@
 #define HUD_TEXT_MAX 48
 #define HUD_KEY_MAX 24
 #define HUD_FIELD_MAX 320 /* a text field's text, with the NUL: a join code fits (JOINCODE_MAX_LEN) */
+#define HUD_MAX_LABEL_LINES 12 /* a wrapped label's lines */
+#define HUD_LINE_HEIGHT 1.4f   /* a wrapped label's line height, times the font size */
 
 typedef struct { float x, y, w, h; } HudRect;
 
@@ -69,6 +71,7 @@ typedef struct {
     float width;  /* button, text field, stepper, choice, label, image: width in logical pixels (image: also height) */
     int max_len;  /* text field: at most this many bytes (0 = HUD_TEXT_MAX - 1;
                      at most HUD_FIELD_MAX - 1) */
+    int lines;    /* label: more than 1 wraps the text over up to this many lines (at most HUD_MAX_LABEL_LINES) */
 } HudElement;
 
 typedef struct {
@@ -105,7 +108,7 @@ typedef struct { char label[HUD_TEXT_MAX], value[HUD_TEXT_MAX]; } HudPill;
 typedef struct { char label[HUD_TEXT_MAX]; int value, min, max; } HudSlider;
 
 #define HUD_MAX_CHOICES 8
-#define HUD_LABEL_MAX 128
+#define HUD_LABEL_MAX 512
 typedef struct { char label[HUD_TEXT_MAX]; bool enabled; char why[2 * HUD_TEXT_MAX]; } HudButton;
 typedef struct { char text[HUD_FIELD_MAX]; } HudText;
 typedef struct { char label[HUD_TEXT_MAX]; int value, min, max; } HudStepper;

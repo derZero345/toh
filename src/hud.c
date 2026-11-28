@@ -131,6 +131,11 @@ int hud_config_check(const HudRow *r, int n, char *err, size_t cap) {
                 snprintf(err, cap, "row %d element %d: max_len 0 to %d", i + 1, k + 1, HUD_FIELD_MAX - 1);
                 return -1;
             }
+            if (e->lines < 0 || e->lines > HUD_MAX_LABEL_LINES || (e->lines > 1 && e->type != HUD_LABEL)) {
+                snprintf(err, cap, "row %d element %d: lines 0 to %d, only on labels", i + 1, k + 1,
+                         HUD_MAX_LABEL_LINES);
+                return -1;
+            }
             if (strcmp(e->key, "panel") == 0 || strcmp(e->key, "tab") == 0 || strcmp(e->key, "tab.close") == 0 ||
                 strcmp(e->key, "plus") == 0) {
                 snprintf(err, cap, "key \"%s\" is reserved", e->key);

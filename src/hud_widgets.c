@@ -2,9 +2,11 @@
  * They only draw what they are given; every size and colour comes from HUD_THEME. */
 #include "draw.h"
 #include "hud.h"
+#include "textwrap.h"
 
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #define T (&HUD_THEME)
 
@@ -435,12 +437,32 @@ static const char *choice_tip(const HudElement *e, const HudValue *v, const HudU
     return v && i >= 0 && i < v->choice.count && v->choice.hints[i][0] ? v->choice.hints[i] : NULL;
 }
 
+static float label_height(const HudElement *e, float s) {
+    return e->lines > 1 ? (float)e->lines * T->font * HUD_LINE_HEIGHT * s : T->controlH * s;
+}
+
 static void label_draw(const HudElement *e, HudRect r, const HudValue *v, const HudUiState *ui, int self, float s) {
     const char *text = v ? v->label.text : e->label ? e->label : "";
     if (!text[0]) return;
-    bool over = dr_text_width(FONT_PLAIN, T->font * s, text) > r.w; /* a long text is cut at the element's edge */
+    Color c = v ? T->text : T->textDim;
+    float fs = T->font * s;
+    if (e->lines > 1) { /* wrapped; what doesn't fit into the lines is left out */
+        TextSpan sp[HUD_MAX_LABEL_LINES];
+        int n = text_wrap(FONT_PLAIN, fs, text, r.w, sp, HUD_MAX_LABEL_LINES);
+        if (n > HUD_MAX_LABEL_LINES) n = HUD_MAX_LABEL_LINES;
+        if (n > e->lines) n = e->lines;
+        float a, d, lh = fs * HUD_LINE_HEIGHT;
+        dr_font_metrics(FONT_PLAIN, fs, &a, &d);
+        for (int i = 0; i < n; i++) {
+            char line[HUD_LABEL_MAX];
+            snprintf(line, sizeof(line), "%.*s", sp[i].len, text + sp[i].start);
+            dr_text(FONT_PLAIN, fs, r.x, r.y + (float)i * lh + (lh + a - d) / 2, c, line);
+        }
+        return;
+    }
+    bool over = dr_text_width(FONT_PLAIN, fs, text) > r.w; /* a long text is cut at the element's edge */
     if (over) dr_set_clip(r.x, r.y, r.w, r.h); /* the HUD is drawn without a clip; clips don't nest */
-    text_left(FONT_PLAIN, T->font * s, r.x, r, v ? T->text : T->textDim, text);
+    text_left(FONT_PLAIN, fs, r.x, r, c, text);
     if (over) dr_clear_clip();
 }
 
@@ -465,7 +487,7 @@ static const HudComponent BUTTON = { false, fixed_width, control_height, button_
 static const HudComponent TEXTFIELD = { false, fixed_width, control_height, field_draw, NULL, NULL };
 static const HudComponent STEPPER = { false, fixed_width, control_height, stepper_draw, stepper_mouse, NULL };
 static const HudComponent CHOICE = { false, fixed_width, control_height, choice_draw, choice_mouse, choice_tip };
-static const HudComponent LABEL = { true, fixed_width, control_height, label_draw, NULL, NULL };
+static const HudComponent LABEL = { true, fixed_width, label_height, label_draw, NULL, NULL };
 static const HudComponent IMAGE = { false, fixed_width, image_height, image_draw, NULL, NULL };
 
 const HudComponent *const HUD_COMPONENTS[HUD_ELEMENT_COUNT] = {

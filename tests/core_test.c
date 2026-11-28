@@ -4171,6 +4171,29 @@ static void test_hud_focus_next(void) {
     hud_surface_free(b);
 }
 
+static void test_hud_label_lines(void) {
+    const HudTheme *t = &HUD_THEME;
+    const HudComponent *lc = HUD_COMPONENTS[HUD_LABEL];
+    HudElement one = { .type = HUD_LABEL, .key = "l1", .width = 100 };
+    HudElement three = { .type = HUD_LABEL, .key = "l3", .width = 100, .lines = 3 };
+    CHECK(near(lc->height(&one, 1), t->controlH, 0.01f));
+    CHECK(near(lc->height(&three, 2), 2 * 3 * t->font * HUD_LINE_HEIGHT, 0.01f));
+    char err[160];
+    HudElement too_many = three, on_button = { .type = HUD_BUTTON, .key = "b", .width = 50, .lines = 2 };
+    too_many.lines = HUD_MAX_LABEL_LINES + 1;
+    HudRow r1[] = { { &too_many, 1 } }, r2[] = { { &on_button, 1 } }, r3[] = { { &three, 1 } };
+    CHECK(hud_config_check(r1, 1, err, sizeof(err)) != 0 && strstr(err, "lines"));
+    CHECK(hud_config_check(r2, 1, err, sizeof(err)) != 0 && strstr(err, "lines"));
+    CHECK(hud_config_check(r3, 1, err, sizeof(err)) == 0);
+    /* drawing a long text wraps it without overflowing the lines (the stub measures 0.5 em per byte) */
+    HudValue v = { .type = HUD_LABEL };
+    memset(v.label.text, 'w', HUD_LABEL_MAX - 1);
+    for (int i = 9; i < HUD_LABEL_MAX - 1; i += 10) v.label.text[i] = ' ';
+    HudUiState ui = { .hover = -1, .press = -1, .hoverSub = -1, .pressSub = -1, .focus = -1, .editText = "" };
+    lc->draw(&three, (HudRect){ 0, 0, 100, lc->height(&three, 1) }, &v, &ui, 0, 1);
+    CHECK(HUD_MAX_ROWS >= 12 && HUD_LABEL_MAX >= 512);
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4228,6 +4251,7 @@ int main(void) {
     test_hud_surfaces();
     test_hud_placement();
     test_hud_focus_next();
+    test_hud_label_lines();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
