@@ -4236,6 +4236,74 @@ static void test_panels(void) {
     panel_flush();
 }
 
+static const PanelDef T_POPUP = { .id = "t.pop", .rows = T_ROWS_BTN, .nrows = 1, .place = HUD_PLACE_AT, .x = 100,
+                                  .y = 100, .closeOnOutside = true, .publish = t_publish, .on_event = t_on_event,
+                                  .on_close = t_on_close };
+static const PanelDef T_PLAIN = { .id = "t.plain", .rows = T_ROWS_BTN, .nrows = 1, .place = HUD_PLACE_AT, .x = 400,
+                                  .y = 300, .publish = t_publish, .on_event = t_on_event, .on_close = t_on_close };
+
+static void t_publish_fields(Panel *p) {
+    hud_set_textfield("t.a", "");
+    hud_set_textfield("t.b", "");
+    hud_set_button("t.ok", "OK", true, NULL);
+}
+static const PanelDef T_FORM = { .id = "t.form", .rows = T_ROWS_FIELDS, .nrows = 2, .place = HUD_PLACE_CENTER,
+                                 .modal = true, .defaultKey = "t.ok", .publish = t_publish_fields,
+                                 .on_event = t_on_event, .on_close = t_on_close };
+
+static bool t_focus_next(const void *arg) { return hud_focus_next(); }
+static bool t_type(const void *arg) { return hud_text_input((const char *)arg); }
+static bool t_enter(const void *arg) { return hud_text_key(HUD_EDIT_ENTER); }
+
+static void test_panel_input(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    t_events = t_closes = 0;
+    /* a modal panel swallows presses, motion and the wheel outside it; Enter presses its default button */
+    panel_open(&T_MODAL);
+    panel_update(false);
+    CHECK(panel_mouse_down(5, 5) && panel_find("t.modal"));
+    CHECK(!panel_mouse_up(5, 5)); /* the press was not on a panel */
+    CHECK(panel_mouse_move(5, 5, false) && panel_mouse_move(5, 5, true) && panel_contains(5, 5));
+    CHECK(panel_right_down(5, 5));
+    CHECK(panel_key(PANEL_KEY_ENTER) && t_events == 1 && !panel_find("t.modal"));
+    /* Esc without a cancel key closes it */
+    panel_open(&T_MODAL);
+    panel_update(false);
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !panel_find("t.modal") && t_events == 1);
+    /* a plain panel lets presses outside it through; a camera drag crosses it */
+    panel_open(&T_PLAIN);
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect("t.plain", "panel", &r));
+    CHECK(!panel_mouse_down(5, 5) && !panel_contains(5, 5) && panel_find("t.plain"));
+    CHECK(panel_mouse_move(r.x + 2, r.y + 2, false) && !panel_mouse_move(r.x + 2, r.y + 2, true));
+    CHECK(!panel_key(PANEL_KEY_ENTER)); /* no default button: Enter goes on to the map */
+    /* a popup closes on a press outside it, which the map doesn't get */
+    panel_open(&T_POPUP);
+    panel_update(false);
+    CHECK(panel_mouse_down(700, 50) && !panel_find("t.pop") && panel_find("t.plain"));
+    panel_mouse_up(700, 50);
+    panel_open(&T_POPUP);
+    panel_update(false);
+    CHECK(panel_right_down(700, 50) && !panel_find("t.pop"));
+    panel_close_all();
+    /* fields: Tab focuses them, typing goes to the top panel, Enter in a field presses the default button */
+    panel_open(&T_FORM);
+    panel_update(false);
+    CHECK(!panel_text_focused() && panel_key(PANEL_KEY_TAB) && panel_text_focused());
+    CHECK(panel_run_on_top(t_type, "Mao"));
+    CHECK(panel_run_on_top(t_enter, NULL) && !strcmp(t_last, "t.ok") && !panel_find("t.form"));
+    panel_open(&T_FORM);
+    panel_update(true); /* the console has the keyboard: no focus */
+    CHECK(panel_run_on_top(t_focus_next, NULL) && panel_text_focused());
+    panel_update(true);
+    CHECK(!panel_text_focused());
+    panel_close_all();
+    panel_flush();
+    CHECK(!panel_run_on_top(t_focus_next, NULL)); /* no panel */
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4295,6 +4363,7 @@ int main(void) {
     test_hud_focus_next();
     test_hud_label_lines();
     test_panels();
+    test_panel_input();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

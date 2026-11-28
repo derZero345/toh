@@ -213,21 +213,61 @@ bool panel_part_rect(const char *id, const char *part, HudRect *out) {
 
 /* ---- input ---- */
 
+static Panel *top(void) { return depth > 0 ? stack[depth - 1] : NULL; }
+
 bool panel_mouse_down(float x, float y) {
     Panel *list[PANEL_MAX];
     int n = snapshot(list);
+    bool used = false;
     pressed = NULL;
     for (int i = n - 1; i >= 0; i--) {
-        Sel s = enter(list[i]);
-        bool took = hud_mouse_down(x, y);
+        Panel *p = list[i];
+        if (!p->open) continue;
+        Sel s = enter(p);
+        bool took = hud_mouse_down(x, y); /* outside: it only takes the focus from its field */
         leave(s);
         if (took) {
-            pressed = list[i];
+            pressed = p;
+            used = true;
+            break;
+        }
+        if (p->def.closeOnOutside) { /* popups close; the press goes on to the panels below, never to the map */
+            panel_close(p);
+            used = true;
+        }
+        if (p->def.modal) {
+            used = true;
             break;
         }
     }
     panel_flush();
-    return pressed != NULL;
+    return used;
+}
+
+bool panel_mouse_move(float x, float y, bool held) {
+    if (pressed && pressed->open) {
+        Sel s = enter(pressed);
+        hud_mouse_move(x, y);
+        leave(s);
+        panel_flush();
+        return true;
+    }
+    bool blocked = false, used = false;
+    for (int i = depth - 1; i >= 0; i--) {
+        Panel *p = stack[i];
+        Sel s = enter(p);
+        if (!blocked && hud_contains(x, y)) {
+            hud_mouse_move(x, y);
+            blocked = true;
+            used = !held;
+        } else {
+            hud_clear_hover();
+        }
+        leave(s);
+        if (p->def.modal) blocked = used = true;
+    }
+    panel_flush();
+    return used;
 }
 
 bool panel_mouse_up(float x, float y) {
@@ -236,6 +276,98 @@ bool panel_mouse_up(float x, float y) {
     if (!p || !p->open) return false;
     Sel s = enter(p);
     hud_mouse_up(x, y);
+    leave(s);
+    panel_flush();
+    return true;
+}
+
+bool panel_right_down(float x, float y) {
+    Panel *list[PANEL_MAX];
+    int n = snapshot(list);
+    bool used = false;
+    for (int i = n - 1; i >= 0; i--) {
+        Panel *p = list[i];
+        Sel s = enter(p);
+        bool over = hud_contains(x, y);
+        hud_blur(); /* like the HUD: a right press takes the focus from a field */
+        leave(s);
+        if (p->def.closeOnOutside) {
+            panel_close(p);
+            used = true;
+        } else if (over || p->def.modal) {
+            used = true;
+            break;
+        }
+    }
+    panel_flush();
+    return used;
+}
+
+bool panel_contains(float x, float y) {
+    for (int i = depth - 1; i >= 0; i--) {
+        if (stack[i]->def.modal) return true;
+        Sel s = enter(stack[i]);
+        bool in = hud_contains(x, y);
+        leave(s);
+        if (in) return true;
+    }
+    return false;
+}
+
+void panel_clear_hover(void) {
+    for (int i = 0; i < depth; i++) {
+        Sel s = enter(stack[i]);
+        hud_clear_hover();
+        leave(s);
+    }
+}
+
+void panel_cancel_press(void) {
+    for (int i = 0; i < depth; i++) {
+        Sel s = enter(stack[i]);
+        hud_cancel_press();
+        leave(s);
+    }
+    pressed = NULL;
+}
+
+bool panel_key(PanelKey k) {
+    Panel *p = top();
+    if (!p) return false;
+    bool used = true;
+    switch (k) {
+    case PANEL_KEY_TAB: {
+        Sel s = enter(p);
+        used = hud_focus_next() || p->def.modal;
+        leave(s);
+        break;
+    }
+    case PANEL_KEY_ENTER:
+        if (p->def.defaultKey && button_enabled(p, p->def.defaultKey)) press(p, p->def.defaultKey);
+        else used = p->def.modal || p->def.defaultKey != NULL;
+        break;
+    case PANEL_KEY_ESCAPE:
+        cancel(p);
+        break;
+    }
+    panel_flush();
+    return used;
+}
+
+bool panel_text_focused(void) {
+    Panel *p = top();
+    if (!p) return false;
+    Sel s = enter(p);
+    bool f = hud_focused();
+    leave(s);
+    return f;
+}
+
+bool panel_run_on_top(bool (*fn)(const void *arg), const void *arg) {
+    Panel *p = top();
+    if (!p) return false;
+    Sel s = enter(p);
+    fn(arg);
     leave(s);
     panel_flush();
     return true;
