@@ -6642,10 +6642,11 @@ static void test_level_tool(void) {
     CHECK(level_tool_brush() == 3 && level_tool_mode() == LEVEL_TOOL_SET && !strcmp(stub_last_log, "Level brush: 3"));
     /* a player's stroke is refused (players don't have the tool) */
     stub_client = true;
+    int sent = stub_sent_ops;
     level_tool_begin(false);
     level_tool_add((Hex){ 6, 6 });
     level_tool_end();
-    CHECK(level_at((Hex){ 6, 6 }) == 0);
+    CHECK(level_at((Hex){ 6, 6 }) == 0 && stub_sent_ops == sent && !strcmp(stub_last_log, "Only the GM can do that"));
     stub_client = false;
     level_tool_set_brush(1);
     levels_clear();
