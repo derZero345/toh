@@ -3,10 +3,8 @@
 The basics for playing at someone else's table, most important first. The GM's full guide is
 [gmcontrols.md](gmcontrols.md).
 
-Commands are typed into the console at the bottom of the window. It is hidden at start: press `:` (on a German keyboard: Shift + `.`)
-to open it with a `:` already typed, write the command and press Enter.
-
-**F1** (or ☰ → Help → Controls…) shows a short summary of the controls inside the game.
+Everything here works with the mouse, and with the keyboard too (section 11). **F1** (or ☰ → Help → Controls…)
+shows a short summary inside the game. The console is optional (section 12); it is also how you quit: `:q`.
 
 ## 1. Join the table
 
@@ -17,17 +15,8 @@ again; Cancel stops joining.
 
 If joining fails, the dialog says why (for example "Could not join: The host runs a different version of ToH.").
 At the table, the button in the top right corner ("At the table as Bob · 3 players") has **Players…** (who is at
-the table) and **Leave the table…**,
-which asks first; ☰ → Session has it too.
-
-Or type it in the console:
-
-```
-:join <code> <your-name>
-```
-
-The GM gives you the code (it starts with `toh1-`); you can paste it with Ctrl + V. Your name can be up to
-24 characters, without spaces or quotes. After you join, your table is replaced by the GM's.
+the table) and **Leave the table…**, which asks first; ☰ → Session has it too. After you join, your table is
+replaced by the GM's.
 
 ## 2. Move your character
 
@@ -122,42 +111,24 @@ if you don't have enough; Recover stops at the maximum. A click outside closes t
 leaves the number field).
 
 If the GM put your character into a party, select another party member's character to see its HP and stamina
-too. ☰ → View → **Parties…** (or `:party`) lists your parties and who is in them.
+too. ☰ → View → **Parties…** lists your parties and who is in them.
 
 Click the HUD's tab (or **Info** in your character's action menu) for its **character sheet**: your character's
 picture and stats; you can rename it there (type the name, then **Apply**), and its **Change HP…** / **Change
 stamina…** open the same popup. A party member's sheet (Character sheet in its tile menu) is read-only.
 
-Or select your character and type `:c damage <n>`, `:c heal <n>` or `:c hp <n>` to change its HP, `:c spend <n>`,
-`:c recover <n>` or `:c stamina <n>` for its stamina, and `:c name <name>` to name it (quotes for spaces:
-`:c name "Mao Clausewitz"`).
-
 ## 4. End your turn
 
 The **initiative strip** at the top shows the order: the current turn is green, the next gold. When your character
-is declaring, press **End my turn** there (or type `:i next`). It is greyed out on other turns ("Not your turn")
-and during the resolution, which the GM steps.
-
-```
-:i next
-```
-
-Ends your character's declaring turn, so the next one in the initiative order declares. The resolution phase is
-stepped by the GM. While initiative runs, a marker above each character shows the order: **green** = whose turn it
-is, **yellow** = next, **red** = later.
+is declaring, press **End my turn** there, so the next one in the initiative order declares. It is greyed out on
+other turns ("Not your turn") and during the resolution, which the GM steps. While initiative runs, a marker above
+each character shows the order: **green** = whose turn it is, **yellow** = next, **red** = later.
 
 ## 5. Roll dice
 
-**Roll dice:** click the die button above the log button (bottom left). Set Count and Modifier and click a die, or
-type a spec like `3d6+2` and press Roll. The last five rolls at the table are listed under it. `:r 2d6` still
-works.
-
-```
-:r 1d20+3
-```
-
-Format: `<number>d<sides>`, optionally followed by `+<n>` or `-<n>` (for example `:r 2d6`, `:r 1d8-1`). The GM's
-game rolls, and everyone sees the result. You can roll at most 10 times in 10 seconds.
+Click the die button above the log button (bottom left), or ☰ → View → **Dice tray**. Set Count and Modifier and
+click a die, or type a spec like `3d6+2` and press Roll. The last five rolls at the table are listed under it. The
+GM's game rolls, and everyone sees the result. You can roll at most 10 times in 10 seconds.
 
 ## 6. Look around
 
@@ -166,9 +137,7 @@ game rolls, and everyone sees the result. You can roll at most 10 times in 10 se
 | Mouse wheel | Zoom in / out |
 | W A S D | Move the view (hold Shift for fast, Ctrl for medium) |
 | Drag tool (Alt + X), then hold the right mouse button and drag | Move the view with the mouse |
-| ☰ → View → Waypoints… | The waypoints: click one to jump there; Go to jumps to a row and column |
-| `tp <waypoint>` | Jump to a waypoint the GM made (`tp waypoint` lists them) |
-| `tp <row> <col>` | Jump to a tile |
+| ☰ → View → Waypoints… | The waypoints the GM made: click one to jump there; Go to jumps to a row and column |
 
 ## 7. Get a character
 
@@ -189,13 +158,8 @@ The GM then accepts or declines; until then the bar shows "Waiting for the GM: <
 only sees your character once the GM says yes, so you can surprise the party. It then belongs to you. Only the GM
 can change its attributes afterwards.
 
-**Claim one that exists:** right-click a character that has no owner yet and choose **Claim (ask the GM)** (or select
-it and type `:claim`). The GM answers yes or no.
-
-**Or type it:** click an empty tile so that nothing else is selected, type `:c` with your stats, e.g.
-`:c name Mao str 1 agi 2` (attributes −2 to 3; they fill in Max HP, stamina, speed and initiative), then pick a
-picture. Without `agi` or `speed` your character can't move. The tile needs room for your character (see
-section 2); otherwise you get "No room on that tile".
+**Claim one that exists:** right-click a character that has no owner yet and choose **Claim (ask the GM)**. The GM
+answers yes or no.
 
 Claims and new characters count together: at most 3 can wait for the GM at once. With 3 new characters waiting,
 **+ Create character** is greyed out.
@@ -234,17 +198,24 @@ GM for it, section 7) and **Centre the view here**. On an empty tile: **Centre t
 opens the tile's menu; pick with the arrows and Enter, close with Esc. **Tab** moves through the buttons of the bar
 or of an open panel, and Enter presses the focused one.
 
-## 10. Other useful commands
+## 10. Menus
 
-| Command | Action |
+Click ☰ at the top of the toolbox, then a group. What you can use there:
+
+| Entry | Action |
 |---|---|
-| `:players` | Who is at the table, and their colors |
-| ☰ → Session → Players… | Who is at the table, with their colors (also `:players`) |
-| `:party` | Your parties and who is in them (also ☰ → View → Parties…) |
-| `:save [file]` | Save a copy of the table for yourself (also ☰ → File → Save / Save as…) |
-| `:leave` | Leave the table (you keep a copy as an unsaved table) |
-| `:q` / `:q!` | Quit / quit without saving (the window's close button doesn't quit) |
-| `:h [command]` | Help |
+| File → Save / Save as… | Save a copy of the table for yourself |
+| Session → Join a table… | Join a table (section 1) |
+| Session → Players… | Who is at the table, with their colors |
+| Session → Leave the table… | Leave the table (you keep a copy as an unsaved table) |
+| View → Show / Hide the log | The last messages (like the log button) |
+| View → Dice tray | The dice tray (section 5) |
+| View → Hide / Show the HUD | The HUD at the bottom |
+| View → Show / Hide tile coordinates | The tile's row and column at the mouse |
+| View → Parties… | Your parties and who is in them |
+| View → Waypoints… | The waypoints and Go to (section 6) |
+| View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
+| Help → Controls… | A short summary of the controls (also F1) |
 
 ## 11. Comfort
 
@@ -254,15 +225,41 @@ or of an open panel, and Enter presses the focused one.
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
 | ☰ (top of the toolbox) | The menu: save a copy, join or leave a table, show the log, hide the HUD, tile coordinates, your parties, the controls help |
 | ☰ → View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
+| Ctrl + `+` / Ctrl + `-` | Bigger / smaller console text, toolbox, HUD and menus (remembered for the next start) |
+| Arrow keys, Enter | Play without a mouse: move a cursor, Enter = left click, Right Shift + Up / Down = zoom. While placing a new character, Enter places it on the cursor's tile and Right Shift + Enter goes back to the summary |
+
+## 12. The console
+
+You don't need it, except to quit. Press `:` (on a German keyboard: Shift + `.`) to open it with a `:` already
+typed, write a command and press Enter.
+
+| Input | Action |
+|---|---|
+| `:q` / `:q!` | Quit / quit without saving (the window's close button doesn't quit) |
 | Ctrl + Enter | Open / close the console |
 | Alt + Enter | Show / hide the log |
-| Up / Down in the console | Earlier commands |
-| Tab in the console | Complete a command or argument (`:c` too); Tab again cycles |
+| Up / Down | Earlier commands |
+| Tab | Complete a command or argument (`:c` too); Tab again cycles |
 | Mouse wheel over the console | Scroll the log |
-| Ctrl + `+` / Ctrl + `-` | Bigger / smaller console text, toolbox, HUD and menus (remembered for the next start) |
-| `:hud` | Show / hide the HUD |
-| `:t [name]` | List the color themes, or choose one (remembered for the next start) |
-| `:cl` | Clear the log and command history |
-| Arrow keys, Enter | Play without a mouse: move a cursor, Enter = left click, Right Shift + Up / Down = zoom. While placing a new character, Enter places it on the cursor's tile and Right Shift + Enter goes back to the summary |
+| `:h [command]` | Help |
+
+Everything else can be typed instead of clicked:
+
+| Typed | Same as |
+|---|---|
+| `:join <code> <your-name>` | Join a table… (section 1). The name: up to 24 characters, no spaces or quotes. Ctrl + V pastes the code |
+| `:leave` | Leave the table… |
+| `:c damage <n>`, `:c heal <n>`, `:c hp <n>` | the HP bar (section 3), on the selected character |
+| `:c spend <n>`, `:c recover <n>`, `:c stamina <n>` | the stamina bar; spend is refused with "Not enough stamina" |
+| `:c name <name>` | the name in the character sheet (quotes for spaces: `:c name "Mao Clausewitz"`) |
+| `:i next` | End my turn (section 4) |
+| `:r 1d20+3` | the dice tray (section 5): `<number>d<sides>`, optionally `+<n>` or `-<n>` |
+| `tp <waypoint>`, `tp <row> <col>`, `tp waypoint` | ☰ → View → Waypoints… (section 6); `tp waypoint` lists them |
+| `:claim` | Claim (ask the GM) on the selected character (section 7) |
+| `:c name Mao str 1 agi 2` on an empty, selected tile | + Create character (section 7): attributes −2 to 3, then a picture; without `agi` or `speed` it can't move; without room "No room on that tile" |
+| `:party` | ☰ → View → Parties… |
+| `:players` | ☰ → Session → Players… |
+| `:save [file]` | ☰ → File → Save / Save as… |
+| `:hud`, `:t [name]`, `:cl` | ☰ → View → Settings… (HUD, theme, Clear log) |
 
 Everything else (editing your characters' other stats and attributes, deleting characters, walls, initiative, the background) is the GM's job.
