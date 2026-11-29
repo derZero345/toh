@@ -346,6 +346,9 @@ one it paints with; it isn't saved.
 | Shift + left click inside the green range | Move it there |
 | `:gm` | Gamemaster mode on / off: a plain left click on any tile moves the selected character there, without range limits |
 
+Or ☰ → **Table** → **Turn on GM mode (free moves)** (**Turn off GM mode (free moves)** while it is on). While it is
+on, a grey **GM MODE** label shows at the top of the map (only for you).
+
 The green range and the path only use tiles the character fits on (see **Sharing tiles** in section 4), so it can
 walk through and stop on tiles other characters leave room on. You can still put characters anywhere: with `:gm`,
 or by creating them on a tile with `:c` or the tile menu's **Create character**, no bulk is checked.
@@ -556,8 +559,9 @@ Outside initiative an attack's marks stay until the same character attacks again
 a character's blocks until it blocks again (its new block replaces them and ends its failed-block locks), and its
 dodge until it dodges again.
 
-- Only the GM can switch it. Everyone gets `Test mode on: actions ignore turns, used actions and stamina` or
-  `Test mode off` in the log, and a gold **TEST MODE** label shows at the top of the map while it is on.
+- Only the GM can switch it (`:tm`, or ☰ → **Table** → **Turn on test mode** / **Turn off test mode**). Everyone
+  gets `Test mode on: actions ignore turns, used actions and stamina` or `Test mode off` in the log, and a gold
+  **TEST MODE** label shows at the top of the map while it is on, below **GM MODE** if that is on too.
 - Players who join while it is on get it too. It is not saved, and it is off at every start. `:tm off` when it is
   already off says `Test mode is already off`.
 
@@ -881,6 +885,7 @@ hovered.
 | Session | Show the join code / Stop hosting… / Leave the table… | the Host dialog / `:unhost` / `:leave` (they ask first) |
 | Table (only for you) | Delete all characters… / Delete all walls… | `:c delete` / `:w delete`, but they ask first (sections 4 and 5) |
 | Table (only for you) | Background picture… / Remove the background / Switch to pointy (flat) hexes (unstable) | `:b` / no background for everyone (no command) / `:g` (section 12) |
+| Table (only for you) | Turn on / off GM mode (free moves) / Turn on / off test mode | `:gm` (section 6) / `:tm` (section 6, **Test mode**) |
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |

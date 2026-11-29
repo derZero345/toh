@@ -18,5 +18,6 @@ void menu_ui_toggle(float x, float y);
 bool menu_ui_is_open(void);
 void menu_ui_close(void);
 void menu_file_label(char *out, size_t cap); /* the File group's first line: the file and "· unsaved changes" */
+void menu_ui_item_label(const char *key, char *out, size_t cap); /* tests: an item's label */
 
 #endif

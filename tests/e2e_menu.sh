@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check of the ☰ menu: ☰ opens it, View > Hide the HUD hides the HUD, a click outside closes it,
 # View > Parties… opens the Parties panel, Table > Delete all walls… asks and deletes them, Table > Switch to …
-# hexes turns the grid, View > Waypoints… > Go to moves the view.
+# hexes turns the grid, View > Waypoints… > Go to moves the view, Table > Turn on test mode turns it on.
 # Opens a window (needs Wayland or X11).
 # Usage: tests/e2e_menu.sh   (or: make e2e)
 set -euo pipefail
@@ -70,5 +70,10 @@ run --exec "@wait 30" --exec "@shot $out/wp-before.png" --exec "@click 16 16" --
     --exec "@wait 5" --exec "@clickpanel waypoints tab.close" --exec "@wait 2" --exec "@shot $out/wp-after.png"
 [ "$(magick compare -metric AE "$out/wp-before.png" "$out/wp-after.png" null: 2>&1 | cut -d' ' -f1)" != 0 ] \
     || fail "Go to did not move the view"
+
+# ☰ → Table → Turn on test mode: the log says so
+run --exec "@click 16 16" --exec "@wait 2" --exec "@clickpanel menu menu.table" --exec "@wait 2" \
+    --exec "@clickpanel menu.sub menu.table.tm" --exec "@wait 2" --exec "@logfile $out/tm.txt"
+grep -q "Test mode on" "$out/tm.txt" || fail "Turn on test mode did not turn it on: $(tail -3 "$out/tm.txt")"
 
 echo "e2e menu: OK"

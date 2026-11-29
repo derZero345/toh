@@ -45,7 +45,7 @@ in the Java version.
 | Session chip (top right) | while hosting or at a table: the state; click for Players…, the join code, Stop hosting… or Leave the table… |
 | Question card (top right) | yes/no questions (claims, players' new characters, creating on several tiles): No / Yes, or the Y / N keys; typing y / n in the console still works |
 | Right click an unowned character → Claim (ask the GM) | ask the GM for it (players) |
-| ☰ → Table (GM) | delete all characters / walls (asks first), background picture or none, flat / pointy hexes; Delete… in the action and tile menus for one |
+| ☰ → Table (GM) | delete all characters / walls (asks first), background picture or none, flat / pointy hexes, GM mode and test mode on / off; Delete… in the action and tile menus for one |
 | Click the HUD's HP / stamina bar | popup: Damage / Heal / Set HP, Spend / Recover / Set stamina |
 | Click the HUD's tab / Info in the action menu | character sheet: GM edits everything :c sets, then Apply; players rename their own |
 | Right click your character (Drag tool) | action menu: Minor / Info / Mental / Major / Take back; during initiative actions are declared on the character's turn and happen in the resolution phase (Take back undoes the last declaration); its move actions (Walk, Run, Crawl, Step, Sprint) move it on its turn, Recover (1d4) / Full Recover restore its stamina, Major action -> Attack attacks a tile in range in a direction (up / left / right / neutral), and Major action -> Block blocks directions on a tile (switch Up / Right / Left on, confirm in the centre; so far only placeholder attacks and blocks), and Major action -> Dodge steps to an adjacent tile; attacks on the tile left meet the dodge (DV 1d8 + AGI against AV + ET) |
@@ -60,7 +60,7 @@ in the Java version.
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | F1 | the Controls help (also ☰ → Help → Controls…) |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
-| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes), View (log, HUD, tile coordinates, Parties…, Waypoints…, Settings…), Help (Controls…) |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes, GM mode, test mode), View (log, HUD, tile coordinates, Parties…, Waypoints…, Settings…), Help (Controls…) |
 | Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…, Settings…; quit with :q |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |

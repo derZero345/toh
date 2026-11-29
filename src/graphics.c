@@ -22,6 +22,7 @@
 #include "netmsg.h"
 #include "session.h"
 #include "textwrap.h"
+#include "top_labels.h"
 #include "wall_tool.h"
 
 #include <math.h>
@@ -1296,12 +1297,10 @@ static void draw_toasts(void) {
     }
 }
 
-static void draw_test_mode(void) {
-    int row = 0;
-    if (gh->testMode) draw_top_label("TEST MODE", row++, HUD_THEME.accent[HUD_ACCENT_GOLD]);
-    char phase[CHAR_NAME_MAX + 48];
-    if (phases_label(phase, sizeof(phase)))
-        draw_top_label(phase, row, HUD_THEME.accent[gh->phase == PHASE_RESOLVE ? HUD_ACCENT_RED : HUD_ACCENT_BLUE]);
+static void draw_top_labels(void) {
+    TopLabel l[TOP_LABELS_MAX];
+    int n = top_labels(l);
+    for (int i = 0; i < n; i++) draw_top_label(l[i].text, i, HUD_THEME.accent[l[i].accent]);
 }
 
 /* ---- radial menu (on top of everything) --------------------------------------------------------------------- */
@@ -1346,7 +1345,7 @@ bool gfx_draw_frame(const char *screenshot_path) {
     draw_fx();
     draw_toolbox();
     draw_hud();
-    draw_test_mode();
+    draw_top_labels();
     draw_toasts();
     draw_console();
     draw_radial();

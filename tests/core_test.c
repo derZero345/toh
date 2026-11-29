@@ -45,6 +45,7 @@
 #include "wall_tool.h"
 #include "wall_ui.h"
 #include "waypoints_ui.h"
+#include "top_labels.h"
 
 #include <limits.h>
 #include <math.h>
@@ -4856,6 +4857,39 @@ static void test_table_background(void) {
     reset_table();
 }
 
+static void test_table_toggles(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    gh->testMode = false;
+    stub_gm_toggles = 0;
+    open_group("menu.table");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.gm") && stub_gm_toggles == 1);
+    panel_close_all();
+    panel_flush();
+    open_group("menu.table");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.tm") && gh->testMode && strstr(stub_last_log, "Test mode on"));
+    panel_close_all();
+    panel_flush();
+    open_group("menu.table");
+    t_click(MENU_SUB_PANEL, "menu.table.tm");
+    CHECK(!gh->testMode && strstr(stub_last_log, "Test mode off"));
+    panel_close_all();
+    panel_flush();
+    /* the labels follow */
+    char t[64];
+    gh->gameMaster = true;
+    menu_ui_item_label("menu.table.gm", t, sizeof(t));
+    CHECK(!strcmp(t, "Turn off GM mode (free moves)"));
+    gh->gameMaster = false;
+    menu_ui_item_label("menu.table.gm", t, sizeof(t));
+    CHECK(!strcmp(t, "Turn on GM mode (free moves)"));
+    menu_ui_item_label("menu.table.tm", t, sizeof(t));
+    CHECK(!strcmp(t, "Turn on test mode"));
+    reset_table();
+}
+
 /* ---- Host and Join dialogs (B3) ---- */
 
 static bool t_type_text(const void *arg) { return hud_text_input((const char *)arg); }
@@ -5778,6 +5812,25 @@ static void test_waypoint_entry(void) {
     reset_table();
 }
 
+/* ---- the labels at the top of the map (E4) ---- */
+
+static void test_top_labels(void) {
+    reset_table();
+    TopLabel l[TOP_LABELS_MAX];
+    gh->gameMaster = false;
+    gh->testMode = false;
+    CHECK(top_labels(l) == 0);
+    gh->gameMaster = true;
+    gh->testMode = true;
+    int n = top_labels(l);
+    CHECK(n == 2 && !strcmp(l[0].text, "GM MODE") && l[0].accent == HUD_ACCENT_GREY);
+    CHECK(!strcmp(l[1].text, "TEST MODE") && l[1].accent == HUD_ACCENT_GOLD);
+    gh->gameMaster = false;
+    CHECK(top_labels(l) == 1 && !strcmp(l[0].text, "TEST MODE"));
+    gh->testMode = false;
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5824,6 +5877,7 @@ int main(void) {
     test_create_character_menu();
     test_move_actions();
     test_test_mode();
+    test_top_labels();
     test_recover_actions();
     test_attack_directions();
     test_attack_contests();
@@ -5857,6 +5911,7 @@ int main(void) {
     test_menu_file();
     test_table_menu();
     test_table_background();
+    test_table_toggles();
     test_host_dialog();
     test_join_dialog();
     test_session_chip();

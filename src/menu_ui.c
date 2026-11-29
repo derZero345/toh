@@ -146,6 +146,11 @@ static const char *nobg_why_not(void) { return gh->backgroundImage ? NULL : "No 
 static void grid_label(char *o, size_t c) {
     snprintf(o, c, "%s", gh->isFlat ? "Switch to pointy hexes (unstable)" : "Switch to flat hexes (unstable)");
 }
+static void gm_label(char *o, size_t c) {
+    snprintf(o, c, "%s", gh->gameMaster ? "Turn off GM mode (free moves)" : "Turn on GM mode (free moves)");
+}
+static void tm_label(char *o, size_t c) { snprintf(o, c, "%s", gh->testMode ? "Turn off test mode" : "Turn on test mode"); }
+static void run_tm(void) { cmd_test_mode(-1); }
 
 static const MenuItem TABLE_ITEMS[] = {
     { "menu.table.chars", "Delete all characters…", NULL, run_delete_chars, chars_why_not },
@@ -153,6 +158,8 @@ static const MenuItem TABLE_ITEMS[] = {
     { "menu.table.bg", "Background picture…", NULL, run_background, NULL },
     { "menu.table.nobg", "Remove the background", NULL, cmd_background_remove, nobg_why_not },
     { "menu.table.grid", NULL, grid_label, cmd_grid_toggle, NULL },
+    { "menu.table.gm", NULL, gm_label, cmd_game_master_toggle, NULL },
+    { "menu.table.tm", NULL, tm_label, run_tm, NULL },
 };
 
 /* ---- the groups, top to bottom ---- */
@@ -259,4 +266,16 @@ bool menu_ui_is_open(void) { return panel_find(MENU_PANEL) != NULL; }
 void menu_ui_close(void) {
     panel_close_id(MENU_SUB_PANEL);
     panel_close_id(MENU_PANEL);
+}
+
+void menu_ui_item_label(const char *key, char *out, size_t cap) {
+    out[0] = '\0';
+    for (int g = 0; g < N(GROUPS); g++)
+        for (int i = 0; i < GROUPS[g].n; i++) {
+            const MenuItem *it = &GROUPS[g].items[i];
+            if (strcmp(it->key, key)) continue;
+            if (it->label_fn) it->label_fn(out, cap);
+            else snprintf(out, cap, "%s", it->label ? it->label : "");
+            return;
+        }
 }
