@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# End-to-end check of the ☰ menu: ☰ opens it, View > Hide the HUD hides the HUD, a click outside closes it.
+# End-to-end check of the ☰ menu: ☰ opens it, View > Hide the HUD hides the HUD, a click outside closes it,
+# View > Parties… opens the Parties panel.
 # Opens a window (needs Wayland or X11).
 # Usage: tests/e2e_menu.sh   (or: make e2e)
 set -euo pipefail
@@ -30,5 +31,10 @@ run --exec "@key f1" --exec "@wait 2" --exec "@panelrect help help.text $out/hel
     --exec "@wait 2" --exec "@panelrect help panel $out/help-closed.txt"
 [ -s "$out/help.txt" ] || fail "F1 did not open the Controls help"
 [ ! -s "$out/help-closed.txt" ] || fail "Esc did not close the Controls help"
+
+# View → Parties… opens the Parties panel
+run --exec "@click 16 16" --exec "@wait 2" --exec "@clickpanel menu menu.view" --exec "@wait 2" \
+    --exec "@clickpanel menu.sub menu.view.parties" --exec "@wait 2" --exec "@panelrect parties pa.0 $out/parties.txt"
+[ -s "$out/parties.txt" ] || fail "View → Parties… did not open the panel (see $out/toh.log)"
 
 echo "e2e menu: OK"

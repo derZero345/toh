@@ -33,6 +33,7 @@ void sheet_draft_refresh(SheetDraft *d, const Entity *e) {
     if (!e) return;
     if (!(d->dirty & SHEET_DIRTY_NAME)) snprintf(d->name, sizeof(d->name), "%s", e->name);
     if (!(d->dirty & SHEET_DIRTY_OWNER)) snprintf(d->owner, sizeof(d->owner), "%s", e->owner);
+    if (!(d->dirty & SHEET_DIRTY_PARTY)) snprintf(d->party, sizeof(d->party), "%s", e->party);
     if (!(d->dirty & SHEET_DIRTY_SIZE)) d->size = e->size;
     bool any_attr = false;
     for (int a = 0; a < ATTR_COUNT; a++) {
@@ -61,6 +62,11 @@ void sheet_draft_set_name(SheetDraft *d, const char *name) {
 void sheet_draft_set_owner(SheetDraft *d, const char *owner) {
     snprintf(d->owner, sizeof(d->owner), "%s", owner ? owner : "");
     d->dirty |= SHEET_DIRTY_OWNER;
+}
+
+void sheet_draft_set_party(SheetDraft *d, const char *party) {
+    snprintf(d->party, sizeof(d->party), "%s", party ? party : "");
+    d->dirty |= SHEET_DIRTY_PARTY;
 }
 
 void sheet_draft_set_size(SheetDraft *d, int size) {
@@ -107,6 +113,10 @@ int sheet_draft_ops(const SheetDraft *d, Op out[SHEET_OPS_MAX], char *err, size_
         snprintf(err, cap, "Player names are 1 to %d bytes long, without spaces", PLAYER_NAME_MAX - 1);
         return -1;
     }
+    if ((d->dirty & SHEET_DIRTY_PARTY) && d->party[0] && !savefmt_char_name_valid(d->party)) {
+        snprintf(err, cap, "Names are 1 to %d bytes long", CHAR_NAME_MAX - 1);
+        return -1;
+    }
     if ((d->dirty & SHEET_DIRTY_NAME) && !savefmt_char_name_valid(d->name)) {
         snprintf(err, cap, "Names are 1 to %d bytes long", CHAR_NAME_MAX - 1);
         return -1;
@@ -150,6 +160,12 @@ int sheet_draft_ops(const SheetDraft *d, Op out[SHEET_OPS_MAX], char *err, size_
         *owner = (Op){ .type = OP_SET_OWNER };
         snprintf(owner->name, sizeof(owner->name), "%s", d->owner);
         da_push(&owner->ids, d->id);
+    }
+    if (d->dirty & SHEET_DIRTY_PARTY) {
+        Op *party = &out[nops++];
+        *party = (Op){ .type = OP_SET_PARTY };
+        snprintf(party->party, sizeof(party->party), "%s", d->party);
+        da_push(&party->ids, d->id);
     }
     return nops;
 }

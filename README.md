@@ -59,7 +59,7 @@ in the Java version.
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | F1 | the Controls help (also ☰ → Help → Controls…) |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
-| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), View (log, HUD, tile coordinates, Settings…), Help (Controls…) |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), View (log, HUD, tile coordinates, Parties…, Settings…), Help (Controls…) |
 | Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…, Settings…; quit with :q |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
@@ -98,7 +98,7 @@ characters to a player, kick and ban from there.
 
 Players can move their own characters (Shift + click inside the green range; while initiative runs only on their
 turn), change the HP, stamina and name of their own characters, see the HP of characters in a party with one of
-theirs (the GM sets parties with `:c party <name>`; `:party` lists them), end their declaring turn with `:i next` (the GM steps the resolution), roll dice (`:r`, rolled by the host and shown to everyone) and save a copy of
+theirs (the GM sets parties with `:c party <name>`; `:party` or ☰ → View → Parties… lists them), end their declaring turn with `:i next` (the GM steps the resolution), roll dice (`:r`, rolled by the host and shown to everyone) and save a copy of
 the table. Everything else is the GM's. `:players` lists who is at the table, `:kick <name>` removes someone,
 `:leave` / `:unhost` end it; players keep the last table as an unsaved offline table.
 A kicked player can rejoin with the same code; `:ban <name>` removes them and turns away both that name and their

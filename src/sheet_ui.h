@@ -7,6 +7,7 @@
 
 #define SHEET_PANEL "sheet"
 #define SHEET_OWNERS_PANEL "sheet.owners" /* the GM's list of players for the Owner field */
+#define SHEET_PARTIES_PANEL "sheet.parties" /* the GM's list of parties for the Party field */
 
 /* Opens the sheet for character id (one the local user may see, hud_can_see); with unapplied changes to another
  * character it asks first. */

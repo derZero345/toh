@@ -118,7 +118,7 @@ if you don't have enough; Recover stops at the maximum. A click outside closes t
 leaves the number field).
 
 If the GM put your character into a party, select another party member's character to see its HP and stamina
-too. `:party` lists your parties and who is in them.
+too. ☰ → View → **Parties…** (or `:party`) lists your parties and who is in them.
 
 Click the HUD's tab (or **Info** in your character's action menu) for its **character sheet**: your character's
 picture and stats; you can rename it there (type the name, then **Apply**), and its **Change HP…** / **Change
@@ -221,7 +221,7 @@ with it. On a character without an owner, **Claim (ask the GM)** asks the GM for
 |---|---|
 | `:players` | Who is at the table, and their colors |
 | ☰ → Session → Players… | Who is at the table, with their colors (also `:players`) |
-| `:party` | Your parties and who is in them |
+| `:party` | Your parties and who is in them (also ☰ → View → Parties…) |
 | `:save [file]` | Save a copy of the table for yourself (also ☰ → File → Save / Save as…) |
 | `:leave` | Leave the table (you keep a copy as an unsaved table) |
 | `:q` / `:q!` | Quit / quit without saving (the window's close button doesn't quit) |
@@ -232,7 +232,7 @@ with it. On a character without an owner, **Claim (ask the GM)** asks the GM for
 | Input | Action |
 |---|---|
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
-| ☰ (top of the toolbox) | The menu: save a copy, join or leave a table, show the log, hide the HUD, tile coordinates, the controls help |
+| ☰ (top of the toolbox) | The menu: save a copy, join or leave a table, show the log, hide the HUD, tile coordinates, your parties, the controls help |
 | ☰ → View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
 | Ctrl + Enter | Open / close the console |
 | Alt + Enter | Show / hide the log |

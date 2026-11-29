@@ -6,6 +6,7 @@
 #include "hud_create.h"
 #include "hud_game.h"
 #include "panel.h"
+#include "party.h"
 #include "quick_ui.h"
 #include "session.h"
 #include "sheet.h"
@@ -32,6 +33,12 @@ static const HudElement OWNERROW[] = {
     { .type = HUD_TEXTFIELD, .key = "sh.owner", .accent = HUD_ACCENT_GOLD, .label = "nobody", .width = 220,
       .max_len = PLAYER_NAME_MAX - 1 },
     { .type = HUD_BUTTON, .key = "sh.players", .accent = HUD_ACCENT_BLUE, .label = "Players…", .width = 120 },
+};
+static const HudElement PARTYROW[] = {
+    NAME("sh.l.party", "Party", 110),
+    { .type = HUD_TEXTFIELD, .key = "sh.party", .accent = HUD_ACCENT_GOLD, .label = "no party", .width = 220,
+      .max_len = CHAR_NAME_MAX - 1 },
+    { .type = HUD_BUTTON, .key = "sh.parties", .accent = HUD_ACCENT_BLUE, .label = "Parties…", .width = 120 },
 };
 static const HudElement SIZEROW[] = {
     { .type = HUD_CHOICE, .key = "sh.size", .accent = HUD_ACCENT_BLUE, .width = 476 },
@@ -73,8 +80,9 @@ static const HudElement VIEW_BUTTONS[] = {
     { .type = HUD_LABEL, .key = "sh.gap", .width = 10 },
     { .type = HUD_BUTTON, .key = "sh.close", .accent = HUD_ACCENT_GREEN, .label = "Close", .width = 100 },
 };
-static const HudRow GM_ROWS[] = { ROW(HEAD),  ROW(NAMEROW), ROW(OWNERROW), ROW(SIZEROW), ROW(ATTRS),
-                                  ROW(NUMS1), ROW(NUMS2),   ROW(QUICK),    ROW(STATUS),  ROW(GM_BUTTONS) };
+static const HudRow GM_ROWS[] = { ROW(HEAD),    ROW(NAMEROW), ROW(OWNERROW), ROW(PARTYROW),
+                                  ROW(SIZEROW), ROW(ATTRS),   ROW(NUMS1),    ROW(NUMS2),
+                                  ROW(QUICK),   ROW(STATUS),  ROW(GM_BUTTONS) };
 static const HudRow OWNER_ROWS[] = { ROW(HEAD), ROW(NAMEROW), ROW(STATS), ROW(QUICK), ROW(STATUS),
                                      ROW(OWNER_BUTTONS) };
 static const HudRow VIEW_ROWS[] = { ROW(HEAD), ROW(STATS), ROW(VIEW_BUTTONS) };
@@ -103,7 +111,8 @@ static void header(const Entity *e, char *out, size_t cap) {
     entity_display_name(e, name, sizeof(name));
     int size = e->size - SIZE_MIN;
     const char *sz = size >= 0 && size < CC_NSIZES ? CC_SIZE_NAMES[size] : "?";
-    int n = snprintf(out, cap, "%s · %s\nOwner: %s\nHP %d/%d (%s)", name, sz, e->owner[0] ? e->owner : "nobody",
+    int n = snprintf(out, cap, "%s · %s\nOwner: %s · %s%s\nHP %d/%d (%s)", name, sz,
+                     e->owner[0] ? e->owner : "nobody", e->party[0] ? "Party: " : "No party", e->party,
                      e->health, e->maxHealth, hp_stage_name(hp_stage(e->health, e->maxHealth)));
     if (e->maxStamina > 0 && n > 0 && (size_t)n < cap)
         snprintf(out + n, cap - (size_t)n, " · Stamina %d/%d", e->stamina, e->maxStamina);
@@ -134,6 +143,8 @@ static void publish(Panel *p) {
     hud_set_label("sh.head", t);
     hud_set_textfield("sh.name", D.name);
     hud_set_textfield("sh.owner", D.owner);
+    hud_set_textfield("sh.party", D.party);
+    hud_set_button("sh.parties", "Parties…", true, NULL);
     hud_set_button("sh.players", "Players…", true, NULL);
     hud_set_choice("sh.size", CC_SIZE_NAMES, CC_SIZE_HINTS, CC_NSIZES, D.size - SIZE_MIN);
     static const char *const ATTR_LABELS[ATTR_COUNT] = { "STR", "AGI", "COG", "SPI" };
@@ -247,12 +258,70 @@ static void owners_open(void) {
     panel_open(&def);
 }
 
+/* ---- the parties popup: the existing parties, then No party ---- */
+
+#define PARTIES_MAX 11
+static const char *const PTL_KEYS[PARTIES_MAX] = { "ptl.0", "ptl.1", "ptl.2", "ptl.3", "ptl.4", "ptl.5",
+                                                   "ptl.6", "ptl.7", "ptl.8", "ptl.9", "ptl.10" };
+static HudElement ptl_elems[PARTIES_MAX + 1];
+static HudRow ptl_rows[PARTIES_MAX + 1];
+static PartyInfo parties[PARTIES_MAX];
+static int nparties;
+
+static void parties_publish(Panel *p) {
+    for (int i = 0; i < nparties; i++) {
+        char t[HUD_TEXT_MAX];
+        snprintf(t, sizeof(t), "%.*s (%d)", CHAR_NAME_MAX - 1, parties[i].name, parties[i].count);
+        hud_set_button(PTL_KEYS[i], t, true, NULL);
+    }
+    hud_set_label("ptl.empty", "No parties yet: type a name");
+    hud_set_button("ptl.none", "No party", true, NULL);
+}
+
+static void parties_event(Panel *p, const HudEvent *ev) {
+    if (ev->type != HUD_EV_BUTTON || !ev->key) return;
+    if (!strcmp(ev->key, "ptl.none")) sheet_draft_set_party(&D, "");
+    else
+        for (int i = 0; i < nparties; i++)
+            if (!strcmp(ev->key, PTL_KEYS[i])) sheet_draft_set_party(&D, parties[i].name);
+    error[0] = '\0';
+    panel_close(p);
+}
+
+static void parties_open(void) {
+    nparties = party_list(NULL, parties, PARTIES_MAX);
+    if (nparties > PARTIES_MAX) nparties = PARTIES_MAX;
+    int n = 0;
+    for (int i = 0; i < nparties; i++) {
+        ptl_elems[n] = (HudElement){ .type = HUD_BUTTON, .key = PTL_KEYS[i], .accent = HUD_ACCENT_BLUE,
+                                     .label = parties[i].name, .width = 220 };
+        ptl_rows[n] = (HudRow){ &ptl_elems[n], 1 };
+        n++;
+    }
+    if (n == 0) {
+        ptl_elems[n] = (HudElement){ .type = HUD_LABEL, .key = "ptl.empty", .width = 220 };
+        ptl_rows[n] = (HudRow){ &ptl_elems[n], 1 };
+        n++;
+    }
+    ptl_elems[n] = (HudElement){ .type = HUD_BUTTON, .key = "ptl.none", .accent = HUD_ACCENT_GREY,
+                                 .label = "No party", .width = 220 };
+    ptl_rows[n] = (HudRow){ &ptl_elems[n], 1 };
+    n++;
+    HudRect b = { 0 };
+    panel_part_rect(SHEET_PANEL, "sh.parties", &b);
+    PanelDef def = { .id = SHEET_PARTIES_PANEL, .rows = ptl_rows, .nrows = n, .place = HUD_PLACE_AT, .x = b.x,
+                     .y = b.y + b.h + 4, .closeOnOutside = true, .publish = parties_publish,
+                     .on_event = parties_event };
+    panel_open(&def);
+}
+
 void sheet_ui_event(const HudEvent *ev) {
     const char *k = ev->key ? ev->key : "";
     switch (ev->type) {
     case HUD_EV_TEXT:
         if (!strcmp(k, "sh.name")) sheet_draft_set_name(&D, ev->text);
         if (!strcmp(k, "sh.owner")) sheet_draft_set_owner(&D, ev->text);
+        if (!strcmp(k, "sh.party")) sheet_draft_set_party(&D, ev->text);
         for (int n = 0; n < SHEET_NUMS; n++)
             if (!strcmp(k, NUM_KEYS[n])) sheet_draft_set_num(&D, (SheetNum)n, ev->text);
         error[0] = '\0';
@@ -273,6 +342,7 @@ void sheet_ui_event(const HudEvent *ev) {
             error[0] = '\0';
         } else if (!strcmp(k, "sh.picture")) gfx_request_icon(D.id);
         else if (!strcmp(k, "sh.players")) owners_open();
+        else if (!strcmp(k, "sh.parties")) parties_open();
         else if (!strcmp(k, "sh.hp") || !strcmp(k, "sh.st")) {
             HudRect r;
             if (panel_part_rect(SHEET_PANEL, k, &r))

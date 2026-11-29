@@ -182,8 +182,8 @@ footprint (old large → Huge, old huge and gargantuan → Gigantic).
 
 Click the HUD's tab (the character's name; its hover text ends in "Click: character sheet"), or choose **Info:
 character sheet** in a character's action menu, or **Character sheet** in the tile menu of a character. A card
-opens at the right edge of the map (it doesn't block it) with the picture, `Mao · Normal`, the owner and
-`HP 14/20 (Injured) · Stamina 6/9`, and:
+opens at the right edge of the map (it doesn't block it) with the picture, `Mao · Normal`,
+`Owner: anna · Party: Heroes` (or `· No party`) and `HP 14/20 (Injured) · Stamina 6/9`, and:
 
 | Field | Same as |
 |---|---|
@@ -195,6 +195,7 @@ opens at the right edge of the map (it doesn't block it) with the picture, `Mao 
 | **Change picture…** (at once) | `:c icon` |
 | **Change HP…**, **Change stamina…** (at once) | the HP / stamina popup (see **Without typing**) |
 | Owner (**Players…**: a list of the players and **Nobody (GM)**; empty = nobody) | `:c owner` |
+| Party (**Parties…**: the existing parties and **No party**; empty = no party) | `:c party` |
 
 **Players…** lists up to 11 players at the table (`anna · blue`) and **Nobody (GM)**; choosing one fills the
 Owner field, which waits for Apply like the others (offline the list says "Nobody else is at the table"). Apply
@@ -305,6 +306,12 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
 - `:party` lists parties in creation order. Players see only the parties their own characters are in. With
   nothing to list it says "No parties" (players: "None of your characters is in a party").
 - This only decides what the HUD shows: every player's game receives all HP values.
+
+**Without typing:** the character sheet's **Party** field (empty = no party) and **Parties…**, which lists the
+existing parties (up to 11, `Heroes (2)`) and **No party** (with none yet: "No parties yet: type a name"); like the
+other fields it waits for **Apply**, which checks the name first ("Names are 1 to 32 bytes long"). ☰ → View →
+**Parties…** (everyone) shows what `:party` lists, 5 parties per page (`<` / `>`); it follows changes while it is
+open and closes with ✕, Esc or **Close**.
 
 ### Delete
 
@@ -849,6 +856,7 @@ hovered.
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |
+| View | Parties… | the Parties panel, `:party` (section 4, **Parties**) |
 | View | Settings… | the Settings dialog (below) |
 | Help | Controls… | the Controls help (F1, below) |
 
@@ -938,7 +946,7 @@ Players can:
 - save a copy of the table;
 - change the HP, stamina and name of their own characters (`:c hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name`, or a click on the HUD's bars), and give max stamina in a request for a new character;
 - open the character sheet of their own characters (rename them there) and, read-only, of their party members' characters;
-- change their own camera, zoom, theme and HUD (`:hud`), and see the HP and stamina of their own characters and of the members of their parties (select them), and list their parties with `:party`.
+- change their own camera, zoom, theme and HUD (`:hud`), and see the HP and stamina of their own characters and of the members of their parties (select them), and list their parties with `:party` or ☰ → View → Parties….
 
 Everything else is yours, including:
 - creating characters directly (also with the bar's + box and the tile menu's Create character), editing

@@ -29,8 +29,8 @@ static int by_id(const void *a, const void *b) {
     return (x > y) - (x < y);
 }
 
-void party_log(const char *viewer) {
-    int n = gh->entities.count, lines = 0;
+int party_list(const char *viewer, PartyInfo *out, int max) {
+    int n = gh->entities.count, found = 0;
     Entity **es = malloc(sizeof(Entity *) * (size_t)(n ? n : 1));
     if (!es) abort();
     if (n) memcpy(es, gh->entities.items, sizeof(Entity *) * (size_t)n);
@@ -41,18 +41,37 @@ void party_log(const char *viewer) {
         bool listed = false; /* an older member came first */
         for (int j = 0; j < i && !listed; j++) listed = party_shared(es[j], first);
         if (listed || (viewer && !party_visible(first, viewer))) continue;
-        char line[1024];
-        int len = snprintf(line, sizeof(line), "%s:", first->party);
-        for (int j = i; j < n && len < (int)sizeof(line); j++) {
-            if (!party_shared(es[j], first)) continue;
-            char name[CHAR_NAME_MAX + 16];
-            entity_display_name(es[j], name, sizeof(name));
-            len += snprintf(line + len, sizeof(line) - (size_t)len, "%s %s (%s)", j == i ? "" : ",", name,
-                            es[j]->owner[0] ? es[j]->owner : "NPC");
+        if (found < max) {
+            PartyInfo *p = &out[found];
+            snprintf(p->name, sizeof(p->name), "%s", first->party);
+            p->count = 0;
+            int len = 0;
+            p->members[0] = '\0';
+            for (int j = i; j < n; j++) {
+                if (!party_shared(es[j], first)) continue;
+                char name[CHAR_NAME_MAX + 16];
+                entity_display_name(es[j], name, sizeof(name));
+                if (len < (int)sizeof(p->members))
+                    len += snprintf(p->members + len, sizeof(p->members) - (size_t)len, "%s%s (%s)",
+                                    p->count ? ", " : "", name, es[j]->owner[0] ? es[j]->owner : "NPC");
+                p->count++;
+            }
         }
-        console_log("%s", line);
-        lines++;
+        found++;
     }
-    if (!lines) console_log("%s", viewer ? "None of your characters is in a party" : "No parties");
     free(es);
+    return found;
+}
+
+void party_log(const char *viewer) {
+    int n = party_list(viewer, NULL, 0);
+    if (n == 0) {
+        console_log("%s", viewer ? "None of your characters is in a party" : "No parties");
+        return;
+    }
+    PartyInfo *p = malloc(sizeof(PartyInfo) * (size_t)n);
+    if (!p) abort();
+    party_list(viewer, p, n);
+    for (int i = 0; i < n; i++) console_log("%s: %s", p[i].name, p[i].members);
+    free(p);
 }

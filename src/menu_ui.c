@@ -7,6 +7,7 @@
 #include "help_ui.h"
 #include "netmsg.h"
 #include "panel.h"
+#include "parties_ui.h"
 #include "players_ui.h"
 #include "session.h"
 #include "session_chip.h"
@@ -121,6 +122,7 @@ static const MenuItem VIEW[] = {
     { "menu.view.log", NULL, log_label, run_log, NULL },
     { "menu.view.hud", NULL, hud_label, run_hud, NULL },
     { "menu.view.coords", NULL, coords_label, run_coords, NULL },
+    { "menu.view.parties", "Parties…", NULL, parties_ui_open, NULL },
     { "menu.view.settings", "Settings…", NULL, settings_ui_open, NULL },
 };
 

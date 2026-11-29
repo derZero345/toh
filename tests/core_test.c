@@ -23,6 +23,7 @@
 #include "sheet.h"
 #include "sheet_ui.h"
 #include "quick_ui.h"
+#include "parties_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -1363,6 +1364,28 @@ static void test_parties(void) {
     CHECK(!strcmp(stub_last_log, "No parties"));
 
     stub_client = false;
+    reset_table();
+}
+
+static void test_party_list(void) {
+    reset_table();
+    Entity *a = add_character((Hex){ 0, 0 }, 3, "alice");
+    Entity *b = add_character((Hex){ 0, 1 }, 3, "");
+    Entity *c = add_character((Hex){ 0, 2 }, 3, "bob");
+    snprintf(a->name, sizeof(a->name), "Mao");
+    snprintf(a->party, sizeof(a->party), "Heroes");
+    snprintf(b->party, sizeof(b->party), "heroes"); /* same party */
+    snprintf(c->party, sizeof(c->party), "Villains");
+    PartyInfo p[4];
+    CHECK(party_list(NULL, p, 4) == 2);
+    CHECK(!strcmp(p[0].name, "Heroes") && p[0].count == 2 && !strcmp(p[1].name, "Villains") && p[1].count == 1);
+    char want[128];
+    snprintf(want, sizeof(want), "Mao (alice), Character #%u (NPC)", b->id);
+    CHECK(!strcmp(p[0].members, want));
+    CHECK(party_list("alice", p, 4) == 1 && !strcmp(p[0].name, "Heroes"));
+    CHECK(party_list("dave", p, 4) == 0);
+    CHECK(party_list(NULL, p, 1) == 2 && !strcmp(p[0].name, "Heroes")); /* the count, even with less room */
+    CHECK(party_list(NULL, NULL, 0) == 2);
     reset_table();
 }
 
@@ -5135,6 +5158,15 @@ static void test_sheet_draft(void) {
     sheet_draft_set_owner(&d, "");
     CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == 1 && ops[0].name[0] == '\0');
     op_free(&ops[0]);
+    /* the party: "" = none */
+    sheet_draft_open(&d, e);
+    sheet_draft_set_party(&d, "Silver Hand");
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == 1);
+    CHECK(ops[0].type == OP_SET_PARTY && !strcmp(ops[0].party, "Silver Hand") && ops[0].ids.items[0] == e->id);
+    op_free(&ops[0]);
+    sheet_draft_set_party(&d, "");
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == 1 && ops[0].party[0] == '\0');
+    op_free(&ops[0]);
     reset_table();
 }
 
@@ -5251,6 +5283,67 @@ static void test_sheet_owner(void) {
     reset_table();
 }
 
+static void test_sheet_party(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    Entity *e = add_character((Hex){ 0, 0 }, 3, "");
+    Entity *f = add_character((Hex){ 0, 1 }, 3, "");
+    snprintf(f->party, sizeof(f->party), "Heroes");
+    sheet_ui_open(e->id);
+    panel_update(false);
+    CHECK(t_click(SHEET_PANEL, "sh.parties") && panel_find(SHEET_PARTIES_PANEL));
+    panel_update(false);
+    CHECK(t_click(SHEET_PARTIES_PANEL, "ptl.0") && !panel_find(SHEET_PARTIES_PANEL));
+    panel_update(false);
+    CHECK(t_click(SHEET_PANEL, "sh.apply") && !strcmp(e->party, "Heroes"));
+    t_click(SHEET_PANEL, "sh.parties");
+    panel_update(false);
+    t_click(SHEET_PARTIES_PANEL, "ptl.none");
+    panel_update(false);
+    t_click(SHEET_PANEL, "sh.apply");
+    CHECK(e->party[0] == '\0');
+    panel_close_all();
+    panel_flush();
+    reset_table();
+}
+
+static void test_parties_panel(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    for (int i = 0; i < 7; i++) { /* 7 parties: two pages */
+        Entity *e = add_character((Hex){ 0, i }, 3, "");
+        snprintf(e->party, sizeof(e->party), "P%d", i);
+    }
+    parties_ui_open();
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_find(PARTIES_PANEL) && panel_part_rect(PARTIES_PANEL, "pa.4", &r));
+    t_click(PARTIES_PANEL, "pa.prev"); /* greyed out on the first page: no change */
+    CHECK(parties_ui_page() == 0);
+    CHECK(t_click(PARTIES_PANEL, "pa.next") && parties_ui_page() == 1);
+    char line[PARTIES_LINE_MAX];
+    parties_ui_line(0, line, sizeof(line));
+    CHECK(!strncmp(line, "P5: ", 4));
+    CHECK(t_click(PARTIES_PANEL, "pa.close") && !panel_find(PARTIES_PANEL));
+    panel_flush();
+    /* nothing to list */
+    reset_table();
+    parties_ui_open();
+    panel_update(false);
+    parties_ui_line(0, line, sizeof(line));
+    CHECK(!strcmp(line, "No parties"));
+    stub_client = true;
+    parties_ui_line(0, line, sizeof(line));
+    CHECK(!strcmp(line, "None of your characters is in a party"));
+    stub_client = false;
+    panel_close_all();
+    panel_flush();
+}
+
 /* ---- quick HP and stamina changes (D2) ---- */
 
 static void t_quick(const char *text, const char *button) {
@@ -5339,6 +5432,7 @@ int main(void) {
     test_party_ops();
     test_bar_anim();
     test_parties();
+    test_party_list();
     test_text_wrap();
     test_hud_icons();
     test_hud_widgets();
@@ -5390,6 +5484,8 @@ int main(void) {
     test_sheet_draft();
     test_sheet_panel();
     test_sheet_owner();
+    test_sheet_party();
+    test_parties_panel();
     test_quick_change();
     test_start_screen();
     test_settings_dialog();
