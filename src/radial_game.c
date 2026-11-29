@@ -98,11 +98,22 @@ static Entity *visible_character(const RadialTarget *t) {
 }
 static bool rule_can_see(const RadialTarget *t) { return visible_character(t) != NULL; }
 
+/* a character on the hex without an owner */
+static bool rule_unowned(const RadialTarget *t) {
+    Hex h = { t->row, t->col };
+    for (int i = 0; i < gh->entities.count; i++) {
+        const Entity *e = gh->entities.items[i];
+        if (e->type == ENTITY_CHARACTER && entity_occupies(e, h) && !e->owner[0]) return true;
+    }
+    return false;
+}
+
 static const RadialRule RULES[] = {
     { "gm", rule_gm, "Only the GM can do this", "The GM can't do this", NULL, 0 },
     { "occupied", rule_occupied, "Needs something on the tile", "Needs an empty tile", NULL, 0 },
     { "character", rule_character, "Needs a character on the tile", "Not with a character on the tile", NULL, 0 },
     { "can_see", rule_can_see, "Not in a party with your characters", "", NULL, 0 },
+    { "unowned", rule_unowned, "It already has an owner", "", NULL, 0 },
     /* one per move action; the keys are MOVE_ACTIONS' ids (tests/core_test.c checks that they match) */
     MOVE_RULE("move.step", MOVE_STEP),
     MOVE_RULE("move.walk", MOVE_WALK),
@@ -214,6 +225,15 @@ static void on_event(const RadialEvent *ev) {
             RadialTarget t = ev->target;
             Entity *e = visible_character(&t);
             if (e) sheet_ui_open(e->id);
+        } else if (strcmp(ev->id, "char.claim") == 0) {
+            Hex h = { ev->target.row, ev->target.col };
+            for (int i = 0; i < gh->entities.count; i++) {
+                Entity *e = gh->entities.items[i];
+                if (e->type == ENTITY_CHARACTER && entity_occupies(e, h) && !e->owner[0]) {
+                    session_claim(e->id);
+                    break;
+                }
+            }
         } else { /* placeholder entries: they only say what was chosen */
             console_log("Menu: %s on [%d|%d]", ev->id, ev->target.row, ev->target.col);
         }

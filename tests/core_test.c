@@ -87,6 +87,7 @@ extern bool stub_modified;
 extern int stub_ui_steps;
 extern int stub_player_count, stub_unhosts;
 extern int stub_icon_requests;
+extern uint32_t stub_claimed;
 extern uint32_t stub_icon_for;
 extern SessionPlayer stub_players[12];
 extern int stub_nplayers, stub_kicks, stub_bans_made, stub_unbans, stub_nbans;
@@ -2506,6 +2507,39 @@ static void test_test_mode(void) {
 }
 
 /* the action menu: opened on a character you control, the actions run through the real adapter */
+static void test_claim_entry(void) {
+    reset_table();
+    stub_client = true; /* "alice" */
+    gh->winW = 1000;
+    gh->winH = 800;
+    radial_game_init();
+    radial_use_config(NULL, 0);
+    Entity *e = add_character((Hex){ 4, 4 }, 3, "");
+    CHECK(!strcmp(radial_game_menu_for(e->tile), "character")); /* not hers: the character menu */
+    /* the rule */
+    int nr;
+    const RadialRule *rules = radial_game_rules(&nr), *unowned = NULL;
+    for (int k = 0; k < nr; k++)
+        if (!strcmp(rules[k].key, "unowned")) unowned = &rules[k];
+    RadialTarget t = { 4, 4 };
+    CHECK(unowned && unowned->fn && unowned->fn(&t));
+    snprintf(e->owner, sizeof(e->owner), "bob");
+    CHECK(!unowned->fn(&t));
+    e->owner[0] = '\0';
+    /* the entry: the second one a player sees (Character sheet, Claim, …) */
+    stub_claimed = 0;
+    CHECK(radial_game_open(hex_center(e->tile)) && !strcmp(radial_menu_id(), "character"));
+    rad_settle();
+    CHECK(rad_click("ring.2") && stub_claimed == e->id);
+    radial_close();
+    rad_settle();
+    /* the GM doesn't get it: her menu on a character is the action menu */
+    stub_client = false;
+    CHECK(!strcmp(radial_game_menu_for(e->tile), "actions"));
+    radial_game_shutdown();
+    reset_table();
+}
+
 static void test_action_menu(void) {
     reset_table();
     stub_client = false;
@@ -5054,7 +5088,7 @@ static void test_sheet_draft(void) {
     CHECK(!strcmp(d.num[SHEET_MAXHP], "40"));
     /* the ops: only the changed bits */
     Op ops[SHEET_OPS_MAX];
-    char err[HUD_TEXT_MAX];
+    char err[HUD_LABEL_MAX];
     CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == 1);
     CHECK(ops[0].type == OP_SET_STATS && ops[0].statMask == (STAT_STR | STAT_MAXHEALTH));
     CHECK(ops[0].attr[ATTR_STR] == 2 && ops[0].maxHealth == 40);
@@ -5085,6 +5119,22 @@ static void test_sheet_draft(void) {
     /* revert */
     sheet_draft_open(&d, e);
     CHECK(!d.dirty && d.attr[ATTR_STR] == 1);
+    /* the owner: "" = nobody */
+    sheet_draft_open(&d, e);
+    CHECK(!strcmp(d.owner, ""));
+    snprintf(e->owner, sizeof(e->owner), "anna");
+    sheet_draft_refresh(&d, e);
+    CHECK(!strcmp(d.owner, "anna"));
+    sheet_draft_set_owner(&d, "bob smith");
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == -1 &&
+          !strcmp(err, "Player names are 1 to 24 bytes long, without spaces"));
+    sheet_draft_set_owner(&d, "bob");
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == 1);
+    CHECK(ops[0].type == OP_SET_OWNER && !strcmp(ops[0].name, "bob") && ops[0].ids.items[0] == e->id);
+    op_free(&ops[0]);
+    sheet_draft_set_owner(&d, "");
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == 1 && ops[0].name[0] == '\0');
+    op_free(&ops[0]);
     reset_table();
 }
 
@@ -5155,6 +5205,49 @@ static void test_sheet_panel(void) {
     panel_update(false);
     panel_flush();
     CHECK(!panel_find(SHEET_PANEL));
+    reset_table();
+}
+
+static void test_sheet_owner(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    Entity *e = add_character((Hex){ 0, 0 }, 3, "");
+    stub_nplayers = 2;
+    stub_players[0] = (SessionPlayer){ .colorName = "gold", .gm = true, .me = true };
+    snprintf(stub_players[0].name, sizeof(stub_players[0].name), "gm");
+    stub_players[1] = (SessionPlayer){ .colorName = "blue" };
+    snprintf(stub_players[1].name, sizeof(stub_players[1].name), "anna");
+    sheet_ui_open(e->id);
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect(SHEET_PANEL, "sh.owner", &r));
+    CHECK(t_click(SHEET_PANEL, "sh.players") && panel_find(SHEET_OWNERS_PANEL));
+    panel_update(false);
+    CHECK(panel_part_rect(SHEET_OWNERS_PANEL, "own.1", &r) && !panel_part_rect(SHEET_OWNERS_PANEL, "own.0", &r));
+    CHECK(t_click(SHEET_OWNERS_PANEL, "own.1") && !panel_find(SHEET_OWNERS_PANEL)); /* anna; the GM isn't listed */
+    CHECK(sheet_ui_dirty() && e->owner[0] == '\0');                                  /* waits for Apply */
+    panel_update(false);
+    CHECK(t_click(SHEET_PANEL, "sh.apply") && !strcmp(e->owner, "anna"));
+    t_click(SHEET_PANEL, "sh.players");
+    panel_update(false);
+    CHECK(t_click(SHEET_OWNERS_PANEL, "own.none"));
+    panel_update(false);
+    t_click(SHEET_PANEL, "sh.apply");
+    CHECK(e->owner[0] == '\0');
+    /* a player's sheet has no Owner row */
+    panel_close_all();
+    panel_flush();
+    snprintf(e->owner, sizeof(e->owner), "alice");
+    stub_client = true;
+    sheet_ui_open(e->id);
+    panel_update(false);
+    CHECK(!panel_part_rect(SHEET_PANEL, "sh.owner", &r));
+    panel_close_all();
+    panel_flush();
+    stub_client = false;
+    stub_nplayers = 0;
     reset_table();
 }
 
@@ -5274,6 +5367,7 @@ int main(void) {
     test_evasion_stat();
     test_radial_toggle();
     test_action_menu();
+    test_claim_entry();
     test_settings();
     test_hud_surfaces();
     test_hud_placement();
@@ -5295,6 +5389,7 @@ int main(void) {
     test_players_panel();
     test_sheet_draft();
     test_sheet_panel();
+    test_sheet_owner();
     test_quick_change();
     test_start_screen();
     test_settings_dialog();

@@ -176,8 +176,8 @@ The GM then accepts or declines; until then the bar shows "Waiting for the GM: <
 only sees your character once the GM says yes, so you can surprise the party. It then belongs to you. Only the GM
 can change its attributes afterwards.
 
-**Claim one that exists:** select a character that has no owner yet, then type `:claim`. The GM answers yes or
-no.
+**Claim one that exists:** right-click a character that has no owner yet and choose **Claim (ask the GM)** (or select
+it and type `:claim`). The GM answers yes or no.
 
 **Or type it:** click an empty tile so that nothing else is selected, type `:c` with your stats, e.g.
 `:c name Mao str 1 agi 2` (attributes −2 to 3; they fill in Max HP, stamina, speed and initiative), then pick a
@@ -213,7 +213,7 @@ around it. On your own character it is the character's action menu (section 2).
 - **Esc**, a click outside or another right click closes the menu. A right click on another tile opens it there.
 
 On someone else's character the menu has **Character sheet**: read-only, and greyed out unless you share a party
-with it. The other entries are placeholders: choosing one writes `Menu: <entry> on [row|col]` to the log.
+with it. On a character without an owner, **Claim (ask the GM)** asks the GM for it (section 7). The other entries are placeholders: choosing one writes `Menu: <entry> on [row|col]` to the log.
 
 ## 10. Other useful commands
 

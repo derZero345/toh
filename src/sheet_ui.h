@@ -6,6 +6,7 @@
 #include "hud.h"
 
 #define SHEET_PANEL "sheet"
+#define SHEET_OWNERS_PANEL "sheet.owners" /* the GM's list of players for the Owner field */
 
 /* Opens the sheet for character id (one the local user may see, hud_can_see); with unapplied changes to another
  * character it asks first. */

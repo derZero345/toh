@@ -67,6 +67,8 @@ void session_cmd_kick(const char *name);
 void session_cmd_ban(const char *name);   /* NULL: list the bans */
 void session_cmd_unban(const char *name);
 void session_cmd_claim(void);
+/* Players: ask the GM for character id (no owner yet), as :claim does for the selected character. */
+void session_claim(uint32_t id);
 
 /* The console's yes/no prompt became free: asks the next queued request. */
 void session_prompt_free(void);

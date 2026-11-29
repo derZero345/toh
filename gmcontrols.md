@@ -194,6 +194,11 @@ opens at the right edge of the map (it doesn't block it) with the picture, `Mao 
 | Speed, Initiative, ET | `:c speed`, `:c initiative`, `:c evasion` |
 | **Change picture…** (at once) | `:c icon` |
 | **Change HP…**, **Change stamina…** (at once) | the HP / stamina popup (see **Without typing**) |
+| Owner (**Players…**: a list of the players and **Nobody (GM)**; empty = nobody) | `:c owner` |
+
+**Players…** lists up to 11 players at the table (`anna · blue`) and **Nobody (GM)**; choosing one fills the
+Owner field, which waits for Apply like the others (offline the list says "Nobody else is at the table"). Apply
+checks a typed owner first: "Player names are 1 to 24 bytes long, without spaces".
 
 Changes wait for **Apply** (or Enter in a field); **Revert** drops them, and the line above the buttons says
 "Changes not applied yet". Fields you didn't change keep showing the character's current values; a changed
@@ -204,7 +209,7 @@ the sheet (✕, Esc) or opening another character's with unapplied changes asks 
 editing** / **Discard**). The sheet edits one character; for several at once use `:c`. It closes when its
 character is deleted.
 
-Players get the sheet of their own characters with only the **Name** field, **Change HP…** / **Change stamina…**
+Players get the sheet of their own characters (no Owner row) with only the **Name** field, **Change HP…** / **Change stamina…**
 (and **Revert** / **Apply**) and the stats as text, and the sheet of their party members' characters read-only (**Close**). In the tile menu of a
 character they can't see, **Character sheet** is greyed out: "Not in a party with your characters".
 
@@ -642,8 +647,9 @@ On a character you control (you: every character; players: their own) the menu i
 (below). A tile with another character gets a slightly different menu than an empty one. The menu of a tile
 without a character has **Create character** (only for you; greyed out on a wall: "Needs an empty tile"): it starts
 the creation steps with that tile (section 4). The menu of someone else's character has **Character sheet** (for
-players greyed out unless they share a party with it: "Not in a party with your characters"). The other entries are
-placeholders: choosing one writes
+players greyed out unless they share a party with it: "Not in a party with your characters"). Players also see
+**Claim (ask the GM)** in the menu of a character they don't control (greyed out when it has an owner: "It already
+has an owner"); you never see it. The other entries are placeholders: choosing one writes
 `Menu: <entry> on [row|col]` to the log. "Action 3" (and "Option A4" in Menu A) needs something on the tile, and
 "GM action" is only shown to you. While the menu is open, a left click never reaches the map (outside
 the menu it only closes it), and the mouse wheel and the pointer over the menu don't either. The menu needs a mouse:
@@ -747,7 +753,8 @@ Bans last until `:unban` or the end of the session. Players behind the same rout
 school a ban can also keep out classmates. The log then says "Turned away ... (same address)"; `:unban` them if
 needed.
 
-**Claims:** a player can select an unowned character and type `:claim`. A question card asks you
+**Claims:** a player can choose **Claim (ask the GM)** in an unowned character's tile menu, or select it and type
+`:claim`. A question card asks you
 "<player> wants to claim character #... Allow?": click **Yes** or **No**, press Y or N, or type y / n in the console
 (Enter alone is yes). While more requests wait, the card says "+2 more waiting". Several requests wait in line; each player can have at most 3 waiting.
 
@@ -924,7 +931,7 @@ Players can:
 - take back their last declaration during their declaring turn;
 - end their declaring turn with `:i next`;
 - roll dice (at most 10 rolls in 10 seconds);
-- ask for existing characters with `:claim`, or for a new one of their own through the bar's **+ Create
+- ask for existing characters with **Claim (ask the GM)** in the tile menu or `:claim`, or for a new one of their own through the bar's **+ Create
   character** (while they have none) or `:c` (attributes −2 to 3; you answer yes or no);
 - jump to waypoints and coordinates;
 - use the measure and attack tools, the tile menu (without the entries only you see) and their own characters' action menu;

@@ -32,6 +32,7 @@ void sheet_draft_open(SheetDraft *d, const Entity *e) {
 void sheet_draft_refresh(SheetDraft *d, const Entity *e) {
     if (!e) return;
     if (!(d->dirty & SHEET_DIRTY_NAME)) snprintf(d->name, sizeof(d->name), "%s", e->name);
+    if (!(d->dirty & SHEET_DIRTY_OWNER)) snprintf(d->owner, sizeof(d->owner), "%s", e->owner);
     if (!(d->dirty & SHEET_DIRTY_SIZE)) d->size = e->size;
     bool any_attr = false;
     for (int a = 0; a < ATTR_COUNT; a++) {
@@ -55,6 +56,11 @@ void sheet_draft_refresh(SheetDraft *d, const Entity *e) {
 void sheet_draft_set_name(SheetDraft *d, const char *name) {
     snprintf(d->name, sizeof(d->name), "%s", name ? name : "");
     d->dirty |= SHEET_DIRTY_NAME;
+}
+
+void sheet_draft_set_owner(SheetDraft *d, const char *owner) {
+    snprintf(d->owner, sizeof(d->owner), "%s", owner ? owner : "");
+    d->dirty |= SHEET_DIRTY_OWNER;
 }
 
 void sheet_draft_set_size(SheetDraft *d, int size) {
@@ -97,6 +103,10 @@ int sheet_draft_ops(const SheetDraft *d, Op out[SHEET_OPS_MAX], char *err, size_
             return -1;
         }
     }
+    if ((d->dirty & SHEET_DIRTY_OWNER) && d->owner[0] && !savefmt_owner_valid(d->owner)) {
+        snprintf(err, cap, "Player names are 1 to %d bytes long, without spaces", PLAYER_NAME_MAX - 1);
+        return -1;
+    }
     if ((d->dirty & SHEET_DIRTY_NAME) && !savefmt_char_name_valid(d->name)) {
         snprintf(err, cap, "Names are 1 to %d bytes long", CHAR_NAME_MAX - 1);
         return -1;
@@ -134,6 +144,12 @@ int sheet_draft_ops(const SheetDraft *d, Op out[SHEET_OPS_MAX], char *err, size_
         *name = (Op){ .type = OP_SET_NAME };
         snprintf(name->charName, sizeof(name->charName), "%s", d->name);
         da_push(&name->ids, d->id);
+    }
+    if (d->dirty & SHEET_DIRTY_OWNER) {
+        Op *owner = &out[nops++];
+        *owner = (Op){ .type = OP_SET_OWNER };
+        snprintf(owner->name, sizeof(owner->name), "%s", d->owner);
+        da_push(&owner->ids, d->id);
     }
     return nops;
 }

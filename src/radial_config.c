@@ -55,6 +55,7 @@ static const RadialEntry TILE[] = {
 /* a hex with a character on it */
 static const RadialEntry CHARACTER[] = {
     ACTION("char.sheet", "Character sheet", HUD_ACCENT_INFO, .enabled_if = "can_see"),
+    ACTION("char.claim", "Claim (ask the GM)", HUD_ACCENT_GOLD, .visible_if = "!gm", .enabled_if = "unowned"),
     ACTION("action.1", "Action 1", HUD_ACCENT_RED),
     SUBMENU("menu.a", "Menu A", HUD_ACCENT_BLUE, SUB_A),
     ACTION("action.2", "Action 2", HUD_ACCENT_GREEN),

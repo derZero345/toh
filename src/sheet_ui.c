@@ -27,6 +27,12 @@ static const HudElement NAMEROW[] = {
     { .type = HUD_TEXTFIELD, .key = "sh.name", .accent = HUD_ACCENT_GOLD, .label = "Name", .width = 350,
       .max_len = CHAR_NAME_MAX - 1 },
 };
+static const HudElement OWNERROW[] = {
+    NAME("sh.l.owner", "Owner", 110),
+    { .type = HUD_TEXTFIELD, .key = "sh.owner", .accent = HUD_ACCENT_GOLD, .label = "nobody", .width = 220,
+      .max_len = PLAYER_NAME_MAX - 1 },
+    { .type = HUD_BUTTON, .key = "sh.players", .accent = HUD_ACCENT_BLUE, .label = "Players…", .width = 120 },
+};
 static const HudElement SIZEROW[] = {
     { .type = HUD_CHOICE, .key = "sh.size", .accent = HUD_ACCENT_BLUE, .width = 476 },
 };
@@ -67,8 +73,8 @@ static const HudElement VIEW_BUTTONS[] = {
     { .type = HUD_LABEL, .key = "sh.gap", .width = 10 },
     { .type = HUD_BUTTON, .key = "sh.close", .accent = HUD_ACCENT_GREEN, .label = "Close", .width = 100 },
 };
-static const HudRow GM_ROWS[] = { ROW(HEAD), ROW(NAMEROW), ROW(SIZEROW), ROW(ATTRS), ROW(NUMS1), ROW(NUMS2),
-                                  ROW(QUICK), ROW(STATUS), ROW(GM_BUTTONS) };
+static const HudRow GM_ROWS[] = { ROW(HEAD),  ROW(NAMEROW), ROW(OWNERROW), ROW(SIZEROW), ROW(ATTRS),
+                                  ROW(NUMS1), ROW(NUMS2),   ROW(QUICK),    ROW(STATUS),  ROW(GM_BUTTONS) };
 static const HudRow OWNER_ROWS[] = { ROW(HEAD), ROW(NAMEROW), ROW(STATS), ROW(QUICK), ROW(STATUS),
                                      ROW(OWNER_BUTTONS) };
 static const HudRow VIEW_ROWS[] = { ROW(HEAD), ROW(STATS), ROW(VIEW_BUTTONS) };
@@ -78,7 +84,7 @@ typedef enum { SHEET_GM, SHEET_OWNER, SHEET_VIEW } SheetMode;
 
 static SheetDraft D;
 static SheetMode mode;
-static char error[HUD_TEXT_MAX];
+static char error[HUD_LABEL_MAX]; /* a sheet_draft_ops reason: longer than HUD_TEXT_MAX */
 static char title[CHAR_NAME_MAX + 16];
 
 uint32_t sheet_ui_character(void) { return panel_find(SHEET_PANEL) ? D.id : 0; }
@@ -127,6 +133,8 @@ static void publish(Panel *p) {
     header(e, t, sizeof(t));
     hud_set_label("sh.head", t);
     hud_set_textfield("sh.name", D.name);
+    hud_set_textfield("sh.owner", D.owner);
+    hud_set_button("sh.players", "Players…", true, NULL);
     hud_set_choice("sh.size", CC_SIZE_NAMES, CC_SIZE_HINTS, CC_NSIZES, D.size - SIZE_MIN);
     static const char *const ATTR_LABELS[ATTR_COUNT] = { "STR", "AGI", "COG", "SPI" };
     for (int a = 0; a < ATTR_COUNT; a++) hud_set_stepper(ATTR_KEYS[a], ATTR_LABELS[a], D.attr[a], ATTR_MIN, ATTR_MAX);
@@ -181,11 +189,70 @@ static void ask_discard(uint32_t then_open) {
     dialog_confirm("Unapplied changes", text, "Discard", "Keep editing", discard_answer, NULL);
 }
 
+/* ---- the players popup: one button per player (not the GM), then Nobody (GM) ---- */
+
+#define OWNERS_MAX 11
+static const char *const OWN_KEYS[OWNERS_MAX + 1] = { "own.0", "own.1", "own.2", "own.3", "own.4", "own.5",
+                                                      "own.6", "own.7", "own.8", "own.9", "own.10", "own.11" };
+static HudElement own_elems[OWNERS_MAX + 2];
+static HudRow own_rows[OWNERS_MAX + 2];
+static SessionPlayer owners[OWNERS_MAX + 1];
+static int nowners;
+
+static void owners_publish(Panel *p) {
+    for (int i = 0; i < nowners; i++) {
+        if (owners[i].gm) continue;
+        char t[HUD_TEXT_MAX];
+        snprintf(t, sizeof(t), "%.*s · %.12s", PLAYER_NAME_MAX - 1, owners[i].name, owners[i].colorName);
+        hud_set_button(OWN_KEYS[i], t, true, NULL);
+    }
+    hud_set_label("own.alone", "Nobody else is at the table");
+    hud_set_button("own.none", "Nobody (GM)", true, NULL);
+}
+
+static void owners_event(Panel *p, const HudEvent *ev) {
+    if (ev->type != HUD_EV_BUTTON || !ev->key) return;
+    if (!strcmp(ev->key, "own.none")) sheet_draft_set_owner(&D, "");
+    else
+        for (int i = 0; i < nowners; i++)
+            if (!strcmp(ev->key, OWN_KEYS[i])) sheet_draft_set_owner(&D, owners[i].name);
+    error[0] = '\0';
+    panel_close(p);
+}
+
+static void owners_open(void) {
+    nowners = session_players(owners, OWNERS_MAX + 1); /* the GM and up to 11 players */
+    int n = 0;
+    for (int i = 0; i < nowners; i++) {
+        if (owners[i].gm) continue;
+        own_elems[n] = (HudElement){ .type = HUD_BUTTON, .key = OWN_KEYS[i], .accent = HUD_ACCENT_BLUE,
+                                     .label = owners[i].name, .width = 220 };
+        own_rows[n] = (HudRow){ &own_elems[n], 1 };
+        n++;
+    }
+    if (n == 0) {
+        own_elems[n] = (HudElement){ .type = HUD_LABEL, .key = "own.alone", .width = 220 };
+        own_rows[n] = (HudRow){ &own_elems[n], 1 };
+        n++;
+    }
+    own_elems[n] = (HudElement){ .type = HUD_BUTTON, .key = "own.none", .accent = HUD_ACCENT_GREY,
+                                 .label = "Nobody (GM)", .width = 220 };
+    own_rows[n] = (HudRow){ &own_elems[n], 1 };
+    n++;
+    HudRect b = { 0 };
+    panel_part_rect(SHEET_PANEL, "sh.players", &b);
+    PanelDef def = { .id = SHEET_OWNERS_PANEL, .rows = own_rows, .nrows = n, .place = HUD_PLACE_AT, .x = b.x,
+                     .y = b.y + b.h + 4, .closeOnOutside = true, .publish = owners_publish,
+                     .on_event = owners_event };
+    panel_open(&def);
+}
+
 void sheet_ui_event(const HudEvent *ev) {
     const char *k = ev->key ? ev->key : "";
     switch (ev->type) {
     case HUD_EV_TEXT:
         if (!strcmp(k, "sh.name")) sheet_draft_set_name(&D, ev->text);
+        if (!strcmp(k, "sh.owner")) sheet_draft_set_owner(&D, ev->text);
         for (int n = 0; n < SHEET_NUMS; n++)
             if (!strcmp(k, NUM_KEYS[n])) sheet_draft_set_num(&D, (SheetNum)n, ev->text);
         error[0] = '\0';
@@ -205,6 +272,7 @@ void sheet_ui_event(const HudEvent *ev) {
             D.id = id;
             error[0] = '\0';
         } else if (!strcmp(k, "sh.picture")) gfx_request_icon(D.id);
+        else if (!strcmp(k, "sh.players")) owners_open();
         else if (!strcmp(k, "sh.hp") || !strcmp(k, "sh.st")) {
             HudRect r;
             if (panel_part_rect(SHEET_PANEL, k, &r))

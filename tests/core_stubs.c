@@ -328,3 +328,7 @@ void gfx_request_icon(uint32_t id) {
     stub_icon_requests++;
     stub_icon_for = id;
 }
+
+/* session.c's claim of one character (the tile menu's Claim) */
+uint32_t stub_claimed;
+void session_claim(uint32_t id) { stub_claimed = id; }

@@ -44,6 +44,7 @@ in the Java version.
 | Right click without moving (Drag tool) | tile menu: a ring of entries around the tile; Esc / click outside closes; the GM's Create character on empty tiles |
 | Session chip (top right) | while hosting or at a table: the state; click for Players…, the join code, Stop hosting… or Leave the table… |
 | Question card (top right) | yes/no questions (claims, players' new characters, creating on several tiles): No / Yes, or the Y / N keys; typing y / n in the console still works |
+| Right click an unowned character → Claim (ask the GM) | ask the GM for it (players) |
 | Click the HUD's HP / stamina bar | popup: Damage / Heal / Set HP, Spend / Recover / Set stamina |
 | Click the HUD's tab / Info in the action menu | character sheet: GM edits everything :c sets, then Apply; players rename their own |
 | Right click your character (Drag tool) | action menu: Minor / Info / Mental / Major / Take back; during initiative actions are declared on the character's turn and happen in the resolution phase (Take back undoes the last declaration); its move actions (Walk, Run, Crawl, Step, Sprint) move it on its turn, Recover (1d4) / Full Recover restore its stamina, Major action -> Attack attacks a tile in range in a direction (up / left / right / neutral), and Major action -> Block blocks directions on a tile (switch Up / Right / Left on, confirm in the centre; so far only placeholder attacks and blocks), and Major action -> Dodge steps to an adjacent tile; attacks on the tile left meet the dodge (DV 1d8 + AGI against AV + ET) |
@@ -90,8 +91,8 @@ characters to a player, kick and ban from there.
    forward the port by hand or use a VPN such as Tailscale; a router behind carrier-grade NAT (100.64.x.x) always
    needs a VPN.
 2. Players: `:join <code> <name>`. Their table is replaced by the GM's; camera, zoom and theme stay their own.
-3. The GM gives characters to players with `:c owner <name>`, or a player selects an unowned character and asks
-   with `:claim` (the GM answers on a question card). A player without a character can also create one of their own
+3. The GM gives characters to players with `:c owner <name>`, or a player asks for an unowned character with
+   Claim (ask the GM) in its tile menu or `:claim` (the GM answers on a question card). A player without a character can also create one of their own
    through the bar's **+ Create character**, or with `:c [stats]` on an empty tile and a picture; the GM sees the
    stats and attributes and a faint preview and answers yes or no.
 

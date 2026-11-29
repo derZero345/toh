@@ -1586,13 +1586,27 @@ void session_cmd_claim(void) {
         console_log("Select exactly one character to claim");
         return;
     }
-    if (found->owner[0]) {
+    session_claim(found->id);
+}
+
+void session_claim(uint32_t id) {
+    if (S.role == ROLE_HOST) {
+        console_log("As GM, give characters with :c owner <name>");
+        return;
+    }
+    if (S.role != ROLE_CLIENT) {
+        console_log("You are not at a table");
+        return;
+    }
+    Entity *e = entity_by_id(id);
+    if (!e || e->type != ENTITY_CHARACTER) return;
+    if (e->owner[0]) {
         console_log("%s", ops_result_text(OPR_ALREADY_OWNED));
         return;
     }
-    NetMsg m = { .type = NM_OP, .seq = ++S.seq, .op = { .type = NOP_CLAIM, .id = found->id } };
+    NetMsg m = { .type = NM_OP, .seq = ++S.seq, .op = { .type = NOP_CLAIM, .id = id } };
     char label[64];
-    entity_label(found, label, sizeof(label));
+    entity_label(e, label, sizeof(label));
     if (net_send(S.net, 1, &m)) console_log("Asked the GM for %s.", label);
 }
 

@@ -152,7 +152,8 @@ timeout 90 ./toh --size 600x400 --auto-file "$icon" \
     --exec "@shot $out/client-moved.png" --exec "@touch $out/client-moved" \
     --exec "@waitfile $out/host-changed" --exec "@wait 30" \
     --exec "@shot $out/client-changed.png" \
-    --exec "@click $C" --exec ":claim" --exec "@touch $out/claimed" \
+    --exec "@click $C" --exec "@rclick $C" --exec "@wait 10" --exec "@clickradial ring.2" \
+    --exec "@touch $out/claimed" \
     --exec "@waitfile $out/granted" --exec "@wait 30" \
     --exec "@down lshift" --exec "@click $C2" --exec "@up lshift" --exec "@wait 30" \
     --exec "@shot $out/client-claim.png" --exec "@touch $out/client-checked" \
