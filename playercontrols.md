@@ -130,6 +130,10 @@ Or select your character and type `:c damage <n>`, `:c heal <n>` or `:c hp <n>` 
 
 ## 4. End your turn
 
+The **initiative strip** at the top shows the order: the current turn is green, the next gold. When your character
+is declaring, press **End my turn** there (or type `:i next`). It is greyed out on other turns ("Not your turn")
+and during the resolution, which the GM steps.
+
 ```
 :i next
 ```

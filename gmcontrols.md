@@ -585,6 +585,24 @@ Pasted characters keep their name, HP, attributes and party but have no owner.
 | `:i show` | `:i s` | Show / hide the turn markers |
 | `:i clear` | `:i c` | End initiative |
 
+**The initiative strip** at the top of the map (right of the toolbox, below the top labels) shows the order: a
+portrait and `1 Mao` per entry, the current turn green, the next gold (before **Start round**, the first entry),
+8 at a time with `<` / `>` (the page follows the current turn). Click a name to select that character and centre
+the view on it. Your buttons:
+
+| Button | Same as |
+|---|---|
+| **Start round** / **Next** / **Resolve** / **Next round** (hover: what it does) | `:i next` |
+| **Add all** | `:i` |
+| **Add selected** (greyed out without a selection) | `:i add` |
+| **Remove selected** (greyed out when none of the selection is in the order) | `:i remove` |
+| **Markers** | `:i show` |
+| **End initiative…** (asks first) | `:i clear` |
+
+Without an order there is no strip: start one with ☰ → **Table** → **Initiative: add everyone** (`:i`) or
+**Initiative: add the selection** (`:i add`). The strip doesn't take keys: Esc still closes the tile menu or cancels
+a move.
+
 The order is random; the characters' initiative stat doesn't change it. A marker above each entity shows its
 place in the order (counting from 0): green = current turn, yellow = next, red = later.
 
@@ -886,6 +904,7 @@ hovered.
 | Table (only for you) | Delete all characters… / Delete all walls… | `:c delete` / `:w delete`, but they ask first (sections 4 and 5) |
 | Table (only for you) | Background picture… / Remove the background / Switch to pointy (flat) hexes (unstable) | `:b` / no background for everyone (no command) / `:g` (section 12) |
 | Table (only for you) | Turn on / off GM mode (free moves) / Turn on / off test mode | `:gm` (section 6) / `:tm` (section 6, **Test mode**) |
+| Table (only for you) | Initiative: add everyone / Initiative: add the selection | `:i` / `:i add` (section 8; then the initiative strip) |
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |

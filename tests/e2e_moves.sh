@@ -21,43 +21,43 @@ differ() {
         -format '%[distortion]' info: 2>/dev/null || true)" 'BEGIN { exit !(v > 0.02) }'
 }
 
-# the character's tile: at 300 220; the tile above it is one hex height (about 70 px) up
-timeout 60 ./toh --size 600x500 --auto-file "$icon" \
-    --exec "@click 300 220" --exec ":c speed 4 maxstamina 8" --exec "@wait 5" --exec "@click 300 220" \
-    --exec ":i" --exec ":i next" --exec "@click 500 60" --exec "@wait 5" --exec "@shot $out/before.png" \
-    --exec "@rclick 300 220" --exec "@wait 20" \
+# the character's tile: at 300 359 (two tile rows below the initiative strip); the tile above it is one hex height (about 70 px) up
+timeout 60 ./toh --size 600x640 --auto-file "$icon" \
+    --exec "@click 300 359" --exec ":c speed 4 maxstamina 8" --exec "@wait 5" --exec "@click 300 359" \
+    --exec ":i" --exec ":i next" --exec "@click 500 199" --exec "@wait 5" --exec "@shot $out/before.png" \
+    --exec "@rclick 300 359" --exec "@wait 20" \
     --exec "@radialpoint center $out/c" --exec "@radialpoint ring.6 $out/a6" --exec "@radialpoint ring.7 $out/a7" \
     --exec "@clickradial ring.4" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
-    --exec "@move 300 150" --exec "@wait 5" --exec "@shot $out/choosing.png" \
-    --exec "@click 300 150" --exec "@wait 5" --exec "@click 500 60" --exec "@wait 5" --exec "@shot $out/declared.png" \
-    --exec "@rclick 300 220" --exec "@wait 20" --exec "@radialpoint ring.5 $out/d5" \
+    --exec "@move 300 289" --exec "@wait 5" --exec "@shot $out/choosing.png" \
+    --exec "@click 300 289" --exec "@wait 5" --exec "@click 500 199" --exec "@wait 5" --exec "@shot $out/declared.png" \
+    --exec "@rclick 300 359" --exec "@wait 20" --exec "@radialpoint ring.5 $out/d5" \
     --exec "@key escape" --exec "@wait 20" \
     --exec ":i next" --exec ":i next" --exec "@wait 5" --exec "@shot $out/moved.png" \
-    --exec "@rclick 300 150" --exec "@wait 20" \
+    --exec "@rclick 300 289" --exec "@wait 20" \
     --exec "@radialpoint ring.6 $out/b6" --exec "@radialpoint ring.7 $out/b7" \
     --exec "@key escape" --exec "@wait 20" --exec "@logfile $out/log.txt" \
-    --exec "@rclick 300 220" --exec "@wait 20" --exec "@radialpoint ring.6 $out/t6" \
+    --exec "@rclick 300 359" --exec "@wait 20" --exec "@radialpoint ring.6 $out/t6" \
     --exec "@key escape" --exec "@wait 20" \
     --exec "@quit" > "$out/toh.log" 2>&1 || fail "toh exited with status $? (see $out/toh.log)"
 
 [ -s "$out/a6" ] && [ ! -s "$out/a7" ] || fail "a right click on the character did not open its action menu (see $out/toh.log)"
-differ "$out/before.png" "$out/choosing.png" 300 185 || fail "choosing a tile for Walk shows no range or path"
-differ "$out/before.png" "$out/declared.png" 300 150 || fail "the declared Walk shows no faded copy on the new tile"
+differ "$out/before.png" "$out/choosing.png" 300 324 || fail "choosing a tile for Walk shows no range or path"
+differ "$out/before.png" "$out/declared.png" 300 289 || fail "the declared Walk shows no faded copy on the new tile"
 [ -s "$out/d5" ] || fail "the token's own tile does not open its action menu while the Walk waits"
 grep -q "declares Walk" "$out/log.txt" || fail "the Walk was not declared (see $out/log.txt)"
 grep -q "Walk to \[" "$out/log.txt" || fail "the Walk did not resolve (see $out/log.txt)"
-differ "$out/declared.png" "$out/moved.png" 300 220 || fail "the character is still on its old tile after the resolution"
-differ "$out/declared.png" "$out/moved.png" 300 150 || fail "the character did not appear on the new tile"
+differ "$out/declared.png" "$out/moved.png" 300 359 || fail "the character is still on its old tile after the resolution"
+differ "$out/declared.png" "$out/moved.png" 300 289 || fail "the character did not appear on the new tile"
 [ -s "$out/b6" ] && [ ! -s "$out/b7" ] || fail "the character's action menu did not open on its new tile"
 [ -s "$out/t6" ] || fail "the old tile did not get the tile menu (the character did not move)"
 
 # test mode (:tm): without initiative, Walk works and the TEST MODE label shows at the top of the map
-timeout 60 ./toh --size 600x500 --auto-file "$icon" \
-    --exec "@click 300 220" --exec ":c speed 4 maxstamina 8" --exec "@wait 5" --exec "@click 500 60" \
+timeout 60 ./toh --size 600x640 --auto-file "$icon" \
+    --exec "@click 300 359" --exec ":c speed 4 maxstamina 8" --exec "@wait 5" --exec "@click 500 199" \
     --exec "@wait 5" --exec "@shot $out/tm-off.png" --exec ":tm" --exec "@wait 5" --exec "@shot $out/tm-on.png" \
-    --exec "@rclick 300 220" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
+    --exec "@rclick 300 359" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
     --exec "@clickradial ring.1" --exec "@wait 20" \
-    --exec "@click 300 150" --exec "@wait 5" --exec "@click 500 60" --exec "@wait 5" --exec "@shot $out/tm-moved.png" \
+    --exec "@click 300 289" --exec "@wait 5" --exec "@click 500 199" --exec "@wait 5" --exec "@shot $out/tm-moved.png" \
     --exec ":tm off" --exec "@wait 5" --exec "@shot $out/tm-back.png" \
     --exec "@quit" > "$out/toh-tm.log" 2>&1 || fail "toh exited with status $? (see $out/toh-tm.log)"
 
@@ -65,16 +65,16 @@ timeout 60 ./toh --size 600x500 --auto-file "$icon" \
 lx=$(( (32 + $(magick identify -format '%w' "$out/tm-on.png")) / 2 ))
 differ "$out/tm-off.png" "$out/tm-on.png" "$lx" 30 || fail ":tm shows no TEST MODE label"
 ! differ "$out/tm-off.png" "$out/tm-back.png" "$lx" 30 || fail ":tm off leaves the TEST MODE label"
-differ "$out/tm-on.png" "$out/tm-moved.png" 300 220 || fail "in test mode Walk did not move the character outside initiative"
-differ "$out/tm-on.png" "$out/tm-moved.png" 300 150 || fail "in test mode the character did not appear on the new tile"
+differ "$out/tm-on.png" "$out/tm-moved.png" 300 359 || fail "in test mode Walk did not move the character outside initiative"
+differ "$out/tm-on.png" "$out/tm-moved.png" 300 289 || fail "in test mode the character did not appear on the new tile"
 
 # Full Recover (Major action -> 4th entry), declared and then resolved: the stamina bar is full again. The bar's frame is the right half of the
 # element (@hudrect); a full bar is green at 90 % of the frame, an almost empty one isn't.
-timeout 60 ./toh --size 600x500 --auto-file "$icon" \
-    --exec "@click 300 220" --exec ":c speed 4 maxstamina 8" --exec "@wait 5" --exec "@click 300 220" \
+timeout 60 ./toh --size 600x640 --auto-file "$icon" \
+    --exec "@click 300 359" --exec ":c speed 4 maxstamina 8" --exec "@wait 5" --exec "@click 300 359" \
     --exec ":c stamina 1" --exec ":i" --exec ":i next" --exec "@wait 5" --exec "@waitbars" \
     --exec "@hudrect stamina $out/st" --exec "@shot $out/rec-before.png" \
-    --exec "@rclick 300 220" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
+    --exec "@rclick 300 359" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
     --exec "@clickradial ring.4" --exec "@wait 5" --exec ":i next" --exec ":i next" --exec "@wait 5" \
     --exec "@waitbars" --exec "@shot $out/rec-after.png" \
     --exec "@quit" > "$out/toh-rec.log" 2>&1 || fail "toh exited with status $? (see $out/toh-rec.log)"
