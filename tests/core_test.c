@@ -6472,6 +6472,10 @@ static void test_level_neighbor(void) {
         for (int t = 0; t < 5; t++)
             for (int e = 0; e < 6; e++) {
                 Hex n = level_neighbor(tiles[t], e);
+                Vec2 k[6], c0 = hex_center(tiles[t]), c1 = hex_center(n);
+                hex_corners(tiles[t], k);
+                Vec2 em = { (k[e].x + k[(e + 1) % 6].x) / 2, (k[e].y + k[(e + 1) % 6].y) / 2 };
+                CHECK(vec_dist(em, (Vec2){ (c0.x + c1.x) / 2, (c0.y + c1.y) / 2 }) < 0.01); /* across exactly edge e */
                 /* a neighbour: the middles are sqrt(3) hex sizes apart */
                 CHECK(fabs(vec_dist(hex_center(tiles[t]), hex_center(n)) - SQRT3 * app.hexSize) < 0.01);
                 CHECK(hex_eq(level_neighbor(n, (e + 3) % 6), tiles[t])); /* the opposite edge leads back */
