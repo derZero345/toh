@@ -990,6 +990,25 @@ static void test_level_versions(void) {
     CHECK(d.nlevels == 0);
     savefmt_free(&d);
     free(f);
+
+    /* the decoder rejects a stored level 0 and a cut-off list */
+    for (int cut = 0; cut < 2; cut++) {
+        W s2 = { .n = 0 }, i2 = { .n = 0 };
+        wimage(&i2, 8, 8);
+        wworld(&s2, 0);
+        wuv(&s2, 1);
+        wwall(&s2, 0);
+        wuv(&s2, 0); /* initiative */
+        wuv(&s2, 0); /* current turn */
+        wuv(&s2, 0); /* waypoints */
+        wuv(&s2, cut ? 2 : 1);
+        wsv(&s2, 0);
+        wsv(&s2, 0);
+        wsv(&s2, cut ? 2 : 0);
+        f = wrap_v(&s2, &i2, &len, 1, 12);
+        CHECK_ERR(savefmt_decode(f, len, &d), SAVE_ERR_CORRUPT);
+        free(f);
+    }
 }
 
 int main(int argc, char **argv) {
