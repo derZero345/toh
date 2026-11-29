@@ -25,6 +25,9 @@ bool radial_game_open(Vec2 p);
  * on the menu's own hex); false lets it go on as a normal right press, so a right click elsewhere reopens it. */
 bool radial_game_right_down(Vec2 p);
 void radial_game_close(void); /* Esc */
+/* A key while the menu is open (G2): the arrows and Tab pick, Enter chooses, Right Shift + Enter and Esc close.
+ * True = used (the arrows, Tab, Enter and Esc while it is open, so the arrows don't move the tile cursor). */
+bool radial_game_key(SDL_Keycode key);
 /* An action of MOVE_ACTIONS, RECOVER_ACTIONS, ATTACK_ACTIONS, BLOCK_ACTIONS or DODGE_ACTIONS by id, for the action
  * menu and the hotbar (hotbar.h). why: NULL = the character can start it now, else the reason. */
 const char *radial_game_action_why(uint32_t actor, const char *id);

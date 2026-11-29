@@ -615,6 +615,29 @@ void radial_cancel_press(void) {
 
 void radial_clear_hover(void) { hover = (Part){ PART_NONE, -1 }; }
 
+bool radial_key(RadialKey k) {
+    if (state != ST_OPEN) return false;
+    if (k == RADIAL_KEY_ENTER) {
+        Part p = hover.kind == PART_RING ? hover : (Part){ PART_CENTER, -1 };
+        const Level *lv = part_level(p);
+        if (lv && p.idx >= 0 && p.idx < lv->n && lv->why[p.idx]) return true; /* greyed out: nothing, it stays lit */
+        hover = (Part){ PART_NONE, -1 }; /* a new ring (or none) after it: the next key starts again */
+        activate(p);
+        return true;
+    }
+    int ri = current_ring();
+    int n = ri >= 0 ? rings[ri].lv.n : 0;
+    if (n == 0) return true;
+    int i = hover.kind == PART_RING ? hover.idx : -1;
+    if (k == RADIAL_KEY_NEXT) i = (i + 1) % n;
+    else i = i < 0 ? n - 1 : (i + n - 1) % n;
+    hover = (Part){ PART_RING, i };
+    char part[24];
+    snprintf(part, sizeof(part), "ring.%d", i + 1);
+    radial_part_point(part, &hoverX, &hoverY); /* the tooltip goes beside the entry */
+    return true;
+}
+
 /* ---- frame ---- */
 
 static void refresh_enabled(void) {

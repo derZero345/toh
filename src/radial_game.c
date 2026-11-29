@@ -377,3 +377,23 @@ bool radial_game_update(float dt) {
     }
     return radial_update(dt);
 }
+
+bool radial_game_key(SDL_Keycode key) {
+    if (!radial_is_open()) return false;
+    bool shift = gh->isShiftDown || gh->isRShiftDown;
+    switch (key) {
+    case SDLK_RIGHT: case SDLK_DOWN: return radial_key(RADIAL_KEY_NEXT);
+    case SDLK_LEFT: case SDLK_UP: return radial_key(RADIAL_KEY_PREV);
+    case SDLK_TAB: return radial_key(shift ? RADIAL_KEY_PREV : RADIAL_KEY_NEXT);
+    case SDLK_RETURN: case SDLK_KP_ENTER:
+        if (gh->isCtrlDown || gh->isAltDown) return false; /* console / log toggles */
+        if (gh->isRShiftDown) radial_game_close();          /* like a right click on the menu */
+        else radial_key(RADIAL_KEY_ENTER);
+        return true;
+    case SDLK_ESCAPE:
+        radial_game_close();
+        return true;
+    default:
+        return false; /* the modifiers, number keys (the hotbar), ':' (the console) and the rest work as before */
+    }
+}

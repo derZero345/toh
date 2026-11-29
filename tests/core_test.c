@@ -6335,6 +6335,55 @@ static void test_panel_nav(void) {
     panel_flush();
 }
 
+static void test_radial_keys(void) {
+    reset_table();
+    stub_client = false;
+    radial_game_init();
+    radial_use_config(T_RADIAL, 1);
+    radial_set_event_handler(rad_record);
+    RadialScreen scr = { 1000, 800, 1 };
+    radial_set_screen(&scr);
+    RadialTarget tg = { 3, 4 };
+    CHECK(!radial_key(RADIAL_KEY_NEXT)); /* closed */
+    /* Next twice, Enter: Action 2 */
+    radial_open("tile", &tg, 500, 400);
+    rad_nevents = 0;
+    CHECK(radial_key(RADIAL_KEY_NEXT) && radial_key(RADIAL_KEY_NEXT) && radial_key(RADIAL_KEY_ENTER));
+    CHECK(rad_nevents == 2 && !strcmp(rad_events[0].id, "action.2"));
+    rad_settle();
+    /* Prev from nothing: the last entry (GM action); a disabled one does nothing */
+    radial_open("tile", &tg, 500, 400);
+    rad_nevents = 0;
+    CHECK(radial_key(RADIAL_KEY_PREV) && radial_key(RADIAL_KEY_ENTER) && !strcmp(rad_events[0].id, "action.gm"));
+    rad_settle();
+    radial_open("tile", &tg, 500, 400);
+    rad_nevents = 0;
+    for (int i = 0; i < 4; i++) radial_key(RADIAL_KEY_NEXT); /* Action 3: nothing on the tile */
+    CHECK(radial_key(RADIAL_KEY_ENTER) && rad_nevents == 0 && radial_is_open());
+    /* a submenu: Menu A, then Prev = its last entry (Option A6) */
+    radial_key(RADIAL_KEY_PREV); /* Menu A */
+    CHECK(radial_key(RADIAL_KEY_ENTER) && radial_depth() == 1 && !strcmp(radial_submenu_id(), "menu.a"));
+    CHECK(radial_key(RADIAL_KEY_PREV) && radial_key(RADIAL_KEY_ENTER) && !strcmp(rad_events[0].id, "a.6"));
+    rad_settle();
+    /* Enter with nothing highlighted: the centre (here the menu's own action; Back in a submenu) */
+    radial_open("tile", &tg, 500, 400);
+    rad_nevents = 0;
+    CHECK(radial_key(RADIAL_KEY_ENTER) && !strcmp(rad_events[0].id, "center"));
+    rad_settle();
+    radial_open("tile", &tg, 500, 400);
+    radial_key(RADIAL_KEY_NEXT);
+    radial_key(RADIAL_KEY_NEXT);
+    radial_key(RADIAL_KEY_NEXT); /* Menu A */
+    radial_key(RADIAL_KEY_ENTER);
+    CHECK(radial_depth() == 1 && radial_key(RADIAL_KEY_ENTER) && radial_depth() == 0 && radial_is_open()); /* Back */
+    radial_close();
+    rad_settle();
+    radial_set_event_handler(NULL);
+    radial_game_shutdown();
+    radial_use_config(NULL, 0);
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6378,6 +6427,7 @@ int main(void) {
     test_hud_create();
     test_radial_config();
     test_radial_menu();
+    test_radial_keys();
     test_create_character_menu();
     test_tile_menus();
     test_move_actions();

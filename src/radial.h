@@ -149,6 +149,12 @@ bool radial_mouse_move(float x, float y);
 bool radial_mouse_up(float x, float y);
 void radial_cancel_press(void);
 void radial_clear_hover(void);
+/* The keyboard (G2). NEXT / PREV highlight the next / previous entry of the open ring, clockwise and wrapping (from
+ * nothing: the first / last); ENTER chooses the highlighted entry (a greyed-out one stays highlighted), or presses
+ * the centre with nothing highlighted.
+ * The highlight is the hover the mouse sets, so it shows the entry's name. False while closed. */
+typedef enum { RADIAL_KEY_NEXT, RADIAL_KEY_PREV, RADIAL_KEY_ENTER } RadialKey;
+bool radial_key(RadialKey k);
 
 /* Advances the animation by dt seconds; true while it still moves. */
 bool radial_update(float dt);
