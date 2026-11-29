@@ -468,6 +468,8 @@ static void test_encoder_refuses_invalid(void) {
         m = sample_msg(NM_OP, NOP_SET_LEVELS); m.op.values = bad; check_invalid(m, "a fractional level");
         bad[0] = SAVEFMT_MAX_LEVEL + 1;
         m = sample_msg(NM_OP, NOP_SET_LEVELS); m.op.values = bad; check_invalid(m, "a level too high");
+        bad[0] = SAVEFMT_MIN_LEVEL - 1;
+        m = sample_msg(NM_OP, NOP_SET_LEVELS); m.op.values = bad; check_invalid(m, "a level too low");
     }
     m = sample_msg(NM_OP, NOP_SET_LEVELS); level_tiles[0].row = SAVEFMT_MAX_COORD + 1;
     check_invalid(m, "a level tile out of range");

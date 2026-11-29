@@ -73,7 +73,8 @@ _Static_assert((int)NOP_MOVE == (int)OP_MOVE && (int)NOP_SPAWN == (int)OP_SPAWN 
                (int)NOP_ATTACK_ACTION == (int)OP_ATTACK_ACTION && (int)NETMSG_ATTACK_DIRS == (int)DIR_COUNT &&
                (int)NOP_BLOCK_ACTION == (int)OP_BLOCK_ACTION && (int)NETMSG_BLOCK_DIRS == (int)BLOCK_DIRS &&
                (int)NOP_DODGE_ACTION == (int)OP_DODGE_ACTION && (int)NSTAT_EVASION == (int)STAT_EVASION &&
-               (int)NOP_TAKE_BACK == (int)OP_TAKE_BACK && (int)NOP_SET_LEVELS == (int)OP_SET_LEVELS && (int)NETMSG_MAX_RESULTS == (int)PHASES_MAX_RESULTS &&
+               (int)NOP_TAKE_BACK == (int)OP_TAKE_BACK && (int)NOP_SET_LEVELS == (int)OP_SET_LEVELS &&
+               (int)NETMSG_MAX_RESULTS == (int)PHASES_MAX_RESULTS &&
                (int)NETMSG_ATTACK_ROLLS == (int)OUTCOME_COUNT && (int)NETMSG_MAX_DAMAGE == (int)ATTACK_MAX_DAMAGE &&
                (int)NOP_ROLL == (int)OP_COUNT,
                "NetOpType must match OpType");
@@ -89,6 +90,7 @@ _Static_assert(PLAYER_NAME_MAX == SAVEFMT_OWNER_MAX && WAYPOINT_NAME_MAX == SAVE
 _Static_assert(CHAR_NAME_MAX == SAVEFMT_CHAR_NAME_MAX, "character name sizes");
 _Static_assert(LEVEL_MIN == SAVEFMT_MIN_LEVEL && LEVEL_MAX == SAVEFMT_MAX_LEVEL, "level limits must match");
 _Static_assert(NETMSG_MAX_LEVEL_TILES == LEVELS_OP_MAX, "tiles per level op");
+_Static_assert(LEVELS_OP_MAX <= SAVEFMT_MAX_ENTITIES, "level ops must pass the generic value caps (count_ok, op_ok)");
 
 extern char stub_last_log[1024];
 extern int stub_clip_sets;
@@ -6576,6 +6578,8 @@ static void test_level_ops(void) {
     op.values.items[0] = 2.5;
     CHECK_R(ops_check(&op, &GM), OPR_INVALID);
     op.values.items[0] = LEVEL_MAX + 1;
+    CHECK_R(ops_check(&op, &GM), OPR_INVALID);
+    op.values.items[0] = LEVEL_MIN - 1;
     CHECK_R(ops_check(&op, &GM), OPR_INVALID);
     op.values.items[0] = NAN;
     CHECK_R(ops_check(&op, &GM), OPR_INVALID);
