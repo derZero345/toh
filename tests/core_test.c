@@ -49,6 +49,7 @@
 #include "init_view.h"
 #include "init_ui.h"
 #include "dice_ui.h"
+#include "hotbar.h"
 
 #include <limits.h>
 #include <math.h>
@@ -6052,6 +6053,39 @@ static void test_start_action(void) {
     reset_table();
 }
 
+static void test_hotbar_slots(void) {
+    settings_init(NULL); /* no file: the values stay in memory */
+    settings_set("hotbar", "");    /* an empty line: the defaults */
+    hotbar_load();
+    CHECK(!strcmp(hotbar_get(0), "move.walk") && !strcmp(hotbar_get(6), "dodge") && !hotbar_get(7));
+    CHECK(!hotbar_get(-1) && !hotbar_get(HOTBAR_SLOTS));
+    hotbar_set(7, "block.test");
+    CHECK(!strcmp(hotbar_get(7), "block.test"));
+    CHECK(!strcmp(settings_get("hotbar"), "move.walk,move.run,move.step,stamina.recover,stamina.full_recover,"
+                                          "attack.test,dodge,block.test,,"));
+    hotbar_set(0, NULL); /* empty */
+    hotbar_set(1, "nope"); /* unknown: ignored */
+    CHECK(!hotbar_get(0) && !strcmp(hotbar_get(1), "move.run"));
+    /* a saved line with unknown ids and too few entries */
+    settings_set("hotbar", "dodge,bogus,move.crawl");
+    hotbar_load();
+    CHECK(!strcmp(hotbar_get(0), "dodge") && !hotbar_get(1) && !strcmp(hotbar_get(2), "move.crawl") && !hotbar_get(3));
+    /* the action list */
+    int n;
+    const HotbarAction *all = hotbar_actions(&n);
+    CHECK(n == MOVE_COUNT + RECOVER_COUNT + ATTACK_COUNT + BLOCK_COUNT + DODGE_COUNT);
+    const HotbarAction *walk = hotbar_action("move.walk");
+    CHECK(walk && !strcmp(walk->label, "Walk") && walk->accent == HUD_ACCENT_MAJOR);
+    CHECK(hotbar_action("move.step")->accent == HUD_ACCENT_MINOR && !hotbar_action("nope"));
+    /* every action has an entry */
+    for (int i = 0; i < n; i++)
+        CHECK(move_action_by_id(all[i].id) >= 0 || recover_action_by_id(all[i].id) >= 0 ||
+              attack_action_by_id(all[i].id) >= 0 || block_action_by_id(all[i].id) >= 0 ||
+              dodge_action_by_id(all[i].id) >= 0);
+    settings_free();
+    hotbar_load(); /* the defaults again */
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6101,6 +6135,7 @@ int main(void) {
     test_top_labels();
     test_recover_actions();
     test_start_action();
+    test_hotbar_slots();
     test_attack_directions();
     test_attack_contests();
     test_attack_actions();

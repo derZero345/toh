@@ -49,6 +49,7 @@
 #include "vk_renderer.h"
 #include "wall_ui.h"
 #include "init_ui.h"
+#include "hotbar.h"
 
 #include <stdio.h>
 #include <strings.h>
@@ -373,6 +374,7 @@ int main(int argc, char **argv) {
     char resdir[512];
     find_resource_dir(resdir, sizeof(resdir));
     init_settings();
+    hotbar_load();
     gfx_init(&app, resdir);
     save_init();
     session_init();
