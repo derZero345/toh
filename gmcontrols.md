@@ -883,7 +883,7 @@ the theme you chose with `:t` for the next start.
 | `:t <name>` | Choose a theme: purple, red, green, yellow, light, dark, black; the colours fade over a quarter second (the HUD outline follows the theme). The game remembers it for the next start (see below) |
 | Ctrl + `+` / Ctrl + `-` | Bigger / smaller console text, toolbox, HUD and radial menu (remembered for the next start) |
 | `:hud [on\|off]` | Show / hide the HUD (without an argument it toggles; Tab completes `on` / `off`) |
-| 1 … 9, 0 (console closed; also on the keypad) | Use hotbar slot 1–10 (once per key press; holding does not repeat) |
+| 1 … 9, 0 (console closed; also on the keypad) | the hotbar slot's action (right-click a slot to change it; once per key press, holding does not repeat) |
 | `:cl` | Clear the log and command history |
 | `:d` | Debug mode on / off (tile coordinates at the mouse) |
 | Log button (bottom of the toolbox) | Open / close the log view (see section 1) |
@@ -893,11 +893,18 @@ the theme you chose with `:t` for the next start.
 
 The HUD at the bottom centre holds the character's tab, its HP and stamina bars, its STR and AGI beside the HP bar
 (they show "—" while no character is shown) and a hotbar of ten slots (keys 1–9 and 0). While you create a
-character the steps replace this content (section 4). The hotbar has no effect yet; in debug mode (`:d`) using a
-slot writes a log line. The HUD is shown at every start; `:hud off`
+character the steps replace this content (section 4). The HUD is shown at every start; `:hud off`
 hides it until the next start. The map does not react to the pointer over the HUD: no tile is highlighted under it,
 and clicks, the mouse wheel and the right button there don't reach the map (a camera drag can cross it). The keyboard
 cursor scrolls the view when it would move under the HUD.
+
+**The hotbar** holds your favourite actions for the character the HUD shows: by default 1 Walk, 2 Run, 3 Step,
+4 Rec (Recover), 5 Full (Full Recover), 6 Atk (Test attack), 7 Dodge, 8–0 empty. The border has the action's
+colour (Minor gold, Major blue). Press the slot's key or click it to start the action, as from the action menu: pick
+the tile or the target, or Recover at once. A greyed-out slot says why on hover ("Not your turn", "No character",
+"Finish or cancel the current action first (Esc)"); an available one gives the action's full name. Right-click a
+slot to choose its action, or **Empty slot**; Esc or a click outside closes the list without a change. The hotbar
+is saved in `settings.txt` (`hotbar = …`), for you, not per character.
 
 ### The ☰ menu
 
@@ -952,6 +959,7 @@ The game remembers your settings in `settings.txt` in the game's folder (next to
 | Key | Setting |
 |---|---|
 | `theme` | The theme chosen with `:t` or the Settings dialog, e.g. `theme = dark` |
+| `hotbar` | The hotbar's actions, slot 1 to 0, e.g. `hotbar = move.walk,move.run,,dodge` (empty = an empty slot; missing = the defaults) |
 | `ui_scale` | The UI size from Ctrl + / Ctrl − or the Settings dialog: steps from the normal size, e.g. `ui_scale = 3` (0 = normal, −24 to 64) |
 | `toasts` | Pop-up messages from the Settings dialog: `toasts = off` turns them off (anything else: on) |
 

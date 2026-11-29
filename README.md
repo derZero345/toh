@@ -67,7 +67,7 @@ in the Java version.
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
 | Ctrl + C / V / A | copy / paste / select all entities |
 | Ctrl + `+` / `-` | console, toolbox, HUD and radial menu size (remembered in `settings.txt`) |
-| 1 … 9, 0 | hotbar slots (console closed) |
+| 1 … 9, 0 / click a slot | start that hotbar action (console closed); right-click a slot to choose it |
 | Alt + X / S / A / C / V | drag / measure / area / cone / line tool |
 | Alt + W (GM) | wall tool: right drag paints walls, Shift + right drag erases |
 | ☰ → View → Waypoints… | jump to a waypoint or a tile; GM: delete; tile menu: make one |

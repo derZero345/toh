@@ -64,6 +64,10 @@ greyed out; hover it to see why. When your character's stamina reaches 0 it is e
 character without stamina pays nothing. Changed your mind? **Take back** in the action menu undoes your last
 declaration (again for the one before), as long as it is still your turn.
 
+**Hotbar:** the keys 1–9 and 0 start the actions in the HUD's slots for your character (by default Walk, Run,
+Step, Recover, Full Recover, Test attack, Dodge). Right-click a slot to change its action. Hover a greyed-out slot
+to see why.
+
 To get stamina back, choose **Recover** (Minor action: 1d4 stamina) or **Full Recover** (Major action: all of it)
 in the same menus. They are greyed out when your stamina is already full; the stamina comes when they resolve.
 
