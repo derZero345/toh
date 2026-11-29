@@ -400,7 +400,13 @@ static bool panel_text_input(const void *arg) { return hud_game_text((const char
 static bool panel_keys(const SDL_KeyboardEvent *k) {
     SDL_Keycode key = k->key;
     bool enter = key == SDLK_RETURN || key == SDLK_KP_ENTER;
-    if (key == SDLK_TAB) return panel_key(PANEL_KEY_TAB);
+    if (key == SDLK_TAB) return panel_key(gh->isShiftDown || gh->isRShiftDown ? PANEL_KEY_BACKTAB : PANEL_KEY_TAB);
+    if (panel_nav_active()) { /* the arrows move a panel's keyboard focus (G2) */
+        if (key == SDLK_UP) return panel_key(PANEL_KEY_UP);
+        if (key == SDLK_DOWN) return panel_key(PANEL_KEY_DOWN);
+        if (key == SDLK_LEFT) return panel_key(PANEL_KEY_LEFT);
+        if (key == SDLK_RIGHT) return panel_key(PANEL_KEY_RIGHT);
+    }
     if (key == SDLK_ESCAPE) return panel_key(PANEL_KEY_ESCAPE);
     if (enter && !gh->isCtrlDown && !gh->isAltDown) return k->repeat ? panel_any_modal() : panel_key(PANEL_KEY_ENTER);
     if (!panel_any_modal()) return false;
@@ -418,6 +424,8 @@ static bool panel_keys(const SDL_KeyboardEvent *k) {
 static void key_pressed(const SDL_KeyboardEvent *k) {
     SDL_Keycode key = k->key;
     CON->swallowText = false;
+    bool arrow = key == SDLK_LEFT || key == SDLK_RIGHT || key == SDLK_UP || key == SDLK_DOWN;
+    if (!CON->active && (!k->repeat || arrow) && radial_game_key(key)) return; /* the open menu takes the keys (G2) */
     if (!CON->active && panel_text_focused() && panel_run_on_top(panel_edit_key, &key)) return; /* a panel's field */
     if (!CON->active && hud_game_text_key(key)) return; /* the HUD's name field has the focus */
     if (!CON->active && panel_any_open() && panel_keys(k)) return;
@@ -448,14 +456,26 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
         case SDLK_A: gh->ADown = true; break;
         case SDLK_S: gh->SDown = true; break;
         case SDLK_D: gh->DDown = true; break;
-        case SDLK_LEFT:  move_tile_under_mouse(gh->isRShiftDown ? 5 : 6); break;
-        case SDLK_RIGHT: move_tile_under_mouse(gh->isRShiftDown ? 2 : 3); break;
+        case SDLK_TAB: /* the bar's keyboard focus (G2) */
+            hud_game_nav(gh->isShiftDown || gh->isRShiftDown ? HUD_NAV_PREV : HUD_NAV_NEXT);
+            break;
+        /* the arrows move the bar's keyboard focus while it has one, else the tile cursor */
+        case SDLK_LEFT:
+            if (hud_game_nav_active()) hud_game_nav(HUD_NAV_LEFT);
+            else move_tile_under_mouse(gh->isRShiftDown ? 5 : 6);
+            break;
+        case SDLK_RIGHT:
+            if (hud_game_nav_active()) hud_game_nav(HUD_NAV_RIGHT);
+            else move_tile_under_mouse(gh->isRShiftDown ? 2 : 3);
+            break;
         case SDLK_UP:
-            if (gh->isRShiftDown) zoom_at_cursor(-1);
+            if (hud_game_nav_active()) hud_game_nav(HUD_NAV_PREV);
+            else if (gh->isRShiftDown) zoom_at_cursor(-1);
             else move_tile_under_mouse(1);
             break;
         case SDLK_DOWN:
-            if (gh->isRShiftDown) zoom_at_cursor(1);
+            if (hud_game_nav_active()) hud_game_nav(HUD_NAV_NEXT);
+            else if (gh->isRShiftDown) zoom_at_cursor(1);
             else move_tile_under_mouse(4);
             break;
         default:
@@ -467,7 +487,8 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
     /* always active */
     switch (key) {
     case SDLK_ESCAPE:
-        if (radial_is_open()) radial_game_close();
+        if (hud_game_nav_active()) hud_game_nav_clear(); /* drops the bar's keyboard focus first (G2) */
+        else if (radial_is_open()) radial_game_close();
         else if (move_ui_active()) {
             move_ui_cancel();
             console_log("Move cancelled");
@@ -490,6 +511,7 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
         if (gh->isCtrlDown) { gfx_toggle_console(); break; }
         if (gh->isAltDown)  { console_toggle_log(); break; }
         if (CON->active)    { console_command(CON->text); break; }
+        if (hud_game_nav_active()) { hud_game_nav(HUD_NAV_PRESS); break; } /* the bar's focused button (G2) */
         if (!gh->mouseActive && cc_placing()) { /* keyboard-only placing */
             if (gh->isRShiftDown) cc_back();
             else if (gh->hasTileUnderMouse) cc_place(gh->tileUnderMouse);
@@ -499,7 +521,8 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
             /* simulate a click on the keyboard cursor */
             gh->mousePos = gh->hasTileUnderMouse ? hex_center(gh->tileUnderMouse)
                                                  : (Vec2){ gh->winW / 2, gh->winH / 2 };
-            if (gh->isRShiftDown) rmb_pressed();
+            if (gh->isRShiftDown && gh->mode == DRAG_MODE) radial_game_open(gh->mousePos); /* the tile's menu (G2) */
+            else if (gh->isRShiftDown) rmb_pressed();
             else lmb_pressed();
         }
         break;
