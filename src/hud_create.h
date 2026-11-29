@@ -3,7 +3,13 @@
 #ifndef TOH_HUD_CREATE_H
 #define TOH_HUD_CREATE_H
 
+#include "app.h"
 #include "hud.h"
+
+/* the sizes Wee..Gigantic (SIZE_MIN + index) and their hover texts: tiles and bulk */
+#define CC_NSIZES (SIZE_MAX_CLASS - SIZE_MIN + 1)
+extern const char *const CC_SIZE_NAMES[CC_NSIZES];
+extern const char *const CC_SIZE_HINTS[CC_NSIZES];
 
 void hud_create_rows(const HudRow **rows, int *n);                   /* the current step's rows */
 void hud_create_empty_rows(int waiting, const HudRow **rows, int *n); /* Create + waiting lines (0..3) */

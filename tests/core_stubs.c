@@ -320,3 +320,11 @@ void session_cmd_unban(const char *name) {
     stub_unbans++;
     snprintf(stub_unbanned, sizeof(stub_unbanned), "%s", name);
 }
+
+/* graphics.c's picture dialog for one character (the sheet) */
+int stub_icon_requests;
+uint32_t stub_icon_for;
+void gfx_request_icon(uint32_t id) {
+    stub_icon_requests++;
+    stub_icon_for = id;
+}

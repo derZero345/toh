@@ -3,6 +3,7 @@
 #include "radial_game.h"
 #include "blocks.h"
 #include "dodges.h"
+#include "hud_game.h"
 #include "phases.h"
 #include "target_ui.h"
 #include "charcreate.h"
@@ -10,6 +11,7 @@
 #include "moves.h"
 #include "recover.h"
 #include "session.h"
+#include "sheet_ui.h"
 
 #include <string.h>
 #include <strings.h>
@@ -85,10 +87,22 @@ static int toggled_dirs(void) {
 }
 static bool rule_block_dirs(const RadialTarget *t) { return (void)t, toggled_dirs() != 0; }
 
+/* the first character on the hex the local user may see (hud_can_see), or NULL */
+static Entity *visible_character(const RadialTarget *t) {
+    Hex h = { t->row, t->col };
+    for (int i = 0; i < gh->entities.count; i++) {
+        Entity *e = gh->entities.items[i];
+        if (e->type == ENTITY_CHARACTER && entity_occupies(e, h) && hud_can_see(e)) return e;
+    }
+    return NULL;
+}
+static bool rule_can_see(const RadialTarget *t) { return visible_character(t) != NULL; }
+
 static const RadialRule RULES[] = {
     { "gm", rule_gm, "Only the GM can do this", "The GM can't do this", NULL, 0 },
     { "occupied", rule_occupied, "Needs something on the tile", "Needs an empty tile", NULL, 0 },
     { "character", rule_character, "Needs a character on the tile", "Not with a character on the tile", NULL, 0 },
+    { "can_see", rule_can_see, "Not in a party with your characters", "", NULL, 0 },
     /* one per move action; the keys are MOVE_ACTIONS' ids (tests/core_test.c checks that they match) */
     MOVE_RULE("move.step", MOVE_STEP),
     MOVE_RULE("move.walk", MOVE_WALK),
@@ -195,7 +209,11 @@ static void on_event(const RadialEvent *ev) {
             Op op = { .type = OP_TAKE_BACK, .id = actor };
             ops_submit(&op);
         } else if (strcmp(ev->id, "info") == 0) {
-            /* nothing yet */
+            sheet_ui_open(actor);
+        } else if (strcmp(ev->id, "char.sheet") == 0) {
+            RadialTarget t = ev->target;
+            Entity *e = visible_character(&t);
+            if (e) sheet_ui_open(e->id);
         } else { /* placeholder entries: they only say what was chosen */
             console_log("Menu: %s on [%d|%d]", ev->id, ev->target.row, ev->target.col);
         }

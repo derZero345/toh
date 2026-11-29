@@ -533,6 +533,7 @@ void gfx_toggle_grid_orientation(void);
 void gfx_add_entity_preview_tiles(void);
 void gfx_request_file(ActionKind kind, const HexList *tiles, int size, int maxHealth, int speed, int initiative,
                       int maxStamina, const char *name, const char *party, const int *attr);
+void gfx_request_icon(uint32_t id); /* the PNG dialog for one character's picture (the sheet), like :c icon */
 void gfx_handle_file_result(const char *path); /* path NULL = cancelled */
 void gfx_spawn_character(int size, int maxhealth, int speed, int initiative, int maxStamina, const char *name,
                          const char *party, const int *attr);

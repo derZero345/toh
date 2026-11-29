@@ -43,8 +43,8 @@ you declare start from there.
 You move with move actions, on your character's turn:
 
 1. **Right click** your character (with the Drag tool, selected at start). Its action menu opens: **Minor action**
-   at the top, **Info** and **Mental action** on the right, **Major action** and **Take back** on the left. Info
-   and Mental action have nothing in them yet.
+   at the top, **Info** (the character sheet) and **Mental action** on the right, **Major action** and **Take
+   back** on the left. Mental action has nothing in it yet.
 2. Left click Major action or Minor action, then the move:
 
    | Action | Type | Moves | Stamina |
@@ -115,6 +115,10 @@ maximum. At 0 or below your character is exhausted. `:c stamina <n>` sets it dir
 
 If the GM put your character into a party, select another party member's character to see its HP and stamina
 too. `:party` lists your parties and who is in them.
+
+Click the HUD's tab (or **Info** in your character's action menu) for its **character sheet**: your character's
+picture and stats; you can rename it there (type the name, then **Apply**). A party member's sheet (Character sheet
+in its tile menu) is read-only.
 
 Select your character and type `:c damage <n>`, `:c heal <n>` or `:c hp <n>` to change its HP, and
 `:c name <name>` to name it (quotes for spaces: `:c name "Mao Clausewitz"`).
@@ -203,7 +207,8 @@ around it. On your own character it is the character's action menu (section 2).
 - Hover an entry to see its name. A greyed-out entry can't be used right now; hovering it says why.
 - **Esc**, a click outside or another right click closes the menu. A right click on another tile opens it there.
 
-On other tiles the entries are placeholders: choosing one writes `Menu: <entry> on [row|col]` to the log.
+On someone else's character the menu has **Character sheet**: read-only, and greyed out unless you share a party
+with it. The other entries are placeholders: choosing one writes `Menu: <entry> on [row|col]` to the log.
 
 ## 10. Other useful commands
 

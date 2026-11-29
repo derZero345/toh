@@ -21,6 +21,7 @@
 #include "session_chip.h"
 #include "players_ui.h"
 #include "sheet.h"
+#include "sheet_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -84,6 +85,8 @@ extern const char *stub_question;
 extern bool stub_modified;
 extern int stub_ui_steps;
 extern int stub_player_count, stub_unhosts;
+extern int stub_icon_requests;
+extern uint32_t stub_icon_for;
 extern SessionPlayer stub_players[12];
 extern int stub_nplayers, stub_kicks, stub_bans_made, stub_unbans, stub_nbans;
 extern char stub_kicked[32], stub_banned[32], stub_unbanned[32], stub_ban_names[4][32];
@@ -1628,6 +1631,28 @@ static void hud_record(const HudEvent *ev) {
     hud_nevents++;
 }
 
+static void test_hud_tab_click(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    hud_select(NULL);
+    hud_use_config(NULL, 0);
+    hud_set_screen(&scr);
+    hud_set_visible(true);
+    hud_set_event_handler(hud_record);
+    hud_begin_frame();
+    hud_set_target("Mao", "", true);
+    HudRect tab, close;
+    CHECK(hud_part_rect("tab", &tab) && hud_part_rect("tab.close", &close));
+    float x = tab.x + 4, y = tab.y + tab.h / 2; /* the name, not the ✕ */
+    hud_nevents = 0;
+    hud_mouse_down(x, y);
+    hud_mouse_up(x, y);
+    CHECK(hud_nevents == 1 && hud_events[0].type == HUD_EV_TARGET_CLICKED);
+    hud_mouse_down(close.x + close.w / 2, close.y + close.h / 2);
+    hud_mouse_up(close.x + close.w / 2, close.y + close.h / 2);
+    CHECK(hud_nevents == 2 && hud_events[1].type == HUD_EV_TARGET_CLOSED);
+    hud_set_event_handler(NULL);
+}
+
 /* The game's config has no slider; the input tests add one ("value") above the hotbar, the last row. */
 static void use_config_with_slider(void) {
     static const HudElement slider[] = {
@@ -2472,11 +2497,14 @@ static void test_action_menu(void) {
     double values[1] = { 1 };
     game_initiative_list(order, values, 1);
     game_next_turn();
-    /* the Mental action has nothing in it yet; Info does nothing */
+    /* the Mental action has nothing in it yet; Info opens the character sheet */
     CHECK(radial_game_open(hex_center(hero->tile)));
     CHECK(rad_click("ring.3") && radial_depth() == 0 && radial_is_open());
     int logs = stub_log_count;
     CHECK(rad_click("ring.2") && !radial_is_open() && stub_log_count == logs && !move_ui_active());
+    CHECK(sheet_ui_character() == hero->id);
+    panel_close_all();
+    panel_flush();
     rad_settle();
     /* Major -> Walk: choosing a tile starts */
     CHECK(radial_game_open(hex_center(hero->tile)));
@@ -4070,7 +4098,7 @@ static void test_hud_create(void) {
     CHECK(!hud_part_rect("cc.start", &r) && hud_part_rect("plus", &r) && hud_value("hotbar"));
     CHECK(!strcmp(hud_value("pill.left")->pill.label, "STR") && !strcmp(hud_value("pill.left")->pill.value, "2"));
     CHECK(!strcmp(hud_value("pill.right")->pill.label, "AGI") && !strcmp(hud_value("pill.right")->pill.value, "-1"));
-    CHECK(!strcmp(hud_target()->tip, "COG 1 · SPI 0"));
+    CHECK(!strcmp(hud_target()->tip, "COG 1 · SPI 0 · Click: character sheet"));
     click_part("plus");
     hud_game_update(0);
     CHECK(c->active && c->step == CC_NAME);
@@ -5027,6 +5055,76 @@ static void test_sheet_draft(void) {
     reset_table();
 }
 
+/* ---- the sheet panel (D1) ---- */
+
+static void test_sheet_panel(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    Entity *e = add_character((Hex){ 0, 0 }, 3, "");
+    snprintf(e->name, sizeof(e->name), "Mao");
+    e->maxHealth = 15;
+    sheet_ui_open(e->id);
+    CHECK(panel_find(SHEET_PANEL) && !panel_any_modal() && sheet_ui_character() == e->id);
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect(SHEET_PANEL, "sh.maxhp", &r) && panel_part_rect(SHEET_PANEL, "sh.str", &r));
+    CHECK(panel_part_rect(SHEET_PANEL, "panel", &r) && r.x + r.w > 950); /* the right edge */
+    /* Apply is greyed out without changes */
+    CHECK(t_click(SHEET_PANEL, "sh.apply") && e->attr[ATTR_STR] == 0);
+    HudEvent ev = { .type = HUD_EV_STEP, .key = "sh.str", .value = 1 };
+    sheet_ui_event(&ev);
+    panel_update(false);
+    CHECK(t_click(SHEET_PANEL, "sh.apply") && e->attr[ATTR_STR] == 1 && e->maxHealth == 15); /* 12 + 3 */
+    /* a typed number; a bad one keeps the draft and changes nothing */
+    ev = (HudEvent){ .type = HUD_EV_TEXT, .key = "sh.speed", .text = "x" };
+    sheet_ui_event(&ev);
+    panel_update(false);
+    t_click(SHEET_PANEL, "sh.apply");
+    CHECK(e->speed == 3 && sheet_ui_dirty());
+    CHECK(t_click(SHEET_PANEL, "sh.revert") && !sheet_ui_dirty());
+    /* the picture at once */
+    stub_icon_requests = 0;
+    CHECK(t_click(SHEET_PANEL, "sh.picture") && stub_icon_requests == 1 && stub_icon_for == e->id);
+    /* closing with changes asks first */
+    ev = (HudEvent){ .type = HUD_EV_TEXT, .key = "sh.name", .text = "Kiri" };
+    sheet_ui_event(&ev);
+    CHECK(panel_key(PANEL_KEY_ESCAPE)); /* the top panel's cancel button: sh.close */
+    panel_flush();
+    CHECK(dialog_is_open() && panel_find(SHEET_PANEL));
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && !panel_find(SHEET_PANEL) && !strcmp(e->name, "Mao")); /* Discard */
+    panel_flush();
+    /* an owner gets the name field and no stats fields; a party member a read-only sheet */
+    snprintf(e->owner, sizeof(e->owner), "alice");
+    stub_client = true;
+    sheet_ui_open(e->id);
+    panel_update(false);
+    CHECK(panel_part_rect(SHEET_PANEL, "sh.name", &r) && !panel_part_rect(SHEET_PANEL, "sh.maxhp", &r));
+    panel_close_all();
+    panel_flush();
+    Entity *f = add_character((Hex){ 0, 1 }, 3, "bob");
+    snprintf(f->party, sizeof(f->party), "Heroes");
+    snprintf(e->party, sizeof(e->party), "Heroes");
+    sheet_ui_open(f->id);
+    panel_update(false);
+    CHECK(!panel_part_rect(SHEET_PANEL, "sh.name", &r) && panel_part_rect(SHEET_PANEL, "sh.close", &r));
+    /* the character goes away: the sheet closes */
+    panel_close_all();
+    panel_flush();
+    stub_client = false;
+    sheet_ui_open(f->id);
+    Op del = { .type = OP_DELETE };
+    da_push(&del.ids, f->id);
+    ops_submit(&del);
+    op_free(&del);
+    panel_update(false);
+    panel_flush();
+    CHECK(!panel_find(SHEET_PANEL));
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5063,6 +5161,7 @@ int main(void) {
     test_hud_review();
     test_hud_controls();
     test_hud_plus();
+    test_hud_tab_click();
     test_hud_game();
     test_hud_create();
     test_radial_config();
@@ -5100,6 +5199,7 @@ int main(void) {
     test_session_chip();
     test_players_panel();
     test_sheet_draft();
+    test_sheet_panel();
     test_start_screen();
     test_settings_dialog();
     test_help();

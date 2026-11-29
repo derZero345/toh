@@ -62,10 +62,9 @@ static const HudElement WAIT3[] = { { .type = HUD_LABEL, .key = "cc.wait.3", .wi
 static const HudRow EMPTY[1 + WAIT_LINES] = { ROW(START), ROW(WAIT1), ROW(WAIT2), ROW(WAIT3) };
 _Static_assert(WAIT_LINES == SESSION_REQUESTS_MAX, "one waiting line per open request");
 
-/* sizes Wee..Gigantic (SIZE_MIN + index); the hints are the tiles and bulk (character_bulk) */
-#define NSIZES (SIZE_MAX_CLASS - SIZE_MIN + 1)
-static const char *const SIZE_NAMES[NSIZES] = { "Wee", "Tiny", "Small", "Normal", "Big", "Huge", "Gigantic" };
-static const char *const SIZE_HINTS[NSIZES] = {
+/* the hints are the tiles and bulk (character_bulk) */
+const char *const CC_SIZE_NAMES[CC_NSIZES] = { "Wee", "Tiny", "Small", "Normal", "Big", "Huge", "Gigantic" };
+const char *const CC_SIZE_HINTS[CC_NSIZES] = {
     "Wee: 1 tile, bulk 0", "Tiny: 1 tile, bulk 1", "Small: 1 tile, bulk 2", "Normal: 1 tile, bulk 3",
     "Big: 1 tile, bulk 4", "Huge: 3 tiles in a triangle, bulk 3", "Gigantic: 7 tiles, bulk 5 centre, 3 around",
 };
@@ -102,7 +101,7 @@ void hud_create_publish(void) {
         hud_set_textfield("cc.name", c->name);
         break;
     case CC_SIZE:
-        hud_set_choice("cc.size", SIZE_NAMES, SIZE_HINTS, NSIZES, c->size - SIZE_MIN);
+        hud_set_choice("cc.size", CC_SIZE_NAMES, CC_SIZE_HINTS, CC_NSIZES, c->size - SIZE_MIN);
         break;
     case CC_ATTRS:
         for (int a = 0; a < ATTR_COUNT; a++)
@@ -118,7 +117,7 @@ void hud_create_publish(void) {
         break;
     case CC_SUMMARY:
         hud_set_image("cc.preview", c->picture);
-        snprintf(line, sizeof(line), "%s · %s", c->name, SIZE_NAMES[c->size - SIZE_MIN]);
+        snprintf(line, sizeof(line), "%s · %s", c->name, CC_SIZE_NAMES[c->size - SIZE_MIN]);
         hud_set_label("cc.summary", line);
         snprintf(line, sizeof(line),
                  "STR %d AGI %d COG %d SPI %d · HP %d · Stamina %d · Speed %d · Initiative %d · ET %d",

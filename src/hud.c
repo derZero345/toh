@@ -706,7 +706,7 @@ void hud_clear_hover(void) {
 
 void hud_cancel_press(void) {
     S->ui.press = S->ui.pressSub = -1;
-    S->ui.pressClose = S->ui.pressPlus = false;
+    S->ui.pressClose = S->ui.pressPlus = S->ui.pressTab = false;
     S->pressActive = false;
 }
 
@@ -723,6 +723,7 @@ bool hud_mouse_down(float x, float y) {
     }
     if (S->target.shown && hud_rect_contains(S->layout.tab, x, y)) {
         S->ui.pressClose = S->target.canClose && hud_rect_contains(S->layout.close, x, y);
+        S->ui.pressTab = !S->ui.pressClose;
         S->pressActive = true;
         hud_blur();
         return true;
@@ -757,13 +758,16 @@ bool hud_mouse_move(float x, float y) {
 
 bool hud_mouse_up(float x, float y) {
     if (!S->pressActive) return false;
-    bool close = S->ui.pressClose, plusPressed = S->ui.pressPlus;
+    bool close = S->ui.pressClose, plusPressed = S->ui.pressPlus, tab = S->ui.pressTab;
     S->pressActive = false;
-    S->ui.pressClose = S->ui.pressPlus = false;
+    S->ui.pressClose = S->ui.pressPlus = S->ui.pressTab = false;
     if (active()) {
         ensure_layout();
         if (close && S->target.shown && S->target.canClose && hud_rect_contains(S->layout.close, x, y))
             send(&(HudEvent){ .type = HUD_EV_TARGET_CLOSED });
+        if (tab && S->target.shown && hud_rect_contains(S->layout.tab, x, y) &&
+            !(S->target.canClose && hud_rect_contains(S->layout.close, x, y)))
+            send(&(HudEvent){ .type = HUD_EV_TARGET_CLICKED });
         if (plusPressed && S->plus && hud_rect_contains(S->layout.plusRect, x, y)) send(&(HudEvent){ .type = HUD_EV_PLUS });
         if (S->ui.press >= 0) element_mouse(S->ui.press, HUD_MOUSE_UP, x, y);
         S->ui.press = S->ui.pressSub = -1;

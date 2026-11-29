@@ -3,9 +3,10 @@
  *
  * "actions" is the menu of a character you control, "direction" the one that picks an attack's direction on the
  * attacked tile and "block" the toggle ring of a block's directions on the blocked tile (target_ui.h). "tile" and "character" (other hexes) are still placeholders,
- * except the tile menu's GM entry "Create character" (a real one), so the framework can be tried out: neutral ids
- * and labels, the placeholder icon, a submenu with a nested submenu, a second submenu to switch to, an entry that
- * needs something on the tile (disabled on an empty one) and one only the GM sees. */
+ * except the tile menu's GM entry "Create character" and the character menu's "Character sheet" (real ones), so the
+ * framework can be tried out: neutral ids and labels, the placeholder icon, a submenu with a nested submenu, a second
+ * submenu to switch to, an entry that needs something on the tile (disabled on an empty one) and one only the GM
+ * sees. The actions menu's "Info" is a real entry too: it opens the character sheet (sheet_ui.h). */
 #include "radial.h"
 
 #define ACTION(id_, label_, accent_, ...) \
@@ -53,6 +54,7 @@ static const RadialEntry TILE[] = {
 
 /* a hex with a character on it */
 static const RadialEntry CHARACTER[] = {
+    ACTION("char.sheet", "Character sheet", HUD_ACCENT_INFO, .enabled_if = "can_see"),
     ACTION("action.1", "Action 1", HUD_ACCENT_RED),
     SUBMENU("menu.a", "Menu A", HUD_ACCENT_BLUE, SUB_A),
     ACTION("action.2", "Action 2", HUD_ACCENT_GREEN),
@@ -98,7 +100,7 @@ static const RadialEntry MAJOR[] = {
 /* clockwise from the top */
 static const RadialEntry ACTIONS[] = {
     SUBMENU("minor", "Minor action", HUD_ACCENT_MINOR, MINOR),
-    ACTION("info", "Info", HUD_ACCENT_INFO),
+    ACTION("info", "Info: character sheet", HUD_ACCENT_INFO),
     { .id = "mental", .icon = "placeholder", .label = "Mental action", .accent = HUD_ACCENT_MENTAL,
       .kind = RADIAL_SUBMENU }, /* no mental actions yet */
     SUBMENU("major", "Major action", HUD_ACCENT_MAJOR, MAJOR),

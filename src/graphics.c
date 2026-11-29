@@ -327,6 +327,14 @@ static void SDLCALL dialog_callback(void *userdata, const char *const *filelist,
     SDL_PushEvent(&ev);
 }
 
+static uint32_t icon_for; /* gfx_request_icon: that character instead of the selection */
+
+void gfx_request_icon(uint32_t id) {
+    icon_for = id;
+    gfx_request_file(ACTION_CHARACTER_ICON, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL);
+    icon_for = 0;
+}
+
 void gfx_request_file(ActionKind kind, const HexList *tiles, int size, int maxHealth, int speed, int initiative,
                       int maxStamina, const char *name, const char *party, const int *attr) {
     if (gh->dialog.kind != ACTION_NONE) {
@@ -338,8 +346,11 @@ void gfx_request_file(ActionKind kind, const HexList *tiles, int size, int maxHe
     if (tiles) hl_copy(&a->tiles, tiles);
     else da_clear(&a->tiles);
     da_clear(&a->ids);
-    if (kind == ACTION_CHARACTER_ICON) /* the selected characters */
-        for (int i = 0; i < gh->selectedEntities.count; i++) da_push(&a->ids, gh->selectedEntities.items[i]);
+    if (kind == ACTION_CHARACTER_ICON) { /* one character (the sheet) or the selected ones */
+        if (icon_for) da_push(&a->ids, icon_for);
+        else
+            for (int i = 0; i < gh->selectedEntities.count; i++) da_push(&a->ids, gh->selectedEntities.items[i]);
+    }
     a->size = size;
     a->maxHealth = maxHealth;
     a->speed = speed;

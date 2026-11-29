@@ -221,12 +221,14 @@ void hud_draw(void);
 /* ---- input and events ---- */
 
 typedef enum {
-    HUD_EV_TARGET_CLOSED, HUD_EV_SLOT_USED, HUD_EV_SLIDER_CHANGED,
+    HUD_EV_TARGET_CLOSED,
+    HUD_EV_TARGET_CLICKED, /* a click on the tab itself, not its ✕ (the game: the character sheet) */
+    HUD_EV_SLOT_USED, HUD_EV_SLIDER_CHANGED,
     HUD_EV_BUTTON, HUD_EV_TEXT, HUD_EV_SUBMIT, HUD_EV_STEP, HUD_EV_CHOICE, HUD_EV_PLUS
 } HudEventType;
 typedef struct {
     HudEventType type;
-    const char *key;  /* the config's static key string (compare with strcmp); NULL for HUD_EV_TARGET_CLOSED */
+    const char *key;  /* the config's static key string (compare with strcmp); NULL for HUD_EV_TARGET_* */
     int slot;         /* HUD_EV_SLOT_USED: 0..9 */
     int value;        /* SLIDER_CHANGED; STEP: -1 or +1; CHOICE: the option */
     const char *text; /* TEXT: the field's new text, valid during the handler */
@@ -275,7 +277,7 @@ typedef struct {
     int focus;                   /* the focused text field's flat index, -1 = none */
     const char *editText;        /* its text while focused */
     int caret;                   /* in editText, a byte offset */
-    bool hoverTab, hoverPlus, pressPlus; /* the tab itself and the "+" box */
+    bool hoverTab, hoverPlus, pressPlus, pressTab; /* the tab itself and the "+" box */
 } HudUiState;
 
 typedef enum { HUD_MOUSE_DOWN, HUD_MOUSE_MOVE, HUD_MOUSE_UP } HudMouseKind;

@@ -178,6 +178,35 @@ a shared tile are drawn side by side inside it; the selected one gets a blue cir
 Saves from older versions used other sizes; they are converted when loaded so every character keeps its
 footprint (old large → Huge, old huge and gargantuan → Gigantic).
 
+### The character sheet
+
+Click the HUD's tab (the character's name; its hover text ends in "Click: character sheet"), or choose **Info:
+character sheet** in a character's action menu, or **Character sheet** in the tile menu of a character. A card
+opens at the right edge of the map (it doesn't block it) with the picture, `Mao · Normal`, the owner and
+`HP 14/20 (Injured) · Stamina 6/9`, and:
+
+| Field | Same as |
+|---|---|
+| Name | `:c name` |
+| Size (hover: tiles and bulk) | `:c size` |
+| STR, AGI, COG, SPI (− / +, −10 to 10) | `:c str` … |
+| Max HP, Max stamina | `:c maxhealth`, `:c maxstamina` |
+| Speed, Initiative, ET | `:c speed`, `:c initiative`, `:c evasion` |
+| **Change picture…** (at once) | `:c icon` |
+
+Changes wait for **Apply** (or Enter in a field); **Revert** drops them, and the line above the buttons says
+"Changes not applied yet". Fields you didn't change keep showing the character's current values; a changed
+attribute also changes the stats it gives there (STR → Max HP, AGI → Max stamina and Speed, COG → Initiative),
+unless you typed those too, the same rule as `:c`. Apply checks the numbers first ("Speed is a whole number from 0
+to 1000", "ET is a whole number from 0 to 99", …) and then sends one change; the log shows the usual lines. Closing
+the sheet (✕, Esc) or opening another character's with unapplied changes asks "Discard the changes to Mao?" (**Keep
+editing** / **Discard**). The sheet edits one character; for several at once use `:c`. It closes when its
+character is deleted.
+
+Players get the sheet of their own characters with only the **Name** field (and **Revert** / **Apply**) and the
+stats as text, and the sheet of their party members' characters read-only (**Close**). In the tile menu of a
+character they can't see, **Character sheet** is greyed out: "Not in a party with your characters".
+
 ### Names, current HP and stamina
 
 | Command | Short | Action |
@@ -224,7 +253,8 @@ footprint (old large → Huge, old huge and gargantuan → Gigantic).
     frame is the zone below 0 HP: while the character is dying the red fill grows into it from the frame's left
     edge, and a tick in its middle shows where the character becomes critical.
   - Beside the HP bar the character's STR (left) and AGI (right); hovering the tab shows its COG and SPI
-    (`COG 0 · SPI 0`).
+    (`COG 0 · SPI 0 · Click: character sheet`), and clicking it (not its ✕) opens the character sheet (see **The
+    character sheet**).
   - Under it a green stamina bar with `current/max`, if the character has max stamina (below 0 it grows to the
     left in the same way).
   - With no character to show at all (you: none on the board; a player: none of their own) the tab says "No
@@ -593,7 +623,9 @@ inside the window near the edges.
 On a character you control (you: every character; players: their own) the menu is the character's action menu
 (below). A tile with another character gets a slightly different menu than an empty one. The menu of a tile
 without a character has **Create character** (only for you; greyed out on a wall: "Needs an empty tile"): it starts
-the creation steps with that tile (section 4). The other entries are placeholders: choosing one writes
+the creation steps with that tile (section 4). The menu of someone else's character has **Character sheet** (for
+players greyed out unless they share a party with it: "Not in a party with your characters"). The other entries are
+placeholders: choosing one writes
 `Menu: <entry> on [row|col]` to the log. "Action 3" (and "Option A4" in Menu A) needs something on the tile, and
 "GM action" is only shown to you. While the menu is open, a left click never reaches the map (outside
 the menu it only closes it), and the mouse wheel and the pointer over the menu don't either. The menu needs a mouse:
@@ -608,7 +640,7 @@ Its five entries, clockwise from the top:
 | Entry | Color | What it holds |
 |---|---|---|
 | Minor action | gold (#84672B) | Step, Sprint, Recover |
-| Info | grey (#5E5E5E) | nothing yet; choosing it only closes the menu |
+| Info | grey (#5E5E5E) | opens the character sheet (section 4) |
 | Mental action | violet (#80537E) | nothing yet: greyed out, "Nothing to choose here" |
 | Major action | blue (#355C85) | Walk, Run, Crawl, Full Recover, Attack (a submenu: Test attack), Block (a submenu: Test block, Test block range 1), Dodge |
 | Take back | grey (#5E5E5E) | takes back the character's last declaration (see **Rounds** in section 8) |
@@ -880,6 +912,7 @@ Players can:
 - use the measure and attack tools, the tile menu (without the entries only you see) and their own characters' action menu;
 - save a copy of the table;
 - change the HP, stamina and name of their own characters (`:c hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name`), and give max stamina in a request for a new character;
+- open the character sheet of their own characters (rename them there) and, read-only, of their party members' characters;
 - change their own camera, zoom, theme and HUD (`:hud`), and see the HP and stamina of their own characters and of the members of their parties (select them), and list their parties with `:party`.
 
 Everything else is yours, including:

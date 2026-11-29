@@ -5,12 +5,14 @@
 #include "hud_create.h"
 #include "party.h"
 #include "session.h"
+#include "sheet_ui.h"
 
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
 
 static unsigned frame = 1; /* counts updates; Entity.panelFrame 0 means never shown */
+static uint32_t shown_id;  /* the character the bar shows (a click on the tab opens its sheet); 0 = none */
 
 /* ---- which character ---- */
 
@@ -61,7 +63,7 @@ static void publish_character(Entity *e, int others, bool from_selection, float 
     hud_set_pill("pill.left", "STR", v);
     snprintf(v, sizeof(v), "%d", e->attr[ATTR_AGI]);
     hud_set_pill("pill.right", "AGI", v);
-    snprintf(tip, sizeof(tip), "COG %d · SPI %d", e->attr[ATTR_COG], e->attr[ATTR_SPI]);
+    snprintf(tip, sizeof(tip), "COG %d · SPI %d · Click: character sheet", e->attr[ATTR_COG], e->attr[ATTR_SPI]);
     hud_set_target_tip(tip);
 
     /* bar animation: a character that wasn't shown in the previous frame starts without one */
@@ -144,6 +146,7 @@ static bool viewer_has_none(void) {
 }
 
 bool hud_game_update(float dt) {
+    shown_id = 0;
     frame++;
     hud_game_refresh_screen();
     if (gh->nthemes > 0) hud_set_border(gfx_theme()->secondary); /* like the console's border, also while fading */
@@ -178,6 +181,7 @@ bool hud_game_update(float dt) {
     int others;
     bool from_selection;
     Entity *e = hud_pick_character(&others, &from_selection);
+    shown_id = e ? e->id : 0;
     if (e) publish_character(e, others, from_selection, dt, &moving);
     publish_placeholders();
     return moving;
@@ -191,6 +195,9 @@ static void on_event(const HudEvent *ev) {
     case HUD_EV_TARGET_CLOSED: /* like a click on empty map */
         entities_clear_highlights();
         da_clear(&gh->selectedTiles);
+        break;
+    case HUD_EV_TARGET_CLICKED: /* the character sheet (not while the creation steps use the bar) */
+        if (shown_id) sheet_ui_open(shown_id);
         break;
     case HUD_EV_SLOT_USED: /* placeholder slots do nothing yet */
         if (gh->debugMode) console_log("HUD: slot %d used", ev->slot + 1);
