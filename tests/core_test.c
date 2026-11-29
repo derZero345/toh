@@ -30,6 +30,7 @@
 #include "image.h"
 #include "netmsg.h"
 #include "ops.h"
+#include "level_tool.h"
 #include "moves.h"
 #include "recover.h"
 #include "attacks.h"
@@ -6595,6 +6596,61 @@ static void test_level_ops(void) {
     levels_clear();
 }
 
+static void test_level_tool(void) {
+    reset_table();
+    stub_client = false;
+    level_tool_set_mode(LEVEL_TOOL_SET);
+    CHECK(level_tool_brush() == 1); /* the start */
+    level_tool_set_brush(LEVEL_MAX + 5);
+    CHECK(level_tool_brush() == LEVEL_MAX);
+    level_tool_set_brush(2);
+    /* Set: the stroke's tiles get the brush level; the preview shows it before the op */
+    level_tool_begin(false);
+    CHECK(level_tool_active());
+    level_tool_add((Hex){ 0, 0 });
+    level_tool_add((Hex){ 0, 1 });
+    level_tool_add((Hex){ 0, 0 });
+    CHECK(level_tool_stroke()->count == 2 && level_shown((Hex){ 0, 0 }) == 2 && level_at((Hex){ 0, 0 }) == 0);
+    level_tool_end();
+    CHECK(!level_tool_active() && level_at((Hex){ 0, 0 }) == 2 && level_at((Hex){ 0, 1 }) == 2);
+    CHECK(level_shown((Hex){ 0, 0 }) == 2);
+    /* Shift: back to 0 */
+    level_tool_begin(true);
+    level_tool_add((Hex){ 0, 1 });
+    level_tool_end();
+    CHECK(level_at((Hex){ 0, 1 }) == 0 && level_at((Hex){ 0, 0 }) == 2);
+    /* Raise / lower: each tile once, 1 up (Shift: 1 down) */
+    level_tool_set_mode(LEVEL_TOOL_RAISE);
+    level_tool_begin(false);
+    level_tool_add((Hex){ 0, 0 });
+    level_tool_add((Hex){ 0, 0 });
+    level_tool_add((Hex){ 0, 2 });
+    level_tool_end();
+    CHECK(level_at((Hex){ 0, 0 }) == 3 && level_at((Hex){ 0, 2 }) == 1);
+    level_tool_begin(true);
+    level_tool_add((Hex){ 0, 2 });
+    level_tool_add((Hex){ 0, 3 });
+    level_tool_end();
+    CHECK(level_at((Hex){ 0, 2 }) == 0 && level_at((Hex){ 0, 3 }) == -1);
+    /* cancel: nothing changes */
+    level_tool_begin(false);
+    level_tool_add((Hex){ 5, 5 });
+    level_tool_cancel();
+    CHECK(!level_tool_active() && level_at((Hex){ 5, 5 }) == 0 && level_shown((Hex){ 5, 5 }) == 0);
+    /* pick: the brush takes the tile's level, the mode becomes Set */
+    level_tool_pick((Hex){ 0, 0 });
+    CHECK(level_tool_brush() == 3 && level_tool_mode() == LEVEL_TOOL_SET && !strcmp(stub_last_log, "Level brush: 3"));
+    /* a player's stroke is refused (players don't have the tool) */
+    stub_client = true;
+    level_tool_begin(false);
+    level_tool_add((Hex){ 6, 6 });
+    level_tool_end();
+    CHECK(level_at((Hex){ 6, 6 }) == 0);
+    stub_client = false;
+    level_tool_set_brush(1);
+    levels_clear();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6611,6 +6667,7 @@ int main(void) {
     test_level_tint();
     test_level_regions();
     test_level_ops();
+    test_level_tool();
     test_apply_initiative();
     test_host_ids();
     test_remote_view_state();
