@@ -295,7 +295,7 @@ Update this list as sub-plans get a spec, a plan, and are pushed.
 | F3 Hotbar | in the plan | [plan](../plans/2026-11-28-ui-f3-hotbar.md) | |
 | G1 Tile menu cleanup | in the plan | [plan](../plans/2026-11-28-ui-g1-tile-menu.md) | |
 | G2 Keyboard reachability | in the plan | [plan](../plans/2026-11-28-ui-g2-keyboard.md) | |
-| G3 Guides UI-first | in the plan | [plan](../plans/2026-11-28-ui-g3-guides.md) | |
+| G3 Guides UI-first | in the plan | [plan](../plans/2026-11-28-ui-g3-guides.md) | done |
 
 ## Decided (2026-11-28)
 

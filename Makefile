@@ -109,6 +109,7 @@ test: build/save_test build/core_test build/netmsg_test build/net_test build/rel
 	./build/netmsg_test
 	./build/net_test
 	./build/relay_test
+	./tests/guides_check.sh
 
 build/fuzz_savefmt: tests/fuzz_savefmt.c src/savefmt.c src/savefmt.h | build
 	$(FUZZ_CC) $(TEST_CFLAGS) -DSAVEFMT_FUZZING -g -O1 -fsanitize=fuzzer,address,undefined \

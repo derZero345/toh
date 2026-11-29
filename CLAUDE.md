@@ -7,6 +7,15 @@ The repo has two user guides that must always match the code:
 - `playercontrols.md`: the basic controls for players, ordered from most to least important.
 - `gmcontrols.md`: the complete guide to every control and command for the GM.
 
+Both guides are UI-first:
+- A part starts with the button, menu or key. The console command follows: in `gmcontrols.md` after "**Or
+  type:**", with all its arguments and messages.
+- `playercontrols.md` names console commands only in its last section, The console, as a table of typed
+  equivalents.
+- A new command gets a row in the command index at the end of `gmcontrols.md`'s The console section.
+- `tests/guides_check.sh` (run by `make test`) checks the commands, the ☰ entries, the contents list and the
+  player-guide rule.
+
 Whenever a change adds, removes or changes anything a user does or sees, update the guides in the same change. That covers:
 - console commands, their arguments, short forms and messages;
 - key or mouse bindings and tools;
@@ -20,7 +29,7 @@ This is a standing task: check the guides after every change.
   planned but not built.
 - A feature goes into the guides in the commit that implements it.
 
-Check `src/input.c`, `src/console.c`, `src/session.c`, `src/ops.c` and `src/tools.c` against both files.
+Check `src/input.c`, `src/console.c`, `src/session.c`, `src/ops.c`, `src/tools.c` and `src/menu_ui.c` against both files.
 - `gmcontrols.md` covers everything.
 - `playercontrols.md` covers only what a player can use, and stays short and ordered by importance.
 - Also keep the Controls section of `README.md` consistent with them.
