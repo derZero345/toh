@@ -20,6 +20,7 @@
 #include "help_ui.h"
 #include "session_chip.h"
 #include "players_ui.h"
+#include "sheet.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -4965,6 +4966,67 @@ static void test_players_panel(void) {
     reset_table();
 }
 
+/* ---- the character sheet's draft (D1) ---- */
+
+static void test_sheet_draft(void) {
+    reset_table();
+    stub_client = false;
+    Entity *e = add_character((Hex){ 0, 0 }, 3, "");
+    e->attr[ATTR_STR] = 1;
+    e->maxHealth = 15;
+    e->maxStamina = 8;
+    snprintf(e->name, sizeof(e->name), "Mao");
+    SheetDraft d;
+    sheet_draft_open(&d, e);
+    CHECK(d.id == e->id && !d.dirty && !strcmp(d.name, "Mao") && !strcmp(d.num[SHEET_MAXHP], "15"));
+    /* not changed: follows the character */
+    e->maxHealth = 20;
+    sheet_draft_refresh(&d, e);
+    CHECK(!strcmp(d.num[SHEET_MAXHP], "20"));
+    /* a changed attribute shows the stats it gives where they weren't changed */
+    sheet_draft_step_attr(&d, ATTR_STR, 1); /* STR 2: max HP 12 + 3 * 2 */
+    sheet_draft_refresh(&d, e);
+    CHECK(d.attr[ATTR_STR] == 2 && !strcmp(d.num[SHEET_MAXHP], "18") && (d.dirty & SHEET_DIRTY_ATTR(ATTR_STR)));
+    /* a stat typed by hand wins */
+    sheet_draft_set_num(&d, SHEET_MAXHP, "40");
+    sheet_draft_refresh(&d, e);
+    CHECK(!strcmp(d.num[SHEET_MAXHP], "40"));
+    /* the ops: only the changed bits */
+    Op ops[SHEET_OPS_MAX];
+    char err[HUD_TEXT_MAX];
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == 1);
+    CHECK(ops[0].type == OP_SET_STATS && ops[0].statMask == (STAT_STR | STAT_MAXHEALTH));
+    CHECK(ops[0].attr[ATTR_STR] == 2 && ops[0].maxHealth == 40);
+    CHECK(ops[0].ids.count == 1 && ops[0].ids.items[0] == e->id);
+    op_free(&ops[0]);
+    /* bad numbers and names say why */
+    sheet_draft_set_num(&d, SHEET_SPEED, "fast");
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == -1 && !strcmp(err, "Speed is a whole number from 0 to 1000"));
+    sheet_draft_set_num(&d, SHEET_SPEED, "1001");
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == -1);
+    sheet_draft_set_num(&d, SHEET_SPEED, " 4 ");
+    sheet_draft_set_name(&d, "");
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == -1 && !strcmp(err, "Names are 1 to 32 bytes long"));
+    sheet_draft_set_name(&d, "Mao Clausewitz");
+    sheet_draft_set_size(&d, SIZE_HUGE);
+    CHECK(sheet_draft_ops(&d, ops, err, sizeof(err)) == 2);
+    CHECK((ops[0].statMask & STAT_SIZE) && ops[0].size == SIZE_HUGE && ops[0].speed == 4);
+    CHECK(ops[1].type == OP_SET_NAME && !strcmp(ops[1].charName, "Mao Clausewitz") && ops[1].ids.count == 1);
+    op_free(&ops[0]);
+    op_free(&ops[1]);
+    /* nothing changed: no ops */
+    SheetDraft clean;
+    sheet_draft_open(&clean, e);
+    CHECK(sheet_draft_ops(&clean, ops, err, sizeof(err)) == 0);
+    /* attributes stay in their range */
+    for (int i = 0; i < 30; i++) sheet_draft_step_attr(&d, ATTR_AGI, 1);
+    CHECK(d.attr[ATTR_AGI] == ATTR_MAX);
+    /* revert */
+    sheet_draft_open(&d, e);
+    CHECK(!d.dirty && d.attr[ATTR_STR] == 1);
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5037,6 +5099,7 @@ int main(void) {
     test_join_dialog();
     test_session_chip();
     test_players_panel();
+    test_sheet_draft();
     test_start_screen();
     test_settings_dialog();
     test_help();
