@@ -40,6 +40,7 @@
 #include "move_ui.h"
 #include "presence.h"
 #include "party.h"
+#include "levels.h"
 #include "session.h"
 #include "textwrap.h"
 #include "savefmt.h"
@@ -145,6 +146,8 @@ static void reset_table(void) {
     entities_delete_type(2);
     game_clear_initiative();
     da_clear(&app.waypoints);
+    levels_clear();
+    app.levelView = app.levelTint = false;
     app.hexSize = 40;
     app.isFlat = true;
     app.testMode = false;
@@ -6436,6 +6439,119 @@ static void test_radial_keys(void) {
     reset_table();
 }
 
+/* ---- levels ---- */
+
+static void test_level_store(void) {
+    reset_table();
+    CHECK(level_at((Hex){ 3, 4 }) == 0 && levels_count() == 0);
+    level_set((Hex){ 3, 4 }, 2);
+    level_set((Hex){ -1, 7 }, -3);
+    level_set((Hex){ 3, 2 }, 1);
+    CHECK(levels_count() == 3 && level_at((Hex){ 3, 4 }) == 2 && level_at((Hex){ -1, 7 }) == -3);
+    /* sorted by row, then column */
+    CHECK(hex_eq(app.levels.items[0].tile, (Hex){ -1, 7 }) && hex_eq(app.levels.items[1].tile, (Hex){ 3, 2 }) &&
+          hex_eq(app.levels.items[2].tile, (Hex){ 3, 4 }));
+    level_set((Hex){ 3, 4 }, 5); /* changes it in place */
+    CHECK(levels_count() == 3 && level_at((Hex){ 3, 4 }) == 5);
+    level_set((Hex){ 3, 4 }, 0); /* level 0 is not stored */
+    CHECK(levels_count() == 2 && level_at((Hex){ 3, 4 }) == 0);
+    level_set((Hex){ 9, 9 }, 0); /* nothing to remove */
+    CHECK(levels_count() == 2);
+    level_set((Hex){ 0, 0 }, 1000); /* clamped */
+    level_set((Hex){ 0, 1 }, -1000);
+    CHECK(level_at((Hex){ 0, 0 }) == LEVEL_MAX && level_at((Hex){ 0, 1 }) == LEVEL_MIN);
+    levels_clear();
+    CHECK(levels_count() == 0 && level_at((Hex){ -1, 7 }) == 0);
+}
+
+static void test_level_neighbor(void) {
+    reset_table();
+    Hex tiles[] = { { 0, 0 }, { 3, 4 }, { 3, 5 }, { -2, -3 }, { -1, 6 } };
+    for (int flat = 0; flat <= 1; flat++) {
+        app.isFlat = flat;
+        for (int t = 0; t < 5; t++)
+            for (int e = 0; e < 6; e++) {
+                Hex n = level_neighbor(tiles[t], e);
+                /* a neighbour: the middles are sqrt(3) hex sizes apart */
+                CHECK(fabs(vec_dist(hex_center(tiles[t]), hex_center(n)) - SQRT3 * app.hexSize) < 0.01);
+                CHECK(hex_eq(level_neighbor(n, (e + 3) % 6), tiles[t])); /* the opposite edge leads back */
+                for (int f = 0; f < e; f++) CHECK(!hex_eq(level_neighbor(tiles[t], f), n)); /* six different ones */
+            }
+    }
+    app.isFlat = true;
+}
+
+static void test_level_lines(void) {
+    reset_table();
+    Hex low = { 4, 4 }, up = level_neighbor(low, 1);
+    LevelLine out[6 * LEVEL_LINES_MAX];
+    CHECK(level_lines(low, level_at, out, 6 * LEVEL_LINES_MAX) == 0); /* flat ground: none */
+    level_set(up, 3);
+    int n = level_lines(low, level_at, out, 6 * LEVEL_LINES_MAX);
+    CHECK(n == 3); /* one line per level */
+    Vec2 c = hex_center(low), u = hex_center(up);
+    double prev = vec_dist(c, u);
+    for (int i = 0; i < n; i++) { /* inside the lower tile, each one closer to its middle */
+        Vec2 m = { (out[i].a.x + out[i].b.x) / 2, (out[i].a.y + out[i].b.y) / 2 };
+        CHECK(vec_dist(c, m) < prev && vec_dist(c, m) < vec_dist(u, m));
+        prev = vec_dist(c, m);
+    }
+    CHECK(level_lines(up, level_at, out, 6 * LEVEL_LINES_MAX) == 0); /* the higher tile has none */
+    level_set(up, 50);
+    CHECK(level_lines(low, level_at, out, 6 * LEVEL_LINES_MAX) == LEVEL_LINES_MAX); /* steep: at most this many */
+    CHECK(level_lines(low, level_at, out, 2) == 2);                                 /* cap */
+    level_set(level_neighbor(low, 4), 1);
+    CHECK(level_lines(low, level_at, out, 6 * LEVEL_LINES_MAX) == LEVEL_LINES_MAX + 1);
+    levels_clear();
+}
+
+static void test_level_tint(void) {
+    CHECK(level_tint(0).a == 0);
+    Color hi = level_tint(2), lo = level_tint(-1), top = level_tint(LEVEL_MAX), bottom = level_tint(LEVEL_MIN);
+    CHECK(hi.r == 255 && hi.g == 255 && hi.a == 2 * LEVEL_TINT_STEP);
+    CHECK(lo.r == 0 && lo.a == LEVEL_TINT_STEP);
+    CHECK(top.a == LEVEL_TINT_MAX && bottom.a == LEVEL_TINT_MAX && bottom.r == 0);
+}
+
+static void test_level_regions(void) {
+    reset_table();
+    int w = app.winW, h = app.winH, ox = app.gridOffsetX, oy = app.gridOffsetY;
+    app.winW = app.winH = 2000; /* every tile below is inside the window */
+    app.gridOffsetX = app.gridOffsetY = 0;
+    LevelRegionList regs = { 0 };
+    levels_regions(0, 5, 0, 5, level_at, &regs);
+    CHECK(regs.count == 1 && regs.items[0].level == 0); /* all ground: one area */
+    Hex a = { 2, 2 }, b = level_neighbor(a, 0), far = { 5, 5 }, other = { 0, 5 };
+    level_set(a, 1);
+    level_set(b, 1);
+    level_set(far, 2);
+    level_set(other, 2); /* not touching far: a second area on level 2 */
+    levels_regions(0, 5, 0, 5, level_at, &regs);
+    int zeros = 0, ones = 0, twos = 0;
+    for (int i = 0; i < regs.count; i++) {
+        const LevelRegion *r = &regs.items[i];
+        if (r->level == 0) zeros++;
+        if (r->level == 1) {
+            ones++;
+            CHECK(hex_eq(r->at, a) || hex_eq(r->at, b)); /* labelled on one of its own tiles */
+        }
+        if (r->level == 2) {
+            twos++;
+            CHECK(hex_eq(r->at, far) || hex_eq(r->at, other));
+        }
+    }
+    CHECK(zeros == 1 && ones == 1 && twos == 2 && regs.count == 4);
+    app.winW = app.winH = 1; /* only the middle of [0|0] is inside the window */
+    levels_regions(0, 5, 0, 5, level_at, &regs);
+    CHECK(regs.count == 1 && hex_eq(regs.items[0].at, (Hex){ 0, 0 }) && regs.items[0].level == 0);
+    da_free(&regs);
+    app.winW = w;
+    app.winH = h;
+    app.gridOffsetX = ox;
+    app.gridOffsetY = oy;
+    levels_clear();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6446,6 +6562,11 @@ int main(void) {
     test_structure();
     test_apply_entities();
     test_apply_world();
+    test_level_store();
+    test_level_neighbor();
+    test_level_lines();
+    test_level_tint();
+    test_level_regions();
     test_apply_initiative();
     test_host_ids();
     test_remote_view_state();

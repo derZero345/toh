@@ -56,6 +56,12 @@ typedef struct {
     Hex tile;
 } Waypoint;
 
+/* Levels (Tales of Honor's level indicators): the height of the ground on a tile, about 1-2 m per level. Tiles not in
+ * App.levels are on level 0. levels.h works with them. */
+#define LEVEL_MIN (-99)
+#define LEVEL_MAX 99
+typedef struct { Hex tile; int level; } TileLevel;
+
 Vec2 hex_center(Hex h);
 void hex_corners(Hex h, Vec2 out[6]);
 /* Is the hex part of the currently generated (visible) grid? */
@@ -235,19 +241,20 @@ void dice_history_clear(void);           /* a new table */
 
 /* ==== tools ===================================================================== */
 
-enum { DRAG_MODE = 0, LENGTH_MODE = 1, AREA_MODE = 2, LINE_MODE = 3, CONE_MODE = 4, WALL_MODE = 5, DELETE_MODE = 6 };
+enum { DRAG_MODE = 0, LENGTH_MODE = 1, AREA_MODE = 2, LINE_MODE = 3, CONE_MODE = 4, WALL_MODE = 5, DELETE_MODE = 6,
+       LEVEL_MODE = 7 };
 
 typedef struct {
     Texture *icon;
     int mode;
     int sort;
     Rect hitbox;
-    bool gmOnly; /* the wall and delete tools */
+    bool gmOnly; /* the wall, delete and level tools */
     bool hidden; /* gmOnly for a player: not drawn, no hitbox */
 } Tool;
 
 typedef struct {
-    Tool tools[7];
+    Tool tools[8];
     int ntools;
     int selected; /* index into tools, -1 = none */
     int size;
@@ -456,6 +463,8 @@ typedef struct App {
     DA(uint32_t) selectedEntities; /* ids, in the order they were selected */
     TileSet entityRangeTiles;
     DA(Waypoint) waypoints;
+    DA(TileLevel) levels;          /* levels.h: sorted by row, then column; level 0 is not stored */
+    bool levelView, levelTint;     /* this window: the area numbers (L) and the height tint; not saved */
     /* choosing where a move action goes (move_ui.c): the range of that action and the path to the pointer */
     struct {
         bool active;
