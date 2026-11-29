@@ -19,6 +19,7 @@
 #include "help_text.h"
 #include "help_ui.h"
 #include "session_chip.h"
+#include "players_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -82,6 +83,9 @@ extern const char *stub_question;
 extern bool stub_modified;
 extern int stub_ui_steps;
 extern int stub_player_count, stub_unhosts;
+extern SessionPlayer stub_players[12];
+extern int stub_nplayers, stub_kicks, stub_bans_made, stub_unbans, stub_nbans;
+extern char stub_kicked[32], stub_banned[32], stub_unbanned[32], stub_ban_names[4][32];
 extern char stub_end_reason[192], stub_host_note[512];
 extern bool stub_host, stub_joining, stub_host_ok, stub_join_ok, stub_code_ready, stub_host_direct;
 extern int stub_hosts, stub_joins, stub_leaves;
@@ -4871,6 +4875,96 @@ static void test_session_chip(void) {
     stub_player_count = 0;
 }
 
+/* ---- give the selection to a player (C2) ---- */
+
+static void test_give_selected(void) {
+    reset_table();
+    stub_client = false;
+    Entity *a = add_character((Hex){ 0, 0 }, 3, ""), *b = add_character((Hex){ 0, 1 }, 3, "");
+    add_wall((Hex){ 0, 2 });
+    da_clear(&app.selectedEntities);
+    CHECK(cmd_give_selected("bob") == 0 && strstr(stub_last_log, "Select characters first"));
+    da_push(&app.selectedEntities, a->id);
+    da_push(&app.selectedEntities, b->id);
+    CHECK(cmd_give_selected("bob") == 2 && !strcmp(a->owner, "bob") && !strcmp(b->owner, "bob"));
+    CHECK(strstr(stub_last_log, "2 character(s) now belong to bob"));
+    da_clear(&app.selectedEntities);
+    reset_table();
+}
+
+/* ---- the Players panel (C2) ---- */
+
+static void t_player(int i, const char *name, bool gm, bool me) {
+    stub_players[i] = (SessionPlayer){ .color = 0x3A7BFF, .colorName = gm ? "gold" : "blue", .gm = gm, .me = me };
+    snprintf(stub_players[i].name, sizeof(stub_players[i].name), "%s", name);
+}
+
+static void test_players_panel(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_host = true;
+    stub_client = false;
+    stub_kicks = stub_bans_made = stub_unbans = 0;
+    t_player(0, "anna", true, true);
+    t_player(1, "bob", false, false);
+    t_player(2, "kiri", false, false);
+    stub_nplayers = 3;
+    char line[HUD_TEXT_MAX];
+    players_ui_line(&stub_players[0], line, sizeof(line));
+    CHECK(!strcmp(line, "anna (GM, you) · gold"));
+    players_ui_line(&stub_players[1], line, sizeof(line));
+    CHECK(!strcmp(line, "bob · blue"));
+    players_ui_open();
+    CHECK(panel_find(PLAYERS_PANEL) && !panel_any_modal());
+    panel_update(false);
+    HudRect r;
+    CHECK(!panel_part_rect(PLAYERS_PANEL, "pl.0.kick", &r)); /* not for the GM's own row */
+    CHECK(panel_part_rect(PLAYERS_PANEL, "pl.1.kick", &r) && panel_part_rect(PLAYERS_PANEL, "pl.2.ban", &r));
+    /* Give selected: greyed out without a selection, then gives */
+    Entity *c = add_character((Hex){ 0, 0 }, 3, "");
+    da_clear(&app.selectedEntities);
+    da_push(&app.selectedEntities, c->id);
+    panel_update(false);
+    CHECK(t_click(PLAYERS_PANEL, "pl.1.give") && !strcmp(c->owner, "bob"));
+    /* Kick asks, then kicks the player of that row */
+    CHECK(t_click(PLAYERS_PANEL, "pl.2.kick") && dialog_is_open() && stub_kicks == 0);
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && stub_kicks == 1 && !strcmp(stub_kicked, "kiri"));
+    panel_update(false);
+    CHECK(t_click(PLAYERS_PANEL, "pl.1.ban"));
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && stub_bans_made == 1 && !strcmp(stub_banned, "bob"));
+    /* pages: 8 people are two pages of 6 */
+    for (int i = 3; i < 8; i++) t_player(i, "p", false, false);
+    stub_nplayers = 8;
+    panel_update(false);
+    CHECK(t_click(PLAYERS_PANEL, "pl.next") && players_ui_page() == 1);
+    panel_update(false);
+    CHECK(!panel_part_rect(PLAYERS_PANEL, "pl.2.kick", &r)); /* page 2 has rows 0 and 1 only */
+    /* the bans */
+    stub_nbans = 1;
+    snprintf(stub_ban_names[0], sizeof(stub_ban_names[0]), "max");
+    CHECK(t_click(PLAYERS_PANEL, "pl.bans") && panel_find(BANS_PANEL));
+    panel_update(false);
+    CHECK(t_click(BANS_PANEL, "ban.0.unban") && stub_unbans == 1 && !strcmp(stub_unbanned, "max"));
+    /* a player sees no buttons */
+    panel_close_all();
+    panel_flush();
+    stub_host = false;
+    stub_client = true;
+    stub_nplayers = 3;
+    players_ui_open();
+    panel_update(false);
+    CHECK(!panel_part_rect(PLAYERS_PANEL, "pl.1.kick", &r) && !panel_part_rect(PLAYERS_PANEL, "pl.bans", &r));
+    panel_close_all();
+    panel_flush();
+    stub_client = false;
+    stub_nplayers = stub_nbans = 0;
+    da_clear(&app.selectedEntities);
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -4933,6 +5027,7 @@ int main(void) {
     test_panel_input();
     test_dialogs();
     test_commands();
+    test_give_selected();
     test_toasts();
     test_toast_switch();
     test_question_card();
@@ -4941,6 +5036,7 @@ int main(void) {
     test_host_dialog();
     test_join_dialog();
     test_session_chip();
+    test_players_panel();
     test_start_screen();
     test_settings_dialog();
     test_help();

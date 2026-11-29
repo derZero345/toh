@@ -7,6 +7,7 @@
 #include "help_ui.h"
 #include "netmsg.h"
 #include "panel.h"
+#include "players_ui.h"
 #include "session.h"
 #include "session_chip.h"
 #include "session_ui.h"
@@ -82,9 +83,14 @@ static const char *code_why_not(void) {
 static const char *stop_why_not(void) { return session_is_host() ? NULL : "You are not hosting"; }
 static const char *leave_why_not(void) { return session_is_client() ? NULL : "You are not at a table"; }
 
+static const char *players_why_not(void) {
+    return session_is_host() || (session_is_client() && session_ready(0)) ? NULL : "You are not at a table";
+}
+
 static const MenuItem SESSION_ITEMS[] = {
     { "menu.session.host", "Host a table…", NULL, session_ui_host_open, host_why_not },
     { "menu.session.join", "Join a table…", NULL, session_ui_join_open, join_why_not },
+    { "menu.session.players", "Players…", NULL, players_ui_open, players_why_not },
     { "menu.session.code", "Show the join code", NULL, session_ui_host_show_code, code_why_not },
     { "menu.session.stop", "Stop hosting…", NULL, session_chip_stop_hosting, stop_why_not },
     { "menu.session.leave", "Leave the table…", NULL, session_chip_leave, leave_why_not },

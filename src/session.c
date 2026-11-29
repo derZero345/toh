@@ -1449,18 +1449,42 @@ void session_cmd_leave(void) {
     console_log("You left the table.");
 }
 
+int session_players(SessionPlayer *out, int max) {
+    if (S.role != ROLE_HOST && S.role != ROLE_CLIENT) return 0;
+    int n = 0;
+    for (int pass = 0; pass < 2; pass++) /* the GM first */
+        for (int i = 0; i < MAX_PLAYERS && n < max; i++) {
+            const Player *p = &S.players[i];
+            if (!p->used || !p->welcomed || p->leaving || (p->role == NET_ROLE_GM) != (pass == 0)) continue;
+            SessionPlayer *o = &out[n++];
+            snprintf(o->name, sizeof(o->name), "%s", p->name);
+            o->color = p->color;
+            o->colorName = color_name(p->color);
+            o->gm = p->role == NET_ROLE_GM;
+            o->me = S.role == ROLE_HOST ? i == 0 : p->id == S.myId;
+        }
+    return n;
+}
+
+int session_ban_count(void) { return S.role == ROLE_HOST ? S.bans.count : 0; }
+
+bool session_ban(int i, char *name, size_t cap, bool *by_address) {
+    if (i < 0 || i >= session_ban_count()) return false;
+    snprintf(name, cap, "%s", S.bans.items[i].name);
+    *by_address = S.bans.items[i].addr[0] != '\0';
+    return true;
+}
+
 void session_cmd_players(void) {
     if (S.role == ROLE_OFFLINE || S.role == ROLE_JOINING) {
         console_log("You are not at a table");
         return;
     }
-    for (int i = 0; i < MAX_PLAYERS; i++) {
-        const Player *p = &S.players[i];
-        if (!p->welcomed) continue;
-        bool me = S.role == ROLE_HOST ? i == 0 : p->id == S.myId;
-        console_log("%s%s - %s, %s", p->name, me ? " (you)" : "", p->role == NET_ROLE_GM ? "GM" : "player",
-                    color_name(p->color));
-    }
+    SessionPlayer list[MAX_PLAYERS];
+    int n = session_players(list, MAX_PLAYERS);
+    for (int i = 0; i < n; i++)
+        console_log("%s%s - %s, %s", list[i].name, list[i].me ? " (you)" : "", list[i].gm ? "GM" : "player",
+                    list[i].colorName);
 }
 
 /* The player at the table called name (any case), or NULL. */

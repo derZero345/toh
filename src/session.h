@@ -33,6 +33,17 @@ const char *session_end_reason(void);
 const char *session_host_note(void);
 /* Players at the table, not counting the GM (a client counts itself). 0 offline. */
 int session_player_count(void);
+typedef struct {
+    char name[PLAYER_NAME_MAX];
+    uint32_t color;        /* 0xRRGGBB */
+    const char *colorName; /* "gold", "blue", … */
+    bool gm, me;
+} SessionPlayer;
+/* Who is at the table, the GM first, then in joining order; at most max. 0 offline or while joining. */
+int session_players(SessionPlayer *out, int max);
+/* Host: the bans in the order made. */
+int session_ban_count(void);
+bool session_ban(int i, char *name, size_t cap, bool *by_address); /* false outside 0..count-1 */
 /* @waitnet: host: at least n players joined; client: joined. */
 bool        session_ready(int n);
 /* Ring color of a character owned by owner: true when a ring is drawn (in a session, owner not empty).

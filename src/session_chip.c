@@ -5,6 +5,7 @@
 #include "dialog.h"
 #include "netmsg.h"
 #include "panel.h"
+#include "players_ui.h"
 #include "session.h"
 #include "session_ui.h"
 
@@ -50,6 +51,9 @@ void session_chip_leave(void) {
 
 /* ---- the menu under the chip ---- */
 
+static const HudElement M_PLAYERS[] = {
+    { .type = HUD_BUTTON, .key = "chip.players", .accent = HUD_ACCENT_BLUE, .label = "Players…", .width = 200 },
+};
 static const HudElement M_CODE[] = {
     { .type = HUD_BUTTON, .key = "chip.code", .accent = HUD_ACCENT_BLUE, .label = "Show the join code", .width = 200 },
 };
@@ -59,11 +63,12 @@ static const HudElement M_STOP[] = {
 static const HudElement M_LEAVE[] = {
     { .type = HUD_BUTTON, .key = "chip.leave", .accent = HUD_ACCENT_RED, .label = "Leave the table…", .width = 200 },
 };
-static const HudRow HOST_MENU[] = { ROW(M_CODE), ROW(M_STOP) };
-static const HudRow CLIENT_MENU[] = { ROW(M_LEAVE) };
+static const HudRow HOST_MENU[] = { ROW(M_PLAYERS), ROW(M_CODE), ROW(M_STOP) };
+static const HudRow CLIENT_MENU[] = { ROW(M_PLAYERS), ROW(M_LEAVE) };
 
 static void menu_publish(Panel *p) {
     char code[JOINCODE_MAX_LEN];
+    hud_set_button("chip.players", "Players…", true, NULL);
     hud_set_button("chip.code", "Show the join code", session_join_code(code, sizeof(code)), "No join code yet");
     hud_set_button("chip.stop", "Stop hosting…", true, NULL);
     hud_set_button("chip.leave", "Leave the table…", true, NULL);
@@ -72,7 +77,8 @@ static void menu_publish(Panel *p) {
 static void menu_event(Panel *p, const HudEvent *ev) {
     if (ev->type != HUD_EV_BUTTON) return;
     panel_close(p);
-    if (!strcmp(ev->key, "chip.code")) session_ui_host_show_code();
+    if (!strcmp(ev->key, "chip.players")) players_ui_open();
+    else if (!strcmp(ev->key, "chip.code")) session_ui_host_show_code();
     else if (!strcmp(ev->key, "chip.stop")) session_chip_stop_hosting();
     else if (!strcmp(ev->key, "chip.leave")) session_chip_leave();
 }
@@ -81,7 +87,7 @@ static void open_menu(void) {
     HudRect chip;
     if (!panel_part_rect(SESSION_CHIP_PANEL, "panel", &chip)) return;
     bool host = session_is_host();
-    PanelDef def = { .id = SESSION_CHIP_MENU, .rows = host ? HOST_MENU : CLIENT_MENU, .nrows = host ? 2 : 1,
+    PanelDef def = { .id = SESSION_CHIP_MENU, .rows = host ? HOST_MENU : CLIENT_MENU, .nrows = host ? 3 : 2,
                      .place = HUD_PLACE_AT, .x = chip.x + chip.w, .y = chip.y + chip.h + 4, /* kept inside */
                      .closeOnOutside = true, .publish = menu_publish, .on_event = menu_event };
     panel_open(&def);

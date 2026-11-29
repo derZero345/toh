@@ -649,7 +649,7 @@ hosting fails, the form stays and the messages say why. Host is greyed out witho
 greyed out while you host ("You are already hosting") or are at a table.
 
 **The session chip.** While you host, a small button in the top right corner shows "Hosting · connecting…", then
-"Hosting · 3 players" (players: "At the table as Bob · 3 players"; while joining "Joining…"). Click it for **Show
+"Hosting · 3 players" (players: "At the table as Bob · 3 players"; while joining "Joining…"). Click it for **Players…** (section 14), **Show
 the join code** (the Host dialog with the code, Copy, and for direct hosting the router result) and **Stop
 hosting…**, which asks "Stop hosting? Everyone leaves the table; they keep a copy of it." before `:unhost`. The same
 entries are in ☰ → Session (greyed out with "You are not hosting" / "No join code yet" when they can't be used).
@@ -673,6 +673,16 @@ is replaced by yours. Your table changes are sent to everyone right away, and `:
 players.
 
 ## 14. Managing players
+
+**The Players panel.** ☰ → Session → **Players…** (or the session chip's **Players…**) lists everyone at the table,
+you first: `anna (GM, you) · gold`, `bob · blue`. It doesn't block the map. Each player has:
+- **Give selected**: the selected characters become theirs, like `:c owner <name>` (greyed out: "Select characters
+  first");
+- **Kick…**: asks "Remove bob from the table? They can join again with the same code." (`:kick`);
+- **Ban…**: asks "Ban bob? Their name and address are turned away until you unban them or stop hosting." (`:ban`).
+
+With more than six people, < / > page through them. **Bans…** opens the list of bans (`bob · name and address` or
+`max · name only`) with **Unban** (`:unban`); with none it says "Nobody is banned."
 
 | Command | Action |
 |---|---|
@@ -777,6 +787,7 @@ hovered.
 |---|---|---|
 | File | Save / Save as… / Load… | `:save` / the save dialog / `:load` (section 15) |
 | Session | Host a table… / Join a table… | `:host` / `:join` (dialogs, section 13) |
+| Session | Players… | the Players panel (section 14) |
 | Session | Show the join code / Stop hosting… / Leave the table… | the Host dialog / `:unhost` / `:leave` (they ask first) |
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |

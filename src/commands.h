@@ -10,5 +10,6 @@ void cmd_debug_toggle(void);          /* :d */
 void cmd_hud(int on);                 /* :hud: 1 on, 0 off, -1 toggle (the bottom HUD) */
 void cmd_test_mode(int on);           /* :tm: 1 on, 0 off, -1 toggle; GM only */
 void cmd_game_master_toggle(void);    /* :gm; GM only */
+int cmd_give_selected(const char *player); /* :c owner <player> on the selected characters; how many (0: logged why) */
 
 #endif

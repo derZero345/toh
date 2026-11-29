@@ -25,6 +25,8 @@ TOH_JOINCODE_FILE="$out/code" timeout 90 ./toh --size 600x400 --port "$port" --s
     --exec "@wait 2" --exec "@clickpanel start start.host" --exec "@wait 2" --exec "@clickpanel host host.ok" \
     --exec "@waitfile $out/code" --exec "@wait 5" --exec "@panelrect host host.copy $out/copy.txt" \
     --exec "@waitnet 1" --exec "@wait 5" --exec "@panelrect session.chip chip.btn $out/host-chip.txt" \
+    --exec "@clickpanel session.chip chip.btn" --exec "@wait 2" --exec "@clickpanel session.chip.menu chip.players" \
+    --exec "@wait 2" --exec "@panelrect players pl.1.kick $out/host-players.txt" \
     --exec "@touch $out/host-saw" --exec "@waitfile $out/client-done" --exec "@quit" \
     >> "$out/host.log" 2>&1 &
 host=$!
@@ -44,6 +46,7 @@ timeout 90 ./toh --size 600x400 --start-screen \
     >> "$out/client.log" 2>&1 || fail "the client exited with status $? (see $out/client.log)"
 wait "$host" || fail "the host exited with status $? (see $out/host.log)"
 [ -s "$out/host-chip.txt" ] || fail "no session chip on the host"
+[ -s "$out/host-players.txt" ] || fail "the Players panel did not list the player with Kick"
 [ -s "$out/client-chip.txt" ] || fail "no session chip on the client"
 [ ! -s "$out/client-gone.txt" ] || fail "the chip stayed after leaving"
 grep -q "You left the table." "$out/client-log.txt" || fail "the chip's Leave did not leave"

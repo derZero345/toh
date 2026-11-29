@@ -16,7 +16,8 @@ into **Join code** (Ctrl + V; it starts with `toh1-`), type **Your name** (up to
 again; Cancel stops joining.
 
 If joining fails, the dialog says why (for example "Could not join: The host runs a different version of ToH.").
-At the table, the button in the top right corner ("At the table as Bob · 3 players") has **Leave the table…**,
+At the table, the button in the top right corner ("At the table as Bob · 3 players") has **Players…** (who is at
+the table) and **Leave the table…**,
 which asks first; ☰ → Session has it too.
 
 Or type it in the console:
@@ -209,6 +210,7 @@ On other tiles the entries are placeholders: choosing one writes `Menu: <entry> 
 | Command | Action |
 |---|---|
 | `:players` | Who is at the table, and their colors |
+| ☰ → Session → Players… | Who is at the table, with their colors (also `:players`) |
 | `:party` | Your parties and who is in them |
 | `:save [file]` | Save a copy of the table for yourself (also ☰ → File → Save / Save as…) |
 | `:leave` | Leave the table (you keep a copy as an unsaved table) |

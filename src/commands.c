@@ -7,6 +7,8 @@
 #include "session.h"
 #include "settings.h"
 
+#include <stdio.h>
+
 void cmd_theme_set(const char *name) {
     /* remembered for the next start; a theme shown by :load is not */
     if (gfx_change_theme(name) && !settings_set("theme", gh->themes[gh->currentTheme].name))
@@ -50,4 +52,22 @@ void cmd_test_mode(int on) {
 void cmd_game_master_toggle(void) {
     if (session_is_client()) console_log("%s", ops_result_text(OPR_GM_ONLY));
     else io_toggle_game_master();
+}
+
+int cmd_give_selected(const char *player) {
+    Op own = { .type = OP_SET_OWNER };
+    snprintf(own.name, sizeof(own.name), "%s", player ? player : "");
+    for (int i = 0; i < gh->selectedEntities.count; i++) {
+        const Entity *e = entity_by_id(gh->selectedEntities.items[i]);
+        bool dup = false;
+        for (int j = 0; j < own.ids.count && !dup; j++) dup = own.ids.items[j] == gh->selectedEntities.items[i];
+        if (e && e->type == ENTITY_CHARACTER && !dup) da_push(&own.ids, e->id);
+    }
+    int n = own.ids.count;
+    if (n == 0) console_log("Select characters first");
+    else if (ops_submit(&own) != OPR_OK) n = 0; /* ops_submit logged why */
+    else if (own.name[0]) console_log("%d character(s) now belong to %s", n, own.name);
+    else console_log("%d character(s) no longer have an owner", n);
+    op_free(&own);
+    return n;
 }

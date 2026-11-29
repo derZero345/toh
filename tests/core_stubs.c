@@ -289,3 +289,34 @@ void session_cmd_unhost(void) {
     stub_unhosts++;
     stub_host = false;
 }
+
+/* session.c's lists and commands for the Players panel (players_ui.c) */
+SessionPlayer stub_players[12];
+int stub_nplayers, stub_kicks, stub_bans_made, stub_unbans;
+char stub_kicked[32], stub_banned[32], stub_unbanned[32];
+char stub_ban_names[4][32];
+int stub_nbans;
+int session_players(SessionPlayer *out, int max) {
+    int n = stub_nplayers < max ? stub_nplayers : max;
+    memcpy(out, stub_players, sizeof(SessionPlayer) * (size_t)n);
+    return n;
+}
+int session_ban_count(void) { return stub_nbans; }
+bool session_ban(int i, char *name, size_t cap, bool *by_address) {
+    if (i < 0 || i >= stub_nbans) return false;
+    snprintf(name, cap, "%s", stub_ban_names[i]);
+    *by_address = i == 0;
+    return true;
+}
+void session_cmd_kick(const char *name) {
+    stub_kicks++;
+    snprintf(stub_kicked, sizeof(stub_kicked), "%s", name);
+}
+void session_cmd_ban(const char *name) {
+    stub_bans_made++;
+    snprintf(stub_banned, sizeof(stub_banned), "%s", name ? name : "");
+}
+void session_cmd_unban(const char *name) {
+    stub_unbans++;
+    snprintf(stub_unbanned, sizeof(stub_unbanned), "%s", name);
+}
