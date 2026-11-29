@@ -175,6 +175,8 @@ void panel_flush(void) {
 
 /* ---- frame ---- */
 
+static Panel *top(void);
+
 void panel_update(bool blur) {
     Panel *list[PANEL_MAX];
     int n = snapshot(list);
@@ -185,7 +187,7 @@ void panel_update(bool blur) {
         hud_set_screen(&screen);
         hud_begin_frame();
         if (p->title[0]) hud_set_target(p->title, "", p->def.closable);
-        if (blur || i != n - 1) hud_blur(); /* only the top panel keeps a focused field */
+        if (blur || p != top()) hud_blur(); /* only the top panel keeps a focused field */
         if (p->def.publish) p->def.publish(p);
         leave(s);
     }
@@ -213,7 +215,12 @@ bool panel_part_rect(const char *id, const char *part, HudRect *out) {
 
 /* ---- input ---- */
 
-static Panel *top(void) { return depth > 0 ? stack[depth - 1] : NULL; }
+/* The panel keys and typing go to: the top one that isn't passive (status strips let keys go past). */
+static Panel *top(void) {
+    for (int i = depth - 1; i >= 0; i--)
+        if (!stack[i]->def.passive) return stack[i];
+    return NULL;
+}
 
 bool panel_mouse_down(float x, float y) {
     Panel *list[PANEL_MAX];
@@ -333,7 +340,7 @@ void panel_cancel_press(void) {
 
 bool panel_key(PanelKey k) {
     Panel *p = top();
-    if (!p) return false;
+    if (!p) return false; /* none, or only status strips: the key is the game's */
     bool used = true;
     switch (k) {
     case PANEL_KEY_TAB: {

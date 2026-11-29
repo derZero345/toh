@@ -114,7 +114,7 @@ static void chip_event(Panel *p, const HudEvent *ev) {
 }
 
 static const PanelDef CHIP_DEF = {
-    .id = SESSION_CHIP_PANEL, .rows = CHIP_ROWS, .nrows = 1, .place = HUD_PLACE_AT, .x = 100000, .y = 0,
+    .id = SESSION_CHIP_PANEL, .rows = CHIP_ROWS, .nrows = 1, .place = HUD_PLACE_AT, .x = 100000, .y = 0, .passive = true,
     .publish = chip_publish, .on_event = chip_event,
 };
 

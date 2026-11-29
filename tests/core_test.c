@@ -5911,6 +5911,10 @@ static void test_init_strip(void) {
     CHECK(panel_part_rect(INIT_PANEL, "it.0", &r) && panel_part_rect(INIT_PANEL, "it.1", &r) &&
           !panel_part_rect(INIT_PANEL, "it.2", &r));
     CHECK(t_click(INIT_PANEL, "it.step") && gh->currentTurn);
+    /* Esc goes past the strip (the radial menu, a move, …), and the strip stays */
+    CHECK(!panel_key(PANEL_KEY_ESCAPE));
+    panel_flush();
+    CHECK(panel_find(INIT_PANEL));
     /* a name: select and centre */
     stub_centered = 0;
     uint32_t first = gh->init.items[0].entity->id;

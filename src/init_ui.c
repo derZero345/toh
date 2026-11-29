@@ -135,7 +135,7 @@ void init_ui_update(void) {
     if (open) return;
     built = layout_key();
     PanelDef def = { .id = INIT_PANEL, .rows = rows, .nrows = build(), .place = HUD_PLACE_AT,
-                     .x = (float)gh->toolbox.size + 8, .y = 4, .publish = publish, .on_event = on_event,
+                     .x = (float)gh->toolbox.size + 8, .y = 4, .passive = true, .publish = publish, .on_event = on_event,
                      .on_close = on_close };
     panel_open(&def);
 }

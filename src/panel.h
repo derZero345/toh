@@ -36,6 +36,7 @@ typedef struct {
     float x, y;
     bool modal;
     bool closeOnOutside;
+    bool passive;           /* a status strip (the session chip, the initiative strip): keys go past it */
     const char *title;      /* the tab's text; NULL or "" = no tab */
     bool closable;          /* the tab has a ✕ */
     const char *defaultKey; /* the button Enter presses; NULL = none */
@@ -80,8 +81,8 @@ void panel_clear_hover(void);
 void panel_cancel_press(void);
 
 typedef enum { PANEL_KEY_ENTER, PANEL_KEY_ESCAPE, PANEL_KEY_TAB } PanelKey;
-/* For the top panel. True = used: Enter presses its default button (or is swallowed by a modal one), Esc its cancel
- * button or closes it, Tab focuses its next text field. */
+/* For the top panel that isn't passive. True = used: Enter presses its default button (or is swallowed by a modal
+ * one), Esc its cancel button or closes it, Tab focuses its next text field. False with only passive panels open. */
 bool panel_key(PanelKey k);
 /* Does the top panel have a focused text field? */
 bool panel_text_focused(void);
