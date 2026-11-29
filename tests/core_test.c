@@ -3866,12 +3866,39 @@ static void test_create_character_menu(void) {
     reset_table();
 }
 
+/* The radial framework's own test menu: the old placeholder trees (a submenu with a nested submenu, a second
+ * submenu to switch to, an entry that needs something on the tile and one only the GM sees). */
+#define T_ACT(id_, label_, ...) \
+    { .id = (id_), .icon = "placeholder", .label = (label_), .accent = HUD_ACCENT_BLUE, .kind = RADIAL_ACTION, __VA_ARGS__ }
+#define T_SUB(id_, label_, children_)                                                                      \
+    { .id = (id_), .icon = "placeholder", .label = (label_), .accent = HUD_ACCENT_BLUE, .kind = RADIAL_SUBMENU, \
+      RADIAL_CHILDREN(children_) }
+static const RadialEntry T_NESTED[] = { T_ACT("nested.1", "Nested 1"), T_ACT("nested.2", "Nested 2"),
+                                        T_ACT("nested.3", "Nested 3") };
+static const RadialEntry T_SUB_A[] = {
+    T_ACT("a.1", "Option A1"), T_ACT("a.2", "Option A2"), T_SUB("a.more", "More (A)", T_NESTED),
+    T_ACT("a.3", "Option A3"), T_ACT("a.4", "Option A4", .enabled_if = "occupied"),
+    T_ACT("a.5", "Option A5"), T_ACT("a.6", "Option A6"),
+};
+static const RadialEntry T_SUB_B[] = { T_ACT("b.1", "Option B1"), T_ACT("b.2", "Option B2"),
+                                       T_ACT("b.3", "Option B3"), T_ACT("b.4", "Option B4") };
+static const RadialEntry T_CENTER = T_ACT("center", "Main action");
+static const RadialEntry T_TILE[] = {
+    T_ACT("action.1", "Action 1"),
+    T_ACT("action.2", "Action 2"),
+    T_SUB("menu.a", "Menu A", T_SUB_A),
+    T_ACT("action.3", "Action 3 (needs something on the tile)", .enabled_if = "occupied"),
+    T_SUB("menu.b", "Menu B", T_SUB_B),
+    T_ACT("action.gm", "GM action", .visible_if = "gm"),
+};
+static const RadialMenu T_RADIAL[] = { { "tile", &T_CENTER, T_TILE, (int)(sizeof(T_TILE) / sizeof(T_TILE[0])) } };
+
 static void test_radial_menu(void) {
     const HudTheme *t = &HUD_THEME;
     reset_table();
     stub_client = false;
     radial_game_init();
-    radial_use_config(NULL, 0);
+    radial_use_config(T_RADIAL, 1);
     radial_set_event_handler(rad_record);
     RadialScreen scr = { 1000, 800, 1 };
     radial_set_screen(&scr);
@@ -3882,7 +3909,7 @@ static void test_radial_menu(void) {
     CHECK(radial_open("tile", &tg, 500, 400) && radial_is_open() && !strcmp(radial_menu_id(), "tile"));
     CHECK(radial_update(0)); /* it animates in */
     CHECK(radial_part_point("ring.6", &x, &y));          /* the GM entry: the GM sees it */
-    CHECK(radial_part_point("ring.9", &x, &y) && !radial_part_point("ring.10", &x, &y) && !radial_part_point("parent.1", &x, &y));
+    CHECK(radial_part_point("ring.6", &x, &y) && !radial_part_point("ring.7", &x, &y) && !radial_part_point("parent.1", &x, &y));
     CHECK(!radial_part_point("ring.0", &x, &y) && !radial_part_point("ring.x", &x, &y));
     CHECK(radial_part_point("ring.1", &x, &y) && near(x, 500, 0.5f) && y < 400); /* the first one is at the top */
     CHECK(radial_part_point("center", &x, &y) && near(x, 500, 0.01f) && near(y, 400, 0.01f));
@@ -3972,7 +3999,7 @@ static void test_radial_menu(void) {
     const RadialMenu bad[] = { { "bad", NULL, gm_only, 0 } };
     radial_use_config(bad, 1);
     CHECK(!radial_open("bad", &tg, 500, 400));
-    radial_use_config(NULL, 0);
+    radial_use_config(T_RADIAL, 1);
 
     /* near the window edge the menu moves inside */
     radial_open("tile", &tg, 5, 790);
@@ -4001,6 +4028,7 @@ static void test_radial_menu(void) {
 
     radial_game_shutdown();
     radial_set_event_handler(NULL);
+    radial_use_config(NULL, 0); /* the game's menus for the tests after this */
     reset_table();
 }
 
