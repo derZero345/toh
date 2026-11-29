@@ -28,6 +28,10 @@ Contents:
 
 ## 1. Getting started
 
+Everything in this guide can be done with the mouse, and most of it with the keyboard too (section 18). Each part
+starts with the buttons, menus and keys. The console command that does the same follows it ("**Or type:**"). You
+need the console (section 19) only to quit: `:q`.
+
 ### The start screen
 
 The game opens on a start screen: **Play** (or Enter / Esc) goes to the map, **Host a table…**
@@ -36,8 +40,8 @@ type `:q` in the console (`:` opens it). Scripts (`--exec`) start on the map unl
 
 ### The toolbox
 
-The toolbox is the strip on the left: **☰** (the menu, see section 1) at the top, then the tools, and the die
-button (section 14) and the log button (section 1) at the bottom.
+The toolbox is the strip on the left: **☰** (the menu, below) at the top, then the tools, and the die
+button (section 14) and the log button (below) at the bottom.
 
 ### The ☰ menu
 
@@ -62,7 +66,7 @@ hovered.
 | View | Show / Hide tile coordinates | `:d` |
 | View | Parties… | the Parties panel, `:party` (section 11, **Parties**) |
 | View | Waypoints… | the Waypoints panel with Go to, `tp` (section 10) |
-| View | Settings… | the Settings dialog (below) |
+| View | Settings… | the Settings dialog (section 17) |
 | Help | Controls… | the Controls help (F1, below) |
 
 ### Questions
@@ -112,16 +116,18 @@ text as the log). Cancel while joining stops it. A player leaves with the chip's
 Session), which asks "Leave the table? Your table becomes an unsaved copy of the GM's." before `:leave`. ☰ → Session → Join is greyed out
 while you host ("Stop hosting first (:unhost)") or are at a table ("You are already at a table").
 
+Each time you host (the dialog or `:host`) there is a new code, so old codes stop working. Players need the same
+version of the game as you; otherwise they get "The host runs a different version of ToH". Up to 32 players can
+join. A joining player's table is replaced by yours. Your table changes are sent to everyone right away, and loading a
+table (☰ → File → Load… or `:load`) sends the new table to all players.
+
+**Or type:**
+
 | Command | Action |
 |---|---|
 | `:host [name]` | Host this table through the relay. The join code is copied to the clipboard and shown in the log. Your name defaults to `GM`. |
 | `:host --direct [name]` | Host without the relay: players connect straight to this computer (TCP port 41234). The game tries to open the router port; the log says if that failed (then forward the port by hand or use a VPN such as Tailscale). |
 | `:unhost` | End the session. Players keep a copy of the table. |
-
-Every `:host` makes a new code, so old codes stop working. Players need the same version of the game as you;
-otherwise they get "The host runs a different version of ToH". Up to 32 players can join. A joining player's table
-is replaced by yours. Your table changes are sent to everyone right away, and `:load` sends the new table to all
-players.
 
 ## 3. Camera and view
 
@@ -213,7 +219,7 @@ button.
 
 | Shortcut | Tool | Use |
 |---|---|---|
-| Alt + X | Drag | Hold the right mouse button and drag to move the view; a right click without moving opens the tile menu, on a character the action menu (below) |
+| Alt + X | Drag | Hold the right mouse button and drag to move the view; a right click without moving opens the tile menu, on a character the action menu (section 6) |
 | Alt + S | Measure | Right click to start, right click to finish; several measurements add up (5 ft per tile, total shown at the mouse). Finishing on the start point clears all measurements. |
 | Alt + V | Line attack | Right click the start; the line follows the mouse and highlights the tiles it hits |
 | Alt + A | Area attack | Right click the centre; the radius follows the mouse |
@@ -226,31 +232,44 @@ in your color (the GM is gold).
 
 ## 8. Background and grid
 
+☰ → **Table** → **Background picture…** (as `:b`), **Remove the background** (for everyone; greyed out without one:
+"No background"), and **Switch to pointy hexes (unstable)** / **Switch to flat hexes (unstable)** (as `:g`).
+
+**Or type:**
+
 | Command | Action |
 |---|---|
 | `:b` | Choose a background image (file dialog) |
-| `:b <file.png>` | Use that file as the background |
+| `:b <file.png>` | Only in the console: use that file as the background |
 | `:g` | Switch between flat and pointy hexagons (unstable) |
 
-**Without typing:** ☰ → **Table** → **Background picture…** (as `:b`), **Remove the background** (for everyone;
-greyed out without one: "No background"), and **Switch to pointy hexes (unstable)** / **Switch to flat hexes
-(unstable)** (as `:g`).
-
 ## 9. Walls
+
+Paint them with the Walls tool (Alt + W, section 7). The picture you last gave `:w` or **Change picture…** is the
+one it paints with; it isn't saved.
+
+**One wall:** right click it (Drag tool): **Delete the wall…** asks "Delete the wall on [3|4]?" (greyed out
+without a wall: "No wall here"). **All of them:** ☰ → **Table** → **Delete all walls…** ("Delete all 40 walls?";
+greyed out without walls: "No walls").
+
+**Or type:**
 
 1. Select the tiles (Ctrl + click / Ctrl + drag).
 2. `:w` and choose an image in the file dialog.
 
-`:w delete` (also `:e delete`) deletes **every wall on the table**.
-
-**One wall:** right click it (Drag tool): **Delete the wall…** asks "Delete the wall on [3|4]?" (greyed out
-without a wall: "No wall here"). **All of them:** ☰ → **Table** → **Delete all walls…** ("Delete all 40 walls?";
-greyed out without walls: "No walls"). `:w delete` still doesn't ask.
-
-**Or paint them:** the Walls tool (Alt + W, section 7). The picture you last gave `:w` or **Change picture…** is the
-one it paints with; it isn't saved.
+`:w delete` (also `:e delete`) deletes **every wall on the table**. Unlike **Delete all walls…**, `:w delete` doesn't
+ask.
 
 ## 10. Waypoints and going to a tile
+
+☰ → View → **Waypoints…** lists them (`Camp [3|7]`, 8 per page, `<` / `>`). Click one to centre the view on it;
+**Delete** beside it asks "Delete the waypoint Camp?". **Go to** takes a row and a column (Enter = Go). To make one,
+right click a tile without a character and choose **Make a waypoint here…**: type a name and **Create**; an
+existing name says **Move** and moves that waypoint there. "waypoint" and "wp" can't be names.
+
+Players can jump to waypoints (with the Waypoints panel, Go to or `tp`) but not create or delete them.
+
+**Or type:**
 
 | Command | Action |
 |---|---|
@@ -259,13 +278,6 @@ one it paints with; it isn't saved.
 | `tp waypoint` | List the waypoints (`wp` works instead of `waypoint`) |
 | `tp waypoint create <name> [row col]` | Create a waypoint, or move an existing one. Without coordinates it uses the last selected tile, else the middle of the screen. |
 | `tp waypoint delete <name>` | Delete a waypoint |
-
-**Without typing:** ☰ → View → **Waypoints…** lists them (`Camp [3|7]`, 8 per page, `<` / `>`). Click one to
-centre the view on it; **Delete** beside it asks "Delete the waypoint Camp?". **Go to** takes a row and a column
-(Enter = Go). To make one, right click a tile without a character and choose **Make a waypoint here…**: type a name
-and **Create**; an existing name says **Move** and moves that waypoint there. "waypoint" and "wp" can't be names.
-
-Players can jump to waypoints (also with the Waypoints panel and Go to) but not create or delete them.
 
 ## 11. Characters
 
@@ -296,10 +308,11 @@ without moving, goes back to the summary (from there **Cancel** stops). The came
 wheel, and a right drag with the Drag tool), the arrow keys move the keyboard cursor and the picture with it (Enter
 places it there, see section 18), and clicks on the toolbox still choose tools.
 
-Your new character has full HP and stamina and no owner; give it away with `:c owner`, put it into a party with
-`:c party`. A player's character made this way comes to you as a yes/no question (see section 15).
+Your new character has full HP and stamina and no owner; give it away with the character sheet's **Owner** (or
+`:c owner`), put it into a party with its **Party** (or `:c party`). A player's character made this way comes to you
+as a yes/no question (see section 15).
 
-**Typed.** `:c [stats]` with no character selected creates one, then opens a file dialog for its image (PNG). It
+**Or type:** `:c [stats]` with no character selected creates one, then opens a file dialog for its image (PNG). It
 is placed on:
 - the selected tile, if exactly one is selected;
 - every selected tile, if several are selected (a question card asks first: "Create 3 characters, one on each selected tile?");
@@ -310,9 +323,46 @@ Stats can be given right away, e.g. `:c name Mao size 3 str 1 agi 2` or
 those too. Without `size` a character is Normal (1).
 **Set a speed:** a new character without `agi` or `speed` has speed 0 and cannot move.
 
+### The character sheet
+
+Click the HUD's tab (the character's name; its hover text ends in "Click: character sheet"), or choose **Info:
+character sheet** in a character's action menu, or **Character sheet** in the tile menu of a character. A card
+opens at the right edge of the map (it doesn't block it) with the picture, `Mao · Normal`,
+`Owner: anna · Party: Heroes` (or `· No party`) and `HP 14/20 (Injured) · Stamina 6/9`, and:
+
+| Field | Same as |
+|---|---|
+| Name | `:c name` |
+| Size (hover: tiles and bulk) | `:c size` |
+| STR, AGI, COG, SPI (− / +, −10 to 10) | `:c str` … |
+| Max HP, Max stamina | `:c maxhealth`, `:c maxstamina` |
+| Speed, Initiative, ET | `:c speed`, `:c initiative`, `:c evasion` |
+| **Change picture…** (at once) | `:c icon` |
+| **Delete…** (asks first) | deleting one character (**Delete**, below) |
+| **Change HP…**, **Change stamina…** (at once) | the HP / stamina popup (see **Names, current HP and stamina**) |
+| Owner (**Players…**: a list of the players and **Nobody (GM)**; empty = nobody) | `:c owner` |
+| Party (**Parties…**: the existing parties and **No party**; empty = no party) | `:c party` |
+
+**Players…** lists up to 11 players at the table (`anna · blue`) and **Nobody (GM)**; choosing one fills the
+Owner field, which waits for Apply like the others (offline the list says "Nobody else is at the table"). Apply
+checks a typed owner first: "Player names are 1 to 24 bytes long, without spaces".
+
+Changes wait for **Apply** (or Enter in a field); **Revert** drops them, and the line above the buttons says
+"Changes not applied yet". Fields you didn't change keep showing the character's current values; a changed
+attribute also changes the stats it gives there (STR → Max HP, AGI → Max stamina and Speed, COG → Initiative),
+unless you typed those too, the same rule as `:c`. Apply checks the numbers first ("Speed is a whole number from 0
+to 1000", "ET is a whole number from 0 to 99", …) and then sends one change; the log shows the usual lines. Closing
+the sheet (✕, Esc) or opening another character's with unapplied changes asks "Discard the changes to Mao?" (**Keep
+editing** / **Discard**). The sheet edits one character; for several at once use `:c`. It closes when its
+character is deleted.
+
+Players get the sheet of their own characters (no Owner row) with only the **Name** field, **Change HP…** / **Change stamina…**
+(and **Revert** / **Apply**) and the stats as text, and the sheet of their party members' characters read-only (**Close**). In the tile menu of a
+character they can't see, **Character sheet** is greyed out: "Not in a party with your characters".
+
 ### Edit
 
-Select one or more characters, then:
+**Or type:** select one or more characters (only in the console: several at once), then:
 
 | Command | Short | Action |
 |---|---|---|
@@ -359,57 +409,10 @@ a shared tile are drawn side by side inside it; the selected one gets a blue cir
 Saves from older versions used other sizes; they are converted when loaded so every character keeps its
 footprint (old large → Huge, old huge and gargantuan → Gigantic).
 
-### The character sheet
-
-Click the HUD's tab (the character's name; its hover text ends in "Click: character sheet"), or choose **Info:
-character sheet** in a character's action menu, or **Character sheet** in the tile menu of a character. A card
-opens at the right edge of the map (it doesn't block it) with the picture, `Mao · Normal`,
-`Owner: anna · Party: Heroes` (or `· No party`) and `HP 14/20 (Injured) · Stamina 6/9`, and:
-
-| Field | Same as |
-|---|---|
-| Name | `:c name` |
-| Size (hover: tiles and bulk) | `:c size` |
-| STR, AGI, COG, SPI (− / +, −10 to 10) | `:c str` … |
-| Max HP, Max stamina | `:c maxhealth`, `:c maxstamina` |
-| Speed, Initiative, ET | `:c speed`, `:c initiative`, `:c evasion` |
-| **Change picture…** (at once) | `:c icon` |
-| **Delete…** (asks first) | deleting one character (section 11, **Delete**) |
-| **Change HP…**, **Change stamina…** (at once) | the HP / stamina popup (see **Without typing**) |
-| Owner (**Players…**: a list of the players and **Nobody (GM)**; empty = nobody) | `:c owner` |
-| Party (**Parties…**: the existing parties and **No party**; empty = no party) | `:c party` |
-
-**Players…** lists up to 11 players at the table (`anna · blue`) and **Nobody (GM)**; choosing one fills the
-Owner field, which waits for Apply like the others (offline the list says "Nobody else is at the table"). Apply
-checks a typed owner first: "Player names are 1 to 24 bytes long, without spaces".
-
-Changes wait for **Apply** (or Enter in a field); **Revert** drops them, and the line above the buttons says
-"Changes not applied yet". Fields you didn't change keep showing the character's current values; a changed
-attribute also changes the stats it gives there (STR → Max HP, AGI → Max stamina and Speed, COG → Initiative),
-unless you typed those too, the same rule as `:c`. Apply checks the numbers first ("Speed is a whole number from 0
-to 1000", "ET is a whole number from 0 to 99", …) and then sends one change; the log shows the usual lines. Closing
-the sheet (✕, Esc) or opening another character's with unapplied changes asks "Discard the changes to Mao?" (**Keep
-editing** / **Discard**). The sheet edits one character; for several at once use `:c`. It closes when its
-character is deleted.
-
-Players get the sheet of their own characters (no Owner row) with only the **Name** field, **Change HP…** / **Change stamina…**
-(and **Revert** / **Apply**) and the stats as text, and the sheet of their party members' characters read-only (**Close**). In the tile menu of a
-character they can't see, **Character sheet** is greyed out: "Not in a party with your characters".
-
 ### Names, current HP and stamina
 
-| Command | Short | Action |
-|---|---|---|
-| `:c name <name>` | `nm` | Name the selected characters, or the new one when creating. Use quotes for spaces: `:c name "Mao Clausewitz"`. 1 to 32 bytes. |
-| `:c hp <n>` | | Set current HP |
-| `:c damage <n>` | `dmg` | Lower current HP by n |
-| `:c heal <n>` | | Raise current HP by n |
-| `:c stamina <n>` | `st` | Set current stamina (can go below 0, down to −max) |
-| `:c spend <n>` | | Lower current stamina by n; refused if it would go below 0 |
-| `:c recover <n>` | | Raise current stamina by n, up to the maximum |
-
-**Without typing:** click the HUD's HP bar ("Click: change HP") or stamina bar ("Click: change stamina"), or
-**Change HP…** / **Change stamina…** in the character sheet (Change stamina… is greyed out without a stamina stat:
+Click the HUD's HP bar ("Click: change HP") or stamina bar ("Click: change stamina"), or **Change HP…** /
+**Change stamina…** in the character sheet (Change stamina… is greyed out without a stamina stat:
 "No stamina"). A popup asks for a number, e.g. `Mao: HP 14/20` (Enter = Damage / Spend):
 
 | Button | HP | Stamina |
@@ -434,9 +437,6 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
 - After each change your log shows the result, e.g. `Mao: 14/20 -> 10/20 (Injured)`.
 - `damage` and `heal` add to the current HP, so changes from several people at once add up. HP and stamina values
   go from -1,000,000 to 1,000,000 (max stamina from 0), and one command takes at most 8 HP or stamina changes.
-- `hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name` and `party` on a selection without characters say "Select the characters first".
-- `stamina`, `spend` and `recover` on a character without max stamina say "<name> has no stamina; give it some with
-  :c maxstamina <n>".
 - A character at full HP stays at full HP when you change its max HP.
 - **Stamina:** a character with max stamina above 0 has a stamina stat, as in Tales of Honor.
   - `spend` is refused with "Not enough stamina" if the result would be below 0. If several characters are selected
@@ -457,7 +457,7 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
   - A red HP bar with `current/max` and a line in the middle where the character becomes injured. Left of its
     frame is the zone below 0 HP: while the character is dying the red fill grows into it from the frame's left
     edge, and a tick in its middle shows where the character becomes critical. Click it to change the HP (see
-    **Without typing** above).
+    above).
   - Beside the HP bar the character's STR (left) and AGI (right); hovering the tab shows its COG and SPI
     (`COG 0 · SPI 0 · Click: character sheet`), and clicking it (not its ✕) opens the character sheet (see **The
     character sheet**).
@@ -469,19 +469,33 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
   - When HP or stamina changes, the bar slides to the new value; a loss leaves a lighter part for a moment that
     shows how much was lost.
 
-### Parties
+**Or type:**
 
 | Command | Short | Action |
 |---|---|---|
-| `:c party <name>` | `pt` | Put the selected characters into a party, or the new one when creating (`:c name Mao party Heroes`). Quotes for spaces: `:c party "Silver Hand"`. 1 to 32 bytes. |
-| `:c party` | `pt` | As the last option, with no name after it: take the selected characters out of their party |
-| `:party` | | List the parties: `Heroes: Mao (anna), Kiri (ben), Brann (NPC)` |
+| `:c name <name>` | `nm` | Name the selected characters, or the new one when creating. Use quotes for spaces: `:c name "Mao Clausewitz"`. 1 to 32 bytes. |
+| `:c hp <n>` | | Set current HP |
+| `:c damage <n>` | `dmg` | Lower current HP by n |
+| `:c heal <n>` | | Raise current HP by n |
+| `:c stamina <n>` | `st` | Set current stamina (can go below 0, down to −max) |
+| `:c spend <n>` | | Lower current stamina by n; refused if it would go below 0 |
+| `:c recover <n>` | | Raise current stamina by n, up to the maximum |
+
+- `hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name` and `party` on a selection without characters say "Select the characters first".
+- `stamina`, `spend` and `recover` on a character without max stamina say "<name> has no stamina; give it some with
+  :c maxstamina <n>".
+
+### Parties
+
+The character sheet's **Party** field (empty = no party) and **Parties…**, which lists the existing parties (up to
+11, `Heroes (2)`) and **No party** (with none yet: "No parties yet: type a name"); like the other fields it waits for
+**Apply**, which checks the name first ("Names are 1 to 32 bytes long"). ☰ → View → **Parties…** (everyone) shows
+what `:party` lists, 5 parties per page (`<` / `>`); it follows changes while it is open and closes with ✕, Esc or
+**Close**.
 
 - A party is a name on characters; NPCs (characters without an owner) can be in one. A character is in at most
   one party. Names ignore case: "Heroes" and "heroes" are the same party.
 - Only you set parties. A player's `:c party` says "Only the GM can do that".
-- The word after `party` is always the name: `:c party size 3` makes a party called "size". Only `party` at the end
-  of the line leaves the party; with nothing selected it says "Select the characters first".
 - Your log shows each change, e.g. `Mao: party Heroes` or `Mao: no party`.
 - Players see the HUD (HP and stamina) of every character that shares a party with one of their own, when they
   select it. Party members still can't change each other's characters.
@@ -489,20 +503,25 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
   nothing to list it says "No parties" (players: "None of your characters is in a party").
 - This only decides what the HUD shows: every player's game receives all HP values.
 
-**Without typing:** the character sheet's **Party** field (empty = no party) and **Parties…**, which lists the
-existing parties (up to 11, `Heroes (2)`) and **No party** (with none yet: "No parties yet: type a name"); like the
-other fields it waits for **Apply**, which checks the name first ("Names are 1 to 32 bytes long"). ☰ → View →
-**Parties…** (everyone) shows what `:party` lists, 5 parties per page (`<` / `>`); it follows changes while it is
-open and closes with ✕, Esc or **Close**.
+**Or type:**
+
+| Command | Short | Action |
+|---|---|---|
+| `:c party <name>` | `pt` | Put the selected characters into a party, or the new one when creating (`:c name Mao party Heroes`). Quotes for spaces: `:c party "Silver Hand"`. 1 to 32 bytes. |
+| `:c party` | `pt` | As the last option, with no name after it: take the selected characters out of their party |
+| `:party` | | List the parties: `Heroes: Mao (anna), Kiri (ben), Brann (NPC)` |
+
+- The word after `party` is always the name: `:c party size 3` makes a party called "size". Only `party` at the end
+  of the line leaves the party; with nothing selected it says "Select the characters first".
 
 ### Delete
-
-`:c delete` (or `:c d`) deletes **every character on the table**, not just the selected ones.
 
 **One character:** **Delete…** in its action menu (or its character sheet) asks "Delete Mao?" (**Delete** /
 **Cancel**); the sheet then closes. **All of them:** ☰ → **Table** → **Delete all characters…** ("Delete all 12
 characters?"; greyed out without characters: "No characters"). Deleting changes the selection, initiative and
 declarations the same way `:c delete` does; `:c delete` itself still doesn't ask.
+
+**Or type:** `:c delete` (or `:c d`) deletes **every character on the table**, not just the selected ones.
 
 ## 12. Moving characters and actions
 
@@ -511,17 +530,19 @@ declarations the same way `:c delete` does; `:c delete` itself still doesn't ask
 | Left click | Select the character; its movement range is shown in green |
 | Hold Left Shift | Preview where it would stand and the path |
 | Shift + left click inside the green range | Move it there |
-| `:gm` | Gamemaster mode on / off: a plain left click on any tile moves the selected character there, without range limits |
 
-Or ☰ → **Table** → **Turn on GM mode (free moves)** (**Turn off GM mode (free moves)** while it is on). While it is
-on, a grey **GM MODE** label shows at the top of the map (only for you).
+**GM mode:** ☰ → **Table** → **Turn on GM mode (free moves)** (**Turn off GM mode (free moves)** while it is on):
+a plain left click on any tile moves the selected character there, without range limits. While it is on, a grey
+**GM MODE** label shows at the top of the map (only for you).
 
 The green range and the path only use tiles the character fits on (see **Sharing tiles** in section 11), so it can
-walk through and stop on tiles other characters leave room on. You can still put characters anywhere: with `:gm`,
+walk through and stop on tiles other characters leave room on. You can still put characters anywhere: with GM mode,
 or by creating them on a tile with `:c` or the tile menu's **Create character**, no bulk is checked.
 
-`:gm` only works for the GM (not for joined players). These free moves stay yours during initiative too; players
+GM mode only works for the GM (not for joined players). These free moves stay yours during initiative too; players
 then move with move actions (below).
+
+**Or type:** `:gm`: Gamemaster mode on / off.
 
 ### Move actions (during initiative)
 
@@ -556,7 +577,7 @@ line). The log shows e.g. `Mao: Walk up to 3 tiles; click where to go (Esc cance
   character without max stamina pays nothing.
 - Speed 0: Walk, Run, Crawl and Sprint are greyed out ("This character can't move (speed 0)"); Step still moves 1 tile.
 - Outside initiative the move actions are greyed out ("Only during initiative"); characters move freely then.
-  Test mode (`:tm`, below) lifts this and the other requirements.
+  Test mode (below) lifts this and the other requirements.
 - Greyed-out actions say why when hovered: "Not this character's turn", "No action of that kind left this turn",
   "Needs another move action first this turn", "Not enough stamina", "Not during the resolution phase".
 - The rules hold for you too when you use a move action. Your Shift + click and `:gm` moves stay free and use no
@@ -709,9 +730,7 @@ is saved in `settings.txt` (`hotbar = …`), for you, not per character.
 
 ### Test mode
 
-| Command | Short | Action |
-|---|---|---|
-| `testmode [on\|off]` | `:tm` | Test mode on / off for the whole table (without an argument it toggles; Tab completes `on` / `off`) |
+☰ → **Table** → **Turn on test mode** / **Turn off test mode** switches it for the whole table.
 
 Test mode is for trying things out without setting up turns and stamina first. While it is on, move actions, the
 recover actions (Recover, Full Recover), attacks, blocks and dodges work for everyone at the table:
@@ -736,22 +755,20 @@ Outside initiative an attack's marks stay until the same character attacks again
 a character's blocks until it blocks again (its new block replaces them and ends its failed-block locks), and its
 dodge until it dodges again.
 
-- Only the GM can switch it (`:tm`, or ☰ → **Table** → **Turn on test mode** / **Turn off test mode**). Everyone
-  gets `Test mode on: actions ignore turns, used actions and stamina` or `Test mode off` in the log, and a gold
-  **TEST MODE** label shows at the top of the map while it is on, below **GM MODE** if that is on too.
-- Players who join while it is on get it too. It is not saved, and it is off at every start. `:tm off` when it is
-  already off says `Test mode is already off`.
+- Only the GM can switch it. Everyone gets `Test mode on: actions ignore turns, used actions and stamina` or
+  `Test mode off` in the log, and a gold **TEST MODE** label shows at the top of the map while it is on, below
+  **GM MODE** if that is on too.
+- Players who join while it is on get it too. It is not saved, and it is off at every start.
 
-## 13. Initiative
+**Or type:**
 
 | Command | Short | Action |
 |---|---|---|
-| `:i` | | Add every entity to the initiative order |
-| `:i add` | `:i a` | Add the selected entities |
-| `:i remove` | `:i r` | Remove the selected entities |
-| `:i next` | `:i n` | Next turn. The first `:i next` starts the round. In the declaration phase it ends the current character's declaring turn; in the resolution phase it resolves the current character (see **Rounds** below). |
-| `:i show` | `:i s` | Show / hide the turn markers |
-| `:i clear` | `:i c` | End initiative |
+| `testmode [on\|off]` | `:tm` | Test mode on / off for the whole table (without an argument it toggles; Tab completes `on` / `off`) |
+
+`:tm off` when it is already off says `Test mode is already off`.
+
+## 13. Initiative
 
 **The initiative strip** at the top of the map (right of the toolbox, below the top labels) shows the order: a
 portrait and `1 Mao` per entry, the current turn green, the next gold (before **Start round**, the first entry),
@@ -767,6 +784,9 @@ the view on it. Your buttons:
 | **Markers** | `:i show` |
 | **End initiative…** (asks first) | `:i clear` |
 
+Players get only **End my turn** (`:i next`): it ends their character's declaring turn and is greyed out on other
+turns ("Not your turn") and during the resolution ("Only the GM steps the resolution").
+
 Without an order there is no strip: start one with ☰ → **Table** → **Initiative: add everyone** (`:i`) or
 **Initiative: add the selection** (`:i add`). The strip doesn't take keys: Esc still closes the tile menu or cancels
 a move.
@@ -775,6 +795,17 @@ The order is random; the characters' initiative stat doesn't change it. A marker
 place in the order (counting from 0): green = current turn, yellow = next, red = later.
 
 While initiative runs, players move their characters only with move actions on their own turn (section 12).
+
+**Or type:**
+
+| Command | Short | Action |
+|---|---|---|
+| `:i` | | Add every entity to the initiative order |
+| `:i add` | `:i a` | Add the selected entities |
+| `:i remove` | `:i r` | Remove the selected entities |
+| `:i next` | `:i n` | Next turn. The first `:i next` starts the round. In the declaration phase it ends the current character's declaring turn; in the resolution phase it resolves the current character (see **Rounds** below). |
+| `:i show` | `:i s` | Show / hide the turn markers |
+| `:i clear` | `:i c` | End initiative |
 
 ### Rounds: declaration and resolution
 
@@ -812,18 +843,19 @@ and whose turn it is: `DECLARATION · Mao`, `RESOLUTION · Mao`, or `RESOLUTION 
 
 ## 14. Dice
 
-`:r <dice>`, e.g. `:r 1d20+3`, `:r 2d6`, `:r 4d8-2`. Up to 1000 dice. The dice are shown on screen; long rolls
-only show the total in the log. In a session your game rolls for everyone, and everyone sees each roll.
-
-**The dice tray:** the die button (above the log button, at the bottom of the toolbox) or ☰ → View → **Dice
-tray** opens it; Esc or ✕ closes it.
+The die button (above the log button, at the bottom of the toolbox) or ☰ → View → **Dice tray** opens the dice
+tray; Esc or ✕ closes it.
 - Set **Count** (1–20) and **Modifier** (−20 to +20), then click a die (**d4** … **d100**). With Count 2 and
   Modifier +1, **d6** rolls `2d6+1`.
 - Or type any spec (`3d6+2`) in the field and press **Roll** or Enter. A wrong spec shows "Wrong dice syntax - use
   e.g. 2d6 or 1d20+3" and rolls nothing.
 - **Recent** lists the last five rolls at the table, newest first.
 
-Tray rolls are `:r` rolls: the same markers, log line and limit. Offline the log line says "You rolled …".
+The dice are shown on screen; long rolls only show the total in the log. In a session your game rolls for
+everyone, and everyone sees each roll. Offline the log line says "You rolled …".
+
+**Or type:** `:r <dice>`, e.g. `:r 1d20+3`, `:r 2d6`, `:r 4d8-2`. Up to 1000 dice. It rolls like the tray: the same
+markers, log line and limit.
 
 ## 15. Managing players
 
@@ -837,6 +869,12 @@ you first: `anna (GM, you) · gold`, `bob · blue`. It doesn't block the map. Ea
 With more than six people, < / > page through them. **Bans…** opens the list of bans (`bob · name and address` or
 `max · name only`) with **Unban** (`:unban`); with none it says "Nobody is banned."
 
+Bans last until `:unban` or the end of the session. Players behind the same router share its address, so at
+school a ban can also keep out classmates. The log then says "Turned away ... (same address)"; `:unban` them if
+needed.
+
+**Or type:**
+
 | Command | Action |
 |---|---|
 | `:players` | Who is at the table, with their colors |
@@ -845,10 +883,6 @@ With more than six people, < / > page through them. **Bans…** opens the list o
 | `:ban <name>` | Remove a player and keep them out: both their name and their address (IPv4 address or IPv6 /64) are turned away |
 | `:ban` | List the bans |
 | `:unban <name>` | Lift a ban |
-
-Bans last until `:unban` or the end of the session. Players behind the same router share its address, so at
-school a ban can also keep out classmates. The log then says "Turned away ... (same address)"; `:unban` them if
-needed.
 
 **Claims:** a player can choose **Claim (ask the GM)** in an unowned character's tile menu, or select it and type
 `:claim`. A question card asks you
@@ -881,6 +915,19 @@ needed.
 
 ## 16. Saving and loading
 
+☰ → **File**: the first line shows the current file (or "Unsaved table") and "· unsaved changes" when there are
+any. **Save** is `:save`, **Save as…** always opens the save dialog, **Load…** is `:load`; with unsaved
+changes it asks first ("Load another table? Your unsaved changes are lost.": **Cancel** / **Load anyway**, which is
+`:load!`). Players see Load greyed out: "Only the GM can load a table". There is no Quit entry: quit with `:q`.
+
+A save holds the background, characters (image, stats, attributes, current HP and stamina, name, owner, party and
+the actions used this turn), walls, initiative (with the round's phase, but not the declarations), waypoints, grid
+orientation, camera and theme. It does not hold the console, selections, clipboard or measurements. Saves from
+older versions still load; an armor class stored in them is ignored. Loading a save shows its theme, but the game
+keeps remembering the theme you chose (Settings dialog or `:t`) for the next start.
+
+**Or type:**
+
 | Command | Action |
 |---|---|
 | `:save <file>` | Save as `<file>.tuhh` and remember it as the current file |
@@ -891,42 +938,30 @@ needed.
 | `:q` | Quit (refused if there are unsaved changes) |
 | `:q!` | Quit without saving |
 
-Paths may contain spaces, with or without quotes around them; `~/` means your home folder. The window's close button doesn't quit, as in the
-Java version: the log says "Type :q to quit". Only `:q` and `:q!` end the game (Ctrl + C in the terminal that
+Paths may contain spaces, with or without quotes around them; `~/` means your home folder. The window's close
+button doesn't quit, as in the Java version: the log says "Type :q to quit". Only `:q` and `:q!` end the game (Ctrl + C in the terminal that
 started it, logging out or shutting down still end it).
-
-**From the ☰ menu (File):** the first line shows the current file (or "Unsaved table") and "· unsaved changes" when
-there are any. **Save** is `:save`, **Save as…** always opens the save dialog, **Load…** is `:load`; with unsaved
-changes it asks first ("Load another table? Your unsaved changes are lost.": **Cancel** / **Load anyway**, which is
-`:load!`). Players see Load greyed out: "Only the GM can load a table". There is no Quit entry: quit with `:q`.
-
-A save holds the background, characters (image, stats, attributes, current HP and stamina, name, owner, party and
-the actions used this turn), walls, initiative (with the round's phase, but not the declarations), waypoints, grid
-orientation,
-camera and theme. It does not hold the console, selections, clipboard or measurements. Saves from older versions
-still load; an armor class stored in them is ignored. Loading a save shows its theme, but the game keeps remembering
-the theme you chose with `:t` for the next start.
 
 ## 17. Display and settings
 
 | Input | Action |
 |---|---|
-| `:t` | List the color themes |
-| `:t <name>` | Choose a theme: purple, red, green, yellow, light, dark, black; the colours fade over a quarter second (the HUD outline follows the theme). The game remembers it for the next start (see below) |
 | Ctrl + `+` / Ctrl + `-` | Bigger / smaller console text, toolbox, HUD and radial menu (remembered for the next start) |
-| `:hud [on\|off]` | Show / hide the HUD (without an argument it toggles; Tab completes `on` / `off`) |
-| 1 … 9, 0 (console closed; also on the keypad) | the hotbar slot's action (right-click a slot to change it; once per key press, holding does not repeat) |
-| `:cl` | Clear the log and command history |
-| `:d` | Debug mode on / off (tile coordinates at the mouse) |
+| 1 … 9, 0 (console closed; also on the keypad) | the hotbar slot's action (right-click a slot to change it, see section 12; once per key press, holding does not repeat) |
 | Log button (bottom of the toolbox) | Open / close the log view (see section 1) |
 | Die button (above the log button) | Open / close the dice tray (see section 14) |
-| ☰ (top of the toolbox) | Open / close the menu (below) |
-| F1 | The Controls help (below) |
+| ☰ (top of the toolbox) | Open / close the menu (see section 1) |
+| F1 | The Controls help (see section 1) |
+| `:t` | List the color themes |
+| `:t <name>` | Choose a theme: purple, red, green, yellow, light, dark, black; the colours fade over a quarter second (the HUD outline follows the theme). The game remembers it for the next start (see below) |
+| `:hud [on\|off]` | Show / hide the HUD (without an argument it toggles; Tab completes `on` / `off`) |
+| `:cl` | Clear the log and command history |
+| `:d` | Debug mode on / off (tile coordinates at the mouse) |
 
 The HUD at the bottom centre holds the character's tab, its HP and stamina bars, its STR and AGI beside the HP bar
 (they show "—" while no character is shown) and a hotbar of ten slots (keys 1–9 and 0). While you create a
-character the steps replace this content (section 11). The HUD is shown at every start; `:hud off`
-hides it until the next start. The map does not react to the pointer over the HUD: no tile is highlighted under it,
+character the steps replace this content (section 11). The HUD is shown at every start; hiding it (Settings
+dialog, ☰ → View or `:hud off`) lasts until the next start. The map does not react to the pointer over the HUD: no tile is highlighted under it,
 and clicks, the mouse wheel and the right button there don't reach the map (a camera drag can cross it). The keyboard
 cursor scrolls the view when it would move under the HUD.
 
@@ -1011,6 +1046,35 @@ can type `y` or `n` (or `yes` / `no`) and press Enter; Enter alone also means ye
 as an answer (the log says "Please answer y or n" and the question is asked again). The console doesn't open by
 itself for a question.
 
+### Every command
+
+`:h` lists them in the game; `:h <command>` explains one. This guide describes each one in its section:
+
+| Command | Long form | Section |
+|---|---|---|
+| `:b` | `background` | [8](#8-background-and-grid) |
+| `:c` | `character` | [11](#11-characters) |
+| `:cl` | `clear` | [17](#17-display-and-settings) |
+| `:claim` | `claim` | [15](#15-managing-players) (Claims) |
+| `:d` | `debug` | [17](#17-display-and-settings) |
+| `:e` | `entity` | [9](#9-walls) |
+| `:g` | `grid` | [8](#8-background-and-grid) |
+| `:gm` | `gamemaster` | [12](#12-moving-characters-and-actions) |
+| `:h` | `help` | this section |
+| `:host`, `:unhost` | `host`, `unhost` | [2](#2-hosting-a-session) |
+| `:hud` | `hud` | [17](#17-display-and-settings) |
+| `:i` | `init` | [13](#13-initiative) |
+| `:join`, `:leave` | `join`, `leave` | [2](#2-hosting-a-session) |
+| `:load`, `:load!`, `:save` | `load`, `save` | [16](#16-saving-and-loading) |
+| `:party` | `party` | [11](#11-characters) (Parties) |
+| `:players`, `:kick`, `:ban`, `:unban` | `players`, `kick`, `ban`, `unban` | [15](#15-managing-players) |
+| `:q`, `:q!` | `quit` | [16](#16-saving-and-loading) |
+| `:r` | `roll` | [14](#14-dice) |
+| `:t` | `theme` | [17](#17-display-and-settings) |
+| `:tm` | `testmode` | [12](#12-moving-characters-and-actions) (Test mode) |
+| `:w` | `wall` | [9](#9-walls) |
+| `tp` | `teleport` | [10](#10-waypoints-and-going-to-a-tile) |
+
 ## 20. Command-line options and environment variables
 
 ```
@@ -1038,24 +1102,27 @@ Players can:
 - move their own characters (freely outside initiative; while it runs, with move actions on their turn),
   recover their stamina with Recover and Full Recover, attack, block and dodge with them, declared on their turn;
 - take back their last declaration during their declaring turn;
-- end their declaring turn with `:i next`;
-- roll dice (at most 10 rolls in 10 seconds);
+- end their declaring turn with **End my turn** in the initiative strip or `:i next`;
+- roll dice with the dice tray or `:r` (at most 10 rolls in 10 seconds);
 - ask for existing characters with **Claim (ask the GM)** in the tile menu or `:claim`, or for a new one of their own through the bar's **+ Create
   character** (while they have none) or `:c` (attributes −2 to 3; you answer yes or no);
-- jump to waypoints and coordinates (also with ☰ → View → Waypoints…);
+- jump to waypoints and coordinates (☰ → View → Waypoints… or `tp`);
 - use the measure and attack tools, the tile menu (without the entries only you see) and their own characters' action menu;
 - save a copy of the table;
-- change the HP, stamina and name of their own characters (`:c hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name`, or a click on the HUD's bars), and give max stamina in a request for a new character;
+- change the HP, stamina and name of their own characters (a click on the HUD's bars, the character sheet, or `:c hp`,
+  `damage`, `heal`, `stamina`, `spend`, `recover`, `name`), and give max stamina in a request for a new character;
 - open the character sheet of their own characters (rename them there) and, read-only, of their party members' characters;
-- change their own camera, zoom, theme and HUD (`:hud`), and see the HP and stamina of their own characters and of the members of their parties (select them), and list their parties with `:party` or ☰ → View → Parties….
+- change their own camera, zoom, theme and HUD (Settings dialog or `:t`, `:hud`), and see the HP and stamina of their own
+  characters and of the members of their parties (select them), and list their parties with ☰ → View → Parties… or
+  `:party`.
 
 Everything else is yours, including:
 - creating characters directly (also with the bar's + box and the tile menu's Create character), editing
   characters' other stats, changing attributes (`:c str` etc.) after a character exists, deleting characters, and
   walls;
 - giving characters to players, and putting characters into parties (`:c party`);
-- the initiative order (apart from `:i next` to end their declaring turn), and stepping the resolution phase;
+- the initiative order (apart from **End my turn** / `:i next`), and stepping the resolution phase;
 - waypoints, the background and the grid;
-- `:gm`, `:tm` (test mode), `:load`, kicking and banning.
+- GM mode (`:gm`), test mode (`:tm`), loading a table (`:load`), kicking and banning.
 
 If a player tries any of these, they get "Only the GM can do that".
