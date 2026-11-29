@@ -2092,7 +2092,7 @@ static void test_hud_game(void) {
     int others;
     bool sel;
 
-    /* the GM with nothing selected: no character, but the placeholders */
+    /* the GM with nothing selected: no character, but the hotbar */
     CHECK(hud_pick_character(&others, &sel) == NULL);
     hud_game_update(0);
     CHECK(!hud_target()->shown && hud_value("hp") == NULL && hud_value("value") == NULL && hud_value("hotbar"));
@@ -2152,20 +2152,31 @@ static void test_hud_game(void) {
     CHECK(hud_can_see(a) && hud_can_see(c));
     da_clear(&app.selectedEntities);
 
-    /* number keys: only with the console closed and without Ctrl / Alt; debug mode logs */
+    /* number keys (the hotbar, F3): only with the console closed and without Ctrl / Alt. Test mode lets the
+     * default slots run without an initiative order; slot 0 is empty. */
+    app.testMode = true;
+    hotbar_load(); /* the defaults */
+    a->maxStamina = a->stamina = 8;
+    da_push(&app.selectedEntities, a->id);
     hud_game_update(0);
-    app.debugMode = true;
-    int logs = stub_log_count;
-    CHECK(hud_game_key(SDLK_1) && stub_log_count == logs + 1 && strstr(stub_last_log, "slot 1"));
-    CHECK(hud_game_key(SDLK_KP_2));
-    CHECK(!hud_game_key(SDLK_3) && !hud_game_key(SDLK_4) && !hud_game_key(SDLK_0)); /* cooldown, unavailable, empty */
+    CHECK(hud_game_key(SDLK_1) && move_ui_active());
+    move_ui_cancel();
+    da_push(&app.selectedEntities, a->id); /* the move cleared it */
+    hud_game_update(0);
+    CHECK(hud_game_key(SDLK_KP_2) && move_ui_active());
+    move_ui_cancel();
+    da_push(&app.selectedEntities, a->id);
+    hud_game_update(0);
+    CHECK(!hud_game_key(SDLK_0)); /* empty */
     app.console.active = true;
     CHECK(!hud_game_key(SDLK_1));
     app.console.active = false;
     app.isCtrlDown = true;
     CHECK(!hud_game_key(SDLK_1));
     app.isCtrlDown = false;
-    app.debugMode = false;
+    CHECK(!move_ui_active());
+    da_clear(&app.selectedEntities);
+    app.testMode = false;
 
     /* the outline follows the colour theme's border colour */
     Color def = hud_border();
@@ -6086,6 +6097,49 @@ static void test_hotbar_slots(void) {
     hotbar_load(); /* the defaults again */
 }
 
+static void test_hotbar_use(void) {
+    reset_table();
+    stub_client = false;
+    settings_init(NULL);
+    hotbar_load();
+    hud_game_init("resources");
+    Entity *hero = add_character((Hex){ 10, 10 }, 6, "");
+    Entity *orc = add_character((Hex){ 30, 30 }, 5, "");
+    hero->speed = 4;
+    hero->maxStamina = 8;
+    hero->stamina = 4;
+    Entity *order[2] = { hero, orc };
+    double values[2] = { 0.9, 0.1 };
+    game_initiative_list(order, values, 2);
+    game_next_turn();
+    da_push(&gh->selectedEntities, hero->id);
+    hud_game_update(0);
+    HudSlot s;
+    CHECK(hud_get_slot("hotbar", 0, &s) && s.state == HUD_SLOT_AVAILABLE && !strcmp(s.label, "Walk"));
+    CHECK(!strcmp(s.tip, "Walk: half your speed"));
+    CHECK(hud_get_slot("hotbar", 7, &s) && s.state == HUD_SLOT_EMPTY);
+    /* key 1: Walk's tile choice */
+    CHECK(hud_game_key(SDLK_1) && move_ui_active());
+    hud_game_update(0);
+    CHECK(hud_get_slot("hotbar", 3, &s) && s.state == HUD_SLOT_UNAVAILABLE &&
+          !strcmp(s.tip, "Rec: Finish or cancel the current action first (Esc)"));
+    move_ui_cancel();
+    /* key 4: Recover, declared at once (starting Walk cleared the selection, as on the map) */
+    da_push(&gh->selectedEntities, hero->id);
+    hud_game_update(0);
+    CHECK(hud_game_key(SDLK_4) && hero->turnUsed == TURN_MINOR);
+    /* the orc: not its turn */
+    da_clear(&gh->selectedEntities);
+    da_push(&gh->selectedEntities, orc->id);
+    hud_game_update(0);
+    CHECK(hud_get_slot("hotbar", 0, &s) && s.state == HUD_SLOT_UNAVAILABLE && strstr(s.tip, "Walk: "));
+    CHECK(!hud_game_key(SDLK_1) && !move_ui_active());
+    da_clear(&gh->selectedEntities);
+    hud_game_shutdown();
+    settings_free();
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6136,6 +6190,7 @@ int main(void) {
     test_recover_actions();
     test_start_action();
     test_hotbar_slots();
+    test_hotbar_use();
     test_attack_directions();
     test_attack_contests();
     test_attack_actions();

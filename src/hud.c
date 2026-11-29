@@ -248,6 +248,14 @@ void hud_set_slot(const char *key, int index, const HudSlot *slot) {
     if (v) v->slots[index] = *slot;
 }
 
+bool hud_get_slot(const char *key, int index, HudSlot *out) {
+    if (index < 0 || index >= HUD_MAX_SLOTS) return false;
+    HudValue *v = find_value(key);
+    if (!v || v->type != HUD_HOTBAR) return false;
+    *out = v->slots[index];
+    return true;
+}
+
 void hud_set_button(const char *key, const char *label, bool enabled, const char *why) {
     HudValue *v = value_for(key, HUD_BUTTON);
     if (!v) return;

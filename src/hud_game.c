@@ -1,6 +1,9 @@
 /* The HUD adapter: chooses the character, publishes the values the config's keys name, and turns HUD events into
  * game actions. This is the only HUD file that touches game state (see hud.h). */
 #include "hud_game.h"
+
+#include "hotbar.h"
+#include "radial_game.h"
 #include "charcreate.h"
 #include "hud_create.h"
 #include "party.h"
@@ -94,16 +97,25 @@ static void publish_character(Entity *e, int others, bool from_selection, float 
     }
 }
 
-/* Placeholder content: replace with real game data here (see hud.h). */
-static void publish_placeholders(void) {
-    static const HudSlot SLOTS[] = {
-        { HUD_SLOT_AVAILABLE, "placeholder", 0, 0 },
-        { HUD_SLOT_AVAILABLE, "placeholder", 3, 0 },   /* with a count */
-        { HUD_SLOT_AVAILABLE, "placeholder", 0, 2 },   /* on cooldown */
-        { HUD_SLOT_UNAVAILABLE, "placeholder", 0, 0 },
-    };
-    for (int i = 0; i < (int)(sizeof(SLOTS) / sizeof(SLOTS[0])); i++) hud_set_slot("hotbar", i, &SLOTS[i]);
+/* The hotbar (hotbar.h): the favourite actions of the character the HUD shows (NULL: none). */
+static void publish_hotbar(const Entity *e) {
+    for (int i = 0; i < HOTBAR_SLOTS; i++) {
+        HudSlot s = { 0 };
+        const HotbarAction *a = hotbar_action(hotbar_get(i));
+        if (a) {
+            const char *why = radial_game_action_why(e ? e->id : 0, a->id);
+            s.state = why ? HUD_SLOT_UNAVAILABLE : HUD_SLOT_AVAILABLE;
+            snprintf(s.label, sizeof(s.label), "%s", a->label);
+            if (why) snprintf(s.tip, sizeof(s.tip), "%s: %s", a->label, why);
+            else snprintf(s.tip, sizeof(s.tip), "%s", a->name);
+            s.ownAccent = true;
+            s.accent = a->accent;
+        }
+        hud_set_slot("hotbar", i, &s);
+    }
 }
+
+static uint32_t hotbar_actor; /* the character publish_hotbar last showed */
 
 HudScreen hud_game_screen(void) {
     Rect con = console_panel_rect(); /* y = window height while the console is closed */
@@ -175,6 +187,8 @@ bool hud_game_update(float dt) {
         hud_create_empty_rows(session_is_client() ? session_pending_count() : 0, &r, &n);
         use_rows(r, n);
         hud_create_publish_empty();
+        hotbar_actor = 0;
+        publish_hotbar(NULL);
         return false;
     }
     use_rows(NULL, 0);
@@ -184,7 +198,8 @@ bool hud_game_update(float dt) {
     Entity *e = hud_pick_character(&others, &from_selection);
     shown_id = e ? e->id : 0;
     if (e) publish_character(e, others, from_selection, dt, &moving);
-    publish_placeholders();
+    hotbar_actor = e ? e->id : 0;
+    publish_hotbar(e);
     return moving;
 }
 
@@ -200,8 +215,8 @@ static void on_event(const HudEvent *ev) {
     case HUD_EV_TARGET_CLICKED: /* the character sheet (not while the creation steps use the bar) */
         if (shown_id) sheet_ui_open(shown_id);
         break;
-    case HUD_EV_SLOT_USED: /* placeholder slots do nothing yet */
-        if (gh->debugMode) console_log("HUD: slot %d used", ev->slot + 1);
+    case HUD_EV_SLOT_USED: /* the slot's action for the character the HUD shows */
+        radial_game_start_action(hotbar_actor, hotbar_get(ev->slot));
         break;
     case HUD_EV_SLIDER_CHANGED: /* the config has no slider */
         break;

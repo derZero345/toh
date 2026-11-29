@@ -243,6 +243,11 @@ static void hotbar_draw(const HudElement *e, HudRect r, const HudValue *v, const
             dr_image(icon, sr.x + pad, sr.y + pad, sr.w - 2 * pad, sr.h - 2 * pad);
             dr_set_alpha(1); /* the HUD is drawn at full alpha, so 1 is the right value to go back to */
         }
+        if (!icon && used && sl->label[0]) {
+            if (st == HUD_SLOT_UNAVAILABLE) dr_set_alpha(T->unavailableAlpha);
+            text_centered(FONT_BOLD, fs, sr, T->text, sl->label);
+            dr_set_alpha(1);
+        }
         if (st == HUD_SLOT_UNAVAILABLE) round_rect(sr, rad, T->veil);
         if (used && sl->cooldown > 0) {
             char cd[16];
@@ -252,7 +257,7 @@ static void hotbar_draw(const HudElement *e, HudRect r, const HudValue *v, const
         }
         Color border = pressed                   ? T->pressed
                        : hover                   ? T->hover
-                       : st == HUD_SLOT_AVAILABLE ? T->accent[e->accent]
+                       : st == HUD_SLOT_AVAILABLE ? T->accent[sl->ownAccent ? sl->accent : e->accent]
                                                  : T->emptyLine;
         stroke_round_rect(sr, rad, line, border);
         dr_text(FONT_PLAIN, fs, sr.x + tp, sr.y + tp + a, used ? T->text : T->textDim, KEYS[i]);
@@ -497,7 +502,12 @@ void hud_draw_tooltip(HudRect r, float s, const char *text) {
 static const HudComponent BAR = { true, bar_min_width, bar_height, bar_draw, bar_mouse, bar_tip };
 static const HudComponent PILL = { false, pill_min_width, pill_height, pill_draw, NULL, NULL };
 static const HudComponent SLIDER = { true, slider_min_width, slider_height, slider_draw, slider_mouse, NULL };
-static const HudComponent HOTBAR = { false, hotbar_min_width, hotbar_height, hotbar_draw, hotbar_mouse, NULL };
+static const char *hotbar_tip(const HudElement *e, const HudValue *v, const HudUiState *ui, int self) {
+    if (!v || ui->hover != self || ui->hoverSub < 0 || ui->hoverSub >= e->slots) return NULL;
+    const char *t = v->slots[ui->hoverSub].tip;
+    return t[0] ? t : NULL;
+}
+static const HudComponent HOTBAR = { false, hotbar_min_width, hotbar_height, hotbar_draw, hotbar_mouse, hotbar_tip };
 static const HudComponent BUTTON = { false, fixed_width, control_height, button_draw, button_mouse, button_tip };
 static const HudComponent TEXTFIELD = { false, fixed_width, control_height, field_draw, NULL, NULL };
 static const HudComponent STEPPER = { false, fixed_width, control_height, stepper_draw, stepper_mouse, NULL };

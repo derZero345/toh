@@ -199,6 +199,8 @@ static int direction_of(const char *id) {
 }
 
 const char *radial_game_action_why(uint32_t who, const char *id) {
+    /* first: starting a move clears the selection, so the HUD may show no character while one runs */
+    if (move_ui_active() || target_ui_active()) return "Finish or cancel the current action first (Esc)";
     const Entity *e = entity_by_id(who);
     if (!e) return "No character";
     if (!radial_game_controls(e)) return "Not your character";
@@ -210,9 +212,7 @@ const char *radial_game_action_why(uint32_t who, const char *id) {
     else if ((a = block_action_by_id(id)) >= 0) r = block_check(e, (BlockAction)a);
     else if ((a = dodge_action_by_id(id)) >= 0) r = dodge_check(e, (DodgeAction)a);
     else return "Unknown action";
-    if (r != OPR_OK) return move_result_text(r);
-    if (move_ui_active() || target_ui_active()) return "Finish or cancel the current action first (Esc)";
-    return NULL;
+    return r != OPR_OK ? move_result_text(r) : NULL;
 }
 
 void radial_game_start_action(uint32_t who, const char *id) {

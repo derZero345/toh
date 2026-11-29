@@ -136,6 +136,10 @@ typedef struct {
     char icon[HUD_KEY_MAX]; /* icon key; "" = none */
     int count;              /* shown when > 0 */
     int cooldown;           /* > 0: shown over the icon, and the slot can't be used */
+    char label[8];          /* shown in the middle when there is no icon; "" = none */
+    char tip[2 * HUD_TEXT_MAX]; /* the hover text; "" = none */
+    bool ownAccent;         /* the border while available: accent, else the hotbar's */
+    HudAccent accent;
 } HudSlot;
 
 typedef struct {
@@ -163,6 +167,7 @@ void hud_set_bar(const char *key, const HudBar *bar);
 void hud_set_pill(const char *key, const char *label, const char *value);
 void hud_set_slider(const char *key, const char *label, int value, int min, int max);
 void hud_set_slot(const char *key, int index, const HudSlot *slot); /* other slots of that key stay */
+bool hud_get_slot(const char *key, int index, HudSlot *out); /* what was set this frame; false if none */
 void hud_set_button(const char *key, const char *label, bool enabled, const char *why); /* why: tooltip when disabled */
 void hud_set_button_accent(const char *key, HudAccent accent); /* after hud_set_button; until the next one */
 void hud_set_tip(const char *key, const char *text); /* a button's hover text while enabled; after hud_set_button */
