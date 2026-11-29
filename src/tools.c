@@ -4,6 +4,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -21,6 +22,26 @@ static Texture *load_icon(const char *dir, const char *name) {
     return t;
 }
 
+/* The wall tool's icon: a grey stone hexagon, drawn here (no PNG). */
+static Texture *wall_icon(void) {
+    enum { S = 64 };
+    Image img = { .w = S, .h = S, .px = malloc(S * S * 4) };
+    if (!img.px) abort();
+    for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++) {
+            bool mortar = y % 16 < 2 || (x + (y / 16 % 2) * 16) % 32 < 2; /* bricks, every other row shifted */
+            uint8_t v = mortar ? 70 : 150;
+            uint8_t *p = img.px + (y * S + x) * 4;
+            p[0] = p[1] = p[2] = v;
+            p[3] = 255;
+        }
+    Image cut = image_cut_hex(&img, false);
+    image_free(&img);
+    Texture *t = vkr_texture_create(cut.w, cut.h, cut.px, false);
+    image_free(&cut);
+    return t;
+}
+
 void toolbox_init(Toolbox *tb, const char *resource_dir) {
     static const struct { const char *file; int mode; } defs[] = {
         { "move.png",   DRAG_MODE },
@@ -31,14 +52,14 @@ void toolbox_init(Toolbox *tb, const char *resource_dir) {
     };
     tb->size = 32;
     tb->selected = -1;
-    tb->ntools = 5;
     for (int i = 0; i < 5; i++) {
         Tool *t = &tb->tools[i];
-        t->icon = load_icon(resource_dir, defs[i].file);
-        t->mode = defs[i].mode;
-        t->sort = i;
-        t->hitbox = (Rect){ 1, (i + 1) * 32 - 1, 30, 30 }; /* ☰ is the top square */
+        *t = (Tool){ .icon = load_icon(resource_dir, defs[i].file), .mode = defs[i].mode, .sort = i };
     }
+    Tool *w = &tb->tools[5];
+    *w = (Tool){ .icon = wall_icon(), .mode = WALL_MODE, .sort = 5, .gmOnly = true };
+    tb->ntools = 6;
+    toolbox_layout(tb, true);
 }
 
 void toolbox_free(Toolbox *tb) {
@@ -52,12 +73,27 @@ Rect toolbox_log_rect(const Toolbox *tb, int strip_h) {
     return (Rect){ 1, strip_h - tb->size + 1, tb->size - 2, tb->size - 2 };
 }
 
-void toolbox_change_size(Toolbox *tb, int delta) {
-    tb->size += delta;
+static bool layout_gm = true; /* the last toolbox_layout's */
+
+void toolbox_layout(Toolbox *tb, bool gm) {
+    layout_gm = gm;
+    int at = 0;
     for (int i = 0; i < tb->ntools; i++) {
         Tool *t = &tb->tools[i];
-        t->hitbox = (Rect){ 1, (t->sort + 1) * tb->size - 1, tb->size - 2, tb->size - 2 };
+        t->hidden = t->gmOnly && !gm;
+        if (t->hidden) {
+            t->hitbox = (Rect){ 0, 0, 0, 0 };
+            continue;
+        }
+        t->sort = at++;
+        t->hitbox = (Rect){ 1, (t->sort + 1) * tb->size - 1, tb->size - 2, tb->size - 2 }; /* below ☰ (B1) */
     }
+    if (tb->selected >= 0 && tb->tools[tb->selected].hidden) tb->selected = 0; /* the Drag tool */
+}
+
+void toolbox_change_size(Toolbox *tb, int delta) {
+    tb->size += delta;
+    toolbox_layout(tb, layout_gm);
 }
 
 /* Target point for tools: exact mouse position with Ctrl, otherwise the tile centre. */

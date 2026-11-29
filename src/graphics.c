@@ -22,6 +22,7 @@
 #include "netmsg.h"
 #include "session.h"
 #include "textwrap.h"
+#include "wall_tool.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -459,7 +460,17 @@ void gfx_handle_file_result(const char *path) {
             da_push(&op.specs, ((EntitySpec){ .type = ENTITY_WALL, .image = t, .tile = a->tiles.items[i] }));
         ops_submit(&op);
         op_free(&op);
+        wall_tool_set_brush(t); /* the wall tool paints with it next */
         vkr_texture_release(t);
+        break;
+    }
+    case ACTION_WALL_PICTURE: {
+        Image cut = image_cut_hex(&img, gh->isFlat);
+        image_free(&img);
+        Texture *t = texture_from_image(&cut);
+        wall_tool_set_brush(t);
+        vkr_texture_release(t);
+        console_log("Wall picture changed");
         break;
     }
     case ACTION_CHARACTER_ICON: {
@@ -538,6 +549,10 @@ void gfx_spawn_character(int size, int maxhealth, int speed, int initiative, int
     if (tiles.count == 0) console_log("Character summon canceled");
     else gfx_request_file(ACTION_SPAWN_CHARACTERS, &tiles, size, maxhealth, speed, initiative, maxStamina, name, party, attr);
     da_free(&tiles);
+}
+
+void gfx_request_wall_picture(void) {
+    gfx_request_file(ACTION_WALL_PICTURE, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL);
 }
 
 void gfx_summon_wall(void) {
@@ -1079,6 +1094,23 @@ static void draw_fx(void) {
     draw_block_marks();
     draw_dodge_marks();
     draw_attack_marks();
+
+    /* the wall tool's stroke: a faded brush where it paints, red outlines on the walls it erases */
+    if (wall_tool_active()) {
+        const HexList *s = wall_tool_stroke();
+        double hs = gh->hexSize;
+        for (int i = 0; i < s->count; i++) {
+            if (!wall_tool_paints(s->items[i])) continue;
+            Vec2 c = hex_center(s->items[i]);
+            dr_set_alpha(0.5f);
+            dr_image(wall_tool_brush(), (int)(c.x - hs), (int)(c.y - SQRT3 * hs / 2), (int)(2 * hs),
+                     (int)(SQRT3 * hs));
+            dr_set_alpha(1);
+            draw_hex(s->items[i], 2, rgb_hex(0x3FAF5F));
+        }
+        for (int i = 0; i < gh->entities.count; i++)
+            if (wall_tool_erases(gh->entities.items[i])) draw_hex(gh->entities.items[i]->tile, 3, COLOR_RED);
+    }
 }
 
 static void draw_toolbox(void) {
@@ -1088,8 +1120,10 @@ static void draw_toolbox(void) {
     dr_fill_rect(0, 0, tb->size, h, t->secondary);
     draw_border(0, 0, tb->size, h, t->secondary);
     dr_set_clip(0, 0, tb->size, h);
-    for (int i = 0; i < tb->ntools; i++)
-        if (tb->tools[i].icon) dr_image(tb->tools[i].icon, 1, (i + 1) * tb->size, tb->size - 2, tb->size - 2);
+    for (int i = 0; i < tb->ntools; i++) {
+        const Tool *tool = &tb->tools[i];
+        if (tool->icon && !tool->hidden) dr_image(tool->icon, 1, tool->hitbox.y + 1, tb->size - 2, tb->size - 2);
+    }
     if (tb->selected >= 0) {
         Rect r = tb->tools[tb->selected].hitbox;
         dr_stroke_rect(r.x, r.y, r.w, r.h, 2, COLOR_BLUE);

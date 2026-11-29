@@ -332,3 +332,7 @@ void gfx_request_icon(uint32_t id) {
 /* session.c's claim of one character (the tile menu's Claim) */
 uint32_t stub_claimed;
 void session_claim(uint32_t id) { stub_claimed = id; }
+int stub_wall_pictures;
+void gfx_request_wall_picture(void) { stub_wall_pictures++; }
+int stub_tool_mode;
+void io_select_tool_mode(int mode) { stub_tool_mode = mode; }

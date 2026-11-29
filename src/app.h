@@ -226,17 +226,19 @@ int  dice_roll(int num, int sides, int modifier, int *rolls);
 
 /* ==== tools ===================================================================== */
 
-enum { DRAG_MODE = 0, LENGTH_MODE = 1, AREA_MODE = 2, LINE_MODE = 3, CONE_MODE = 4 };
+enum { DRAG_MODE = 0, LENGTH_MODE = 1, AREA_MODE = 2, LINE_MODE = 3, CONE_MODE = 4, WALL_MODE = 5 };
 
 typedef struct {
     Texture *icon;
     int mode;
     int sort;
     Rect hitbox;
+    bool gmOnly; /* the wall tool */
+    bool hidden; /* gmOnly for a player: not drawn, no hitbox */
 } Tool;
 
 typedef struct {
-    Tool tools[5];
+    Tool tools[6];
     int ntools;
     int selected; /* index into tools, -1 = none */
     int size;
@@ -269,6 +271,7 @@ typedef struct {
 void toolbox_init(Toolbox *tb, const char *resource_dir);
 void toolbox_free(Toolbox *tb);
 void toolbox_change_size(Toolbox *tb, int delta);
+void toolbox_layout(Toolbox *tb, bool gm); /* places the shown tools one square apart below ☰ */
 Rect toolbox_menu_rect(const Toolbox *tb); /* the ☰ button: the top square of the toolbox strip */
 /* The log button: the bottom square of the toolbox strip, which is strip_h high. */
 Rect toolbox_log_rect(const Toolbox *tb, int strip_h);
@@ -394,6 +397,7 @@ typedef enum {
     ACTION_BACKGROUND,
     ACTION_SPAWN_CHARACTERS,
     ACTION_WALLS,
+    ACTION_WALL_PICTURE, /* the wall tool's brush (wall_tool.h) */
     ACTION_CHARACTER_ICON,
     ACTION_CREATE_PICTURE, /* the creation steps' picture (charcreate.h) */
     ACTION_SAVE, /* save / load dialogs (save.c) */
@@ -542,6 +546,7 @@ void gfx_character_rect(Hex tile, int size, float *x, float *y, float *d);
 /* Where this character is drawn, taking shared tiles into account (after entity_layout). */
 void gfx_entity_rect(const Entity *e, float *x, float *y, float *d);
 void gfx_summon_wall(void);
+void gfx_request_wall_picture(void); /* the PNG dialog for the wall tool's picture */
 void gfx_set_background_image(const char *path_or_null);
 /* NULL = no background; takes its own reference. Background and entity textures must keep their
    CPU pixels (vkr_texture_create_kept), because saving needs them. */
@@ -583,5 +588,6 @@ void io_handle_event(const SDL_Event *e);
 void io_select_entity(const Entity *e); /* selects e as if it was clicked (range included) */
 void io_update_total_length(void);
 void io_toggle_game_master(void);
+void io_select_tool_mode(int mode); /* selects the tool with that mode, as a click on it */
 
 #endif

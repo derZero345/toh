@@ -43,6 +43,7 @@
 #include "textwrap.h"
 #include "savefmt.h"
 #include "wall_tool.h"
+#include "wall_ui.h"
 
 #include <limits.h>
 #include <math.h>
@@ -5589,6 +5590,31 @@ static void test_wall_tool(void) {
     reset_table();
 }
 
+extern int stub_wall_pictures, stub_tool_mode;
+
+static void test_wall_strip(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    wall_ui_update(true, 36, 190);
+    panel_update(false);
+    CHECK(panel_find(WALL_STRIP_PANEL) && !panel_any_modal());
+    HudRect r;
+    CHECK(panel_part_rect(WALL_STRIP_PANEL, "panel", &r) && r.x >= 36 && r.x < 60);
+    stub_wall_pictures = 0;
+    CHECK(t_click(WALL_STRIP_PANEL, "wt.change") && stub_wall_pictures == 1);
+    wall_ui_update(true, 36, 190); /* stays open, not opened twice */
+    panel_flush();
+    CHECK(panel_find(WALL_STRIP_PANEL));
+    /* Esc: back to the Drag tool (the strip stays until the next frame's update closes it) */
+    stub_tool_mode = -1;
+    CHECK(panel_key(PANEL_KEY_ESCAPE));
+    panel_flush();
+    CHECK(stub_tool_mode == DRAG_MODE && panel_find(WALL_STRIP_PANEL));
+    wall_ui_update(false, 0, 0);
+    panel_flush();
+    CHECK(!panel_find(WALL_STRIP_PANEL));
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5678,6 +5704,7 @@ int main(void) {
     test_settings_dialog();
     test_help();
     test_wall_tool();
+    test_wall_strip();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

@@ -33,6 +33,7 @@ static const char *const TEXTS[HELP_PAGES] = {
     "Alt + X Drag: move the view; a right click opens the tile or action menu.\n"
     "Alt + S Measure: right click to start and to finish (5 ft per tile).\n"
     "Alt + V Line, Alt + A Area, Alt + C Cone: aim an attack. Shift + mouse wheel changes the cone's angle.\n"
+    "Alt + W Walls (GM): right drag paints walls, Shift + right drag erases.\n"
     "Hold Ctrl to aim at the exact mouse position.",
     /* Console */
     ": opens the console with a : typed; Ctrl + Enter opens and closes it, Alt + Enter hides its log. Enter runs "

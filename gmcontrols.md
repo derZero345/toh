@@ -13,7 +13,7 @@ Contents:
 7. [Copy and paste](#7-copy-and-paste)
 8. [Initiative](#8-initiative)
 9. [Dice](#9-dice)
-10. [Tools: measure, line, area, cone, drag](#10-tools-measure-line-area-cone-drag)
+10. [Tools: measure, line, area, cone, drag, walls](#10-tools-measure-line-area-cone-drag-walls)
 11. [Waypoints and teleport](#11-waypoints-and-teleport)
 12. [Background and grid](#12-background-and-grid)
 13. [Hosting a session](#13-hosting-a-session)
@@ -334,6 +334,9 @@ declarations the same way `:c delete` does; `:c delete` itself still doesn't ask
 without a wall: "No wall here"). **All of them:** ☰ → **Table** → **Delete all walls…** ("Delete all 40 walls?";
 greyed out without walls: "No walls"). `:w delete` still doesn't ask.
 
+**Or paint them:** the Walls tool (Alt + W, section 10). The picture you last gave `:w` or **Change picture…** is the
+one it paints with; it isn't saved.
+
 ## 6. Moving characters
 
 | Input | Action |
@@ -622,7 +625,7 @@ and whose turn it is: `DECLARATION · Mao`, `RESOLUTION · Mao`, or `RESOLUTION 
 `:r <dice>`, e.g. `:r 1d20+3`, `:r 2d6`, `:r 4d8-2`. Up to 1000 dice. The dice are shown on screen; long rolls
 only show the total in the log. In a session your game rolls for everyone, and everyone sees each roll.
 
-## 10. Tools: measure, line, area, cone, drag
+## 10. Tools: measure, line, area, cone, drag, walls
 
 The toolbox is the strip on the left: **☰** (the menu, see section 16) at the top, then the tools, and the log
 button (section 1) at the bottom.
@@ -637,6 +640,7 @@ button.
 | Alt + V | Line attack | Right click the start; the line follows the mouse and highlights the tiles it hits |
 | Alt + A | Area attack | Right click the centre; the radius follows the mouse |
 | Alt + C | Cone attack | Right click the tip; the cone points to the mouse. Shift + mouse wheel changes its angle. |
+| Alt + W | Walls (only you) | Right click or right drag paints walls with the wall picture on every tile the mouse crosses (one change when you let go; tiles with a wall are skipped). Shift + right click / drag erases the walls instead. The faded picture (green outline) or a red outline shows the stroke. Esc or a left click cancels it; Esc without a stroke goes back to the Drag tool. A strip beside the toolbox shows the picture and **Change picture…** (a PNG, cut to a hexagon like `:w`). Without a picture the first right click asks for one. Players don't have this tool. |
 
 Hold Ctrl while aiming to aim at the exact mouse position instead of a tile's middle. Switching tools removes the
 current attack and any unfinished measurement. In a session everyone sees your selection, measurements and attacks
@@ -920,7 +924,8 @@ file is in `.gitignore`, so it never ends up in the repository.
 | Right Shift + Up / Down | Zoom in / out at the cursor |
 
 While placing a new character (section 4), Enter places it on the cursor's tile and Right Shift + Enter goes back to
-the summary. The creation steps themselves need the mouse: Enter on the cursor doesn't press the bar's buttons (only
+the summary. The Walls tool (section 10) needs the mouse: Right Shift + Enter doesn't paint (`:w` places walls on
+the selected tiles). The creation steps themselves need the mouse: Enter on the cursor doesn't press the bar's buttons (only
 in the name field Enter = Next). `:c` creates a character without them.
 
 ## 18. Command-line options and environment variables

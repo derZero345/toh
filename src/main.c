@@ -47,6 +47,7 @@
 #include "session.h"
 #include "settings.h"
 #include "vk_renderer.h"
+#include "wall_ui.h"
 
 #include <stdio.h>
 #include <strings.h>
@@ -455,6 +456,10 @@ int main(int argc, char **argv) {
             if (scrolling) SDL_Delay(1);
             continue;
         }
+        toolbox_layout(&gh->toolbox, !session_is_client());
+        if (gh->mode == WALL_MODE && session_is_client()) io_select_tool_mode(DRAG_MODE);
+        const Tool *wt = &gh->toolbox.tools[5];
+        wall_ui_update(gh->mode == WALL_MODE && !session_is_client(), gh->toolbox.size + 4, wt->hitbox.y);
         gfx_update_tools();
         animating = gfx_draw_frame(screenshot);
         redraw = false;

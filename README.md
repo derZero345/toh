@@ -68,6 +68,7 @@ in the Java version.
 | Ctrl + `+` / `-` | console, toolbox, HUD and radial menu size (remembered in `settings.txt`) |
 | 1 … 9, 0 | hotbar slots (console closed) |
 | Alt + X / S / A / C / V | drag / measure / area / cone / line tool |
+| Alt + W (GM) | wall tool: right drag paints walls, Shift + right drag erases |
 
 Console commands: `:q` quit, `:b [file.png]` background, `:d` debug, `:c` character
 (`delete`, `size n`, `maxhealth n`, `maxstamina n`, `stamina n`, `spend n`, `recover n`, `speed n`, `initiative n`, `icon`, `owner <player|none>`, `name <name>`, `party <name>` (GM), `evasion n` / `et n` (Evasion Threshold, default 3), `str / agi / cog / spi n` (attributes; they set max HP, max stamina, speed, initiative; GM only on a selection),

@@ -10,6 +10,8 @@
 #include "panel.h"
 #include "help_ui.h"
 #include "menu_ui.h"
+#include "session.h"
+#include "wall_tool.h"
 
 #include <stdio.h>
 
@@ -45,12 +47,15 @@ static void select_tool(int index) {
     if (gh->mode != AREA_MODE) gh->hasAreaAttack = false;
     if (gh->mode != CONE_MODE) gh->hasConeAttack = false;
     da_clear(&gh->attackTiles);
+    if (gh->mode != WALL_MODE) wall_tool_cancel();
 }
 
 static void select_tool_mode(int mode) {
     for (int i = 0; i < gh->toolbox.ntools; i++)
         if (gh->toolbox.tools[i].mode == mode) { select_tool(i); return; }
 }
+
+void io_select_tool_mode(int mode) { select_tool_mode(mode); }
 
 /* ---- helpers ---------------------------------------------------------------------------------- */
 
@@ -277,6 +282,17 @@ static void rmb_pressed(void) {
                                        .angle = 91 };
         gh->hasConeAttack = true;
         break;
+    case WALL_MODE: {
+        /* the mouse only (not Enter); the press's own tile: drags don't update tileUnderMouse */
+        Hex h;
+        if (!gh->RMBDown || session_is_client() || !hex_find_closest(gh->mousePos, &h)) return;
+        if (!wall_tool_begin(gh->isShiftDown)) { /* no picture yet */
+            gfx_request_wall_picture();
+            return;
+        }
+        wall_tool_add(h);
+        break;
+    }
     }
 }
 
@@ -303,6 +319,7 @@ static void mouse_dragged(Vec2 p) {
         }
     }
     if (gh->mode == DRAG_MODE) gfx_drag(p);
+    if (gh->mode == WALL_MODE && wall_tool_active() && hex_find_closest(p, &h)) wall_tool_add(h);
 }
 
 static void mouse_wheel(int notches) {
@@ -418,7 +435,7 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
         }
     } else {
         switch (key) {
-        case SDLK_W: gh->WDown = true; break;
+        case SDLK_W: if (!gh->isAltDown) gh->WDown = true; break;
         case SDLK_A: gh->ADown = true; break;
         case SDLK_S: gh->SDown = true; break;
         case SDLK_D: gh->DDown = true; break;
@@ -508,6 +525,7 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
         break;
     case SDLK_S: if (gh->isAltDown) select_tool_mode(LENGTH_MODE); break;
     case SDLK_X: if (gh->isAltDown) select_tool_mode(DRAG_MODE); break;
+    case SDLK_W: if (gh->isAltDown && !session_is_client()) select_tool_mode(WALL_MODE); break;
     case SDLK_PERIOD: case SDLK_COLON: case SDLK_SEMICOLON:
         /* ':' opens the console with ":" typed (Shift+. on German layouts) */
         if (!CON->active && (key == SDLK_COLON || (gh->isShiftDown || gh->isRShiftDown))) {
@@ -558,6 +576,10 @@ void io_handle_event(const SDL_Event *e) {
         gh->mouseActive = true;
         gh->mousePos = (Vec2){ e->button.x, e->button.y };
         if (e->button.button == SDL_BUTTON_LEFT) {
+            if (wall_tool_active()) { /* the other button cancels the wall tool's stroke */
+                wall_tool_cancel();
+                break;
+            }
             if (panel_mouse_down(gh->mousePos.x, gh->mousePos.y)) break; /* a panel, or outside a modal one */
             if (log_button_pressed()) break;
             if (menu_button_pressed()) break;
@@ -607,6 +629,7 @@ void io_handle_event(const SDL_Event *e) {
             gh->LMBDown = false;
         } else if (e->button.button == SDL_BUTTON_RIGHT) {
             gh->RMBDown = false;
+            if (gh->mode == WALL_MODE) wall_tool_end();
             if (gh->mode == DRAG_MODE) gh->hasDragStart = false;
             if (rclick_pending && cc_placing()) cc_back();
             else if (rclick_pending && gh->mode == DRAG_MODE) radial_game_open(rclick_at);
@@ -683,6 +706,7 @@ void io_handle_event(const SDL_Event *e) {
         radial_cancel_press();
         rclick_pending = false;
         gh->hasDragStart = false;
+        wall_tool_cancel(); /* the right button's release won't come */
         da_clear(&gh->entityPreviewTiles);
         break;
     default:
