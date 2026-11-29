@@ -6683,10 +6683,10 @@ static void test_level_strip(void) {
     CHECK(panel_find(LEVEL_STRIP_PANEL));
     /* Esc: a stroke is cancelled first, then the tool goes back to Drag */
     level_tool_begin(false);
-    CHECK(panel_key(PANEL_KEY_ESCAPE));
-    panel_flush();
-    CHECK(!level_tool_active());
     stub_tool_mode = -1;
+    CHECK(level_tool_active() && panel_key(PANEL_KEY_ESCAPE));
+    panel_flush();
+    CHECK(!level_tool_active() && stub_tool_mode == -1); /* the stroke only, not the tool */
     CHECK(panel_key(PANEL_KEY_ESCAPE));
     panel_flush();
     CHECK(stub_tool_mode == DRAG_MODE);
