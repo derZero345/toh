@@ -109,19 +109,24 @@ the left out of its frame, and a tick shows where it becomes critical. When HP c
 value and briefly shows what was lost in a lighter red. Beside the HP bar are your character's **STR** (left) and
 **AGI** (right); hover the tab to see its COG and SPI.
 
-If your character has stamina, a green bar under the HP bar shows it (`current/max`). Type `:c spend <n>` to use
-stamina (refused with "Not enough stamina" if you don't have enough) and `:c recover <n>` to get it back, up to the
-maximum. At 0 or below your character is exhausted. `:c stamina <n>` sets it directly.
+If your character has stamina, a green bar under the HP bar shows it (`current/max`). At 0 or below your character
+is exhausted.
+
+**Click the HP bar** (or the stamina bar) to change it: type a number, then **Damage** / **Heal** / **Set**
+(stamina: **Spend** / **Recover** / **Set**); Enter is Damage / Spend. Spend is refused with "Not enough stamina"
+if you don't have enough; Recover stops at the maximum. A click outside closes the popup (Esc twice: the first
+leaves the number field).
 
 If the GM put your character into a party, select another party member's character to see its HP and stamina
 too. `:party` lists your parties and who is in them.
 
 Click the HUD's tab (or **Info** in your character's action menu) for its **character sheet**: your character's
-picture and stats; you can rename it there (type the name, then **Apply**). A party member's sheet (Character sheet
-in its tile menu) is read-only.
+picture and stats; you can rename it there (type the name, then **Apply**), and its **Change HP…** / **Change
+stamina…** open the same popup. A party member's sheet (Character sheet in its tile menu) is read-only.
 
-Select your character and type `:c damage <n>`, `:c heal <n>` or `:c hp <n>` to change its HP, and
-`:c name <name>` to name it (quotes for spaces: `:c name "Mao Clausewitz"`).
+Or select your character and type `:c damage <n>`, `:c heal <n>` or `:c hp <n>` to change its HP, `:c spend <n>`,
+`:c recover <n>` or `:c stamina <n>` for its stamina, and `:c name <name>` to name it (quotes for spaces:
+`:c name "Mao Clausewitz"`).
 
 ## 4. End your turn
 

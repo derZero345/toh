@@ -22,6 +22,7 @@
 #include "players_ui.h"
 #include "sheet.h"
 #include "sheet_ui.h"
+#include "quick_ui.h"
 #include "radial.h"
 #include "radial_game.h"
 #include "settings.h"
@@ -1403,7 +1404,7 @@ static void test_hud_widgets(void) {
     CHECK(near(pc->min_width(&pill, 1), t->pillW, 0.01f) && near(pc->height(&pill, 1), t->pillH, 0.01f));
     CHECK(near(sc->height(&sl, 1), fmaxf(t->sliderKnob, t->font + t->sliderTextPad), 0.01f));
     CHECK(bc->flex && sc->flex && !pc->flex && !hc->flex);
-    CHECK(!bc->mouse && !pc->mouse && sc->mouse && hc->mouse);
+    CHECK(bc->mouse && !pc->mouse && sc->mouse && hc->mouse); /* a bar with a label is clickable (D2) */
 
     /* hotbar slots: geometry and hit-testing */
     HudRect r = { 100, 50, hw, t->slot };
@@ -1651,6 +1652,38 @@ static void test_hud_tab_click(void) {
     hud_mouse_up(close.x + close.w / 2, close.y + close.h / 2);
     CHECK(hud_nevents == 2 && hud_events[1].type == HUD_EV_TARGET_CLOSED);
     hud_set_event_handler(NULL);
+}
+
+static void test_bar_click(void) {
+    static const HudElement bars[] = {
+        { .type = HUD_BAR, .key = "hp", .accent = HUD_ACCENT_RED, .label = "Click: change HP" },
+        { .type = HUD_BAR, .key = "plain", .accent = HUD_ACCENT_GREEN },
+    };
+    static const HudRow rows[] = { { &bars[0], 1 }, { &bars[1], 1 } };
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    hud_select(NULL);
+    hud_use_config(rows, 2);
+    hud_set_screen(&scr);
+    hud_set_visible(true);
+    hud_set_event_handler(hud_record);
+    hud_begin_frame();
+    HudBar b = { .solidHi = 1 };
+    hud_set_bar("hp", &b);
+    hud_set_bar("plain", &b);
+    HudRect r;
+    CHECK(hud_part_rect("hp", &r));
+    hud_nevents = 0;
+    hud_mouse_move(r.x + r.w / 2, r.y + r.h / 2);
+    CHECK(hud_tooltip() && !strcmp(hud_tooltip(), "Click: change HP"));
+    hud_mouse_down(r.x + r.w / 2, r.y + r.h / 2);
+    hud_mouse_up(r.x + r.w / 2, r.y + r.h / 2);
+    CHECK(hud_nevents == 1 && hud_events[0].type == HUD_EV_BUTTON && !strcmp(hud_events[0].key, "hp"));
+    CHECK(hud_part_rect("plain", &r)); /* a bar without a label isn't clickable */
+    hud_mouse_down(r.x + r.w / 2, r.y + r.h / 2);
+    hud_mouse_up(r.x + r.w / 2, r.y + r.h / 2);
+    CHECK(hud_nevents == 1);
+    hud_set_event_handler(NULL);
+    hud_use_config(NULL, 0);
 }
 
 /* The game's config has no slider; the input tests add one ("value") above the hotbar, the last row. */
@@ -5125,6 +5158,67 @@ static void test_sheet_panel(void) {
     reset_table();
 }
 
+/* ---- quick HP and stamina changes (D2) ---- */
+
+static void t_quick(const char *text, const char *button) {
+    HudEvent ev = { .type = HUD_EV_TEXT, .key = "qk.n", .text = text };
+    quick_ui_event(&ev);
+    panel_update(false);
+    t_click(QUICK_PANEL, button);
+}
+
+static void test_quick_change(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    Entity *e = add_character((Hex){ 0, 0 }, 3, "");
+    e->maxHealth = e->health = 20;
+    e->maxStamina = e->stamina = 9;
+    quick_ui_open(e->id, QUICK_HP, 100, 500);
+    CHECK(panel_find(QUICK_PANEL) && !panel_any_modal());
+    panel_update(false);
+    CHECK(panel_text_focused());
+    t_quick("4", "qk.minus");
+    CHECK(e->health == 16 && !panel_find(QUICK_PANEL)); /* applied and closed */
+    quick_ui_open(e->id, QUICK_HP, 100, 500);
+    t_quick("2", "qk.plus");
+    CHECK(e->health == 18);
+    quick_ui_open(e->id, QUICK_HP, 100, 500);
+    t_quick("-5", "qk.set");
+    CHECK(e->health == -5);
+    /* greyed out: not a number, or a negative damage */
+    quick_ui_open(e->id, QUICK_HP, 100, 500);
+    t_quick("x", "qk.minus");
+    CHECK(e->health == -5 && panel_find(QUICK_PANEL));
+    t_quick("-3", "qk.minus");
+    CHECK(e->health == -5);
+    panel_close_all();
+    panel_flush();
+    /* stamina: spend, recover (up to max), set; spending too much is refused */
+    quick_ui_open(e->id, QUICK_STAMINA, 100, 500);
+    t_quick("3", "qk.minus");
+    CHECK(e->stamina == 6);
+    quick_ui_open(e->id, QUICK_STAMINA, 100, 500);
+    t_quick("10", "qk.plus");
+    CHECK(e->stamina == 9);
+    quick_ui_open(e->id, QUICK_STAMINA, 100, 500);
+    t_quick("20", "qk.minus");
+    CHECK(e->stamina == 9 && strstr(stub_last_log, "Not enough stamina"));
+    panel_close_all();
+    panel_flush();
+    /* a player and someone else's character: greyed out */
+    stub_client = true;
+    snprintf(e->owner, sizeof(e->owner), "bob");
+    quick_ui_open(e->id, QUICK_HP, 100, 500);
+    t_quick("1", "qk.minus");
+    CHECK(e->health == -5);
+    panel_close_all();
+    panel_flush();
+    stub_client = false;
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5162,6 +5256,7 @@ int main(void) {
     test_hud_controls();
     test_hud_plus();
     test_hud_tab_click();
+    test_bar_click();
     test_hud_game();
     test_hud_create();
     test_radial_config();
@@ -5200,6 +5295,7 @@ int main(void) {
     test_players_panel();
     test_sheet_draft();
     test_sheet_panel();
+    test_quick_change();
     test_start_screen();
     test_settings_dialog();
     test_help();

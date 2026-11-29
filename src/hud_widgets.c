@@ -305,6 +305,18 @@ static void button_draw(const HudElement *e, HudRect r, const HudValue *v, const
     text_centered(FONT_BOLD, T->font * s, r, on ? T->text : T->textDim, label);
 }
 
+/* A bar with a label is clickable (the game: change HP / stamina); the label is its hover text. */
+static bool bar_mouse(const HudElement *e, HudRect r, HudValue *v, HudMouse m, HudUiState *ui, int self, float s,
+                      HudEvent *ev) {
+    if (!e->label || m.kind != HUD_MOUSE_UP || !hud_rect_contains(r, m.x, m.y)) return false;
+    ev->type = HUD_EV_BUTTON;
+    return true;
+}
+
+static const char *bar_tip(const HudElement *e, const HudValue *v, const HudUiState *ui, int self) {
+    return e->label;
+}
+
 /* UP comes only to the element the press started on: the pointer must still be inside */
 static bool button_mouse(const HudElement *e, HudRect r, HudValue *v, HudMouse m, HudUiState *ui, int self,
                          float s, HudEvent *ev) {
@@ -479,7 +491,7 @@ void hud_draw_tooltip(HudRect r, float s, const char *text) {
 /* ---- the component map: a new element type adds one entry ---- */
 
 /* flex, min_width, height, draw, mouse, tooltip */
-static const HudComponent BAR = { true, bar_min_width, bar_height, bar_draw, NULL, NULL };
+static const HudComponent BAR = { true, bar_min_width, bar_height, bar_draw, bar_mouse, bar_tip };
 static const HudComponent PILL = { false, pill_min_width, pill_height, pill_draw, NULL, NULL };
 static const HudComponent SLIDER = { true, slider_min_width, slider_height, slider_draw, slider_mouse, NULL };
 static const HudComponent HOTBAR = { false, hotbar_min_width, hotbar_height, hotbar_draw, hotbar_mouse, NULL };

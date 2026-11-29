@@ -14,7 +14,8 @@ static const char *const TEXTS[HELP_PAGES] = {
     "The top square of the toolbox (three lines) opens the menu; the bottom square opens the log.",
     /* Characters */
     "The HUD at the bottom shows the selected character, or your oldest one: HP, stamina, STR and AGI. Hover "
-    "its tab for COG and SPI, click it for the character sheet; its x clears the selection.\n"
+    "its tab for COG and SPI, click it for the character sheet; its x clears the selection. Click the HP or "
+    "stamina bar to change it.\n"
     "Without a character of your own, the bar shows + Create character.\n"
     "A thick ring in a player's color marks their characters; characters without a ring are the GM's.\n"
     "With the Drag tool, right click a tile for its tile menu. On an empty tile the GM's menu has Create "

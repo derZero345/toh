@@ -6,6 +6,7 @@
 #include "hud_create.h"
 #include "hud_game.h"
 #include "panel.h"
+#include "quick_ui.h"
 #include "session.h"
 #include "sheet.h"
 
@@ -46,6 +47,10 @@ static const HudElement NUMS2[] = {
     NUMF("sh.init", 80), NAME("sh.l.et", "ET", 30), NUMF("sh.et", 60),
 };
 static const HudElement STATS[] = { { .type = HUD_LABEL, .key = "sh.stats", .width = 476, .lines = 3 } };
+static const HudElement QUICK[] = {
+    { .type = HUD_BUTTON, .key = "sh.hp", .accent = HUD_ACCENT_RED, .label = "Change HP…", .width = 150 },
+    { .type = HUD_BUTTON, .key = "sh.st", .accent = HUD_ACCENT_GREEN, .label = "Change stamina…", .width = 150 },
+};
 static const HudElement STATUS[] = { { .type = HUD_LABEL, .key = "sh.status", .width = 476, .lines = 2 } };
 static const HudElement GM_BUTTONS[] = {
     { .type = HUD_BUTTON, .key = "sh.picture", .accent = HUD_ACCENT_BLUE, .label = "Change picture…", .width = 150 },
@@ -63,8 +68,9 @@ static const HudElement VIEW_BUTTONS[] = {
     { .type = HUD_BUTTON, .key = "sh.close", .accent = HUD_ACCENT_GREEN, .label = "Close", .width = 100 },
 };
 static const HudRow GM_ROWS[] = { ROW(HEAD), ROW(NAMEROW), ROW(SIZEROW), ROW(ATTRS), ROW(NUMS1), ROW(NUMS2),
-                                  ROW(STATUS), ROW(GM_BUTTONS) };
-static const HudRow OWNER_ROWS[] = { ROW(HEAD), ROW(NAMEROW), ROW(STATS), ROW(STATUS), ROW(OWNER_BUTTONS) };
+                                  ROW(QUICK), ROW(STATUS), ROW(GM_BUTTONS) };
+static const HudRow OWNER_ROWS[] = { ROW(HEAD), ROW(NAMEROW), ROW(STATS), ROW(QUICK), ROW(STATUS),
+                                     ROW(OWNER_BUTTONS) };
 static const HudRow VIEW_ROWS[] = { ROW(HEAD), ROW(STATS), ROW(VIEW_BUTTONS) };
 #define N(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
@@ -132,6 +138,8 @@ static void publish(Panel *p) {
     hud_set_button("sh.revert", "Revert", D.dirty != 0, "Nothing changed");
     hud_set_button("sh.apply", "Apply", D.dirty != 0, "Nothing changed");
     hud_set_button("sh.close", "Close", true, NULL);
+    hud_set_button("sh.hp", "Change HP…", true, NULL);
+    hud_set_button("sh.st", "Change stamina…", e->maxStamina > 0, "No stamina");
 }
 
 static void apply(void) {
@@ -197,6 +205,11 @@ void sheet_ui_event(const HudEvent *ev) {
             D.id = id;
             error[0] = '\0';
         } else if (!strcmp(k, "sh.picture")) gfx_request_icon(D.id);
+        else if (!strcmp(k, "sh.hp") || !strcmp(k, "sh.st")) {
+            HudRect r;
+            if (panel_part_rect(SHEET_PANEL, k, &r))
+                quick_ui_open(D.id, k[4] == 'h' ? QUICK_HP : QUICK_STAMINA, r.x, r.y + r.h + 4);
+        }
         else if (!strcmp(k, "sh.close")) { /* Close, Esc and ✕ */
             if (D.dirty) ask_discard(0);
             else panel_close_id(SHEET_PANEL);

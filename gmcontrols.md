@@ -193,6 +193,7 @@ opens at the right edge of the map (it doesn't block it) with the picture, `Mao 
 | Max HP, Max stamina | `:c maxhealth`, `:c maxstamina` |
 | Speed, Initiative, ET | `:c speed`, `:c initiative`, `:c evasion` |
 | **Change picture…** (at once) | `:c icon` |
+| **Change HP…**, **Change stamina…** (at once) | the HP / stamina popup (see **Without typing**) |
 
 Changes wait for **Apply** (or Enter in a field); **Revert** drops them, and the line above the buttons says
 "Changes not applied yet". Fields you didn't change keep showing the character's current values; a changed
@@ -203,8 +204,8 @@ the sheet (✕, Esc) or opening another character's with unapplied changes asks 
 editing** / **Discard**). The sheet edits one character; for several at once use `:c`. It closes when its
 character is deleted.
 
-Players get the sheet of their own characters with only the **Name** field (and **Revert** / **Apply**) and the
-stats as text, and the sheet of their party members' characters read-only (**Close**). In the tile menu of a
+Players get the sheet of their own characters with only the **Name** field, **Change HP…** / **Change stamina…**
+(and **Revert** / **Apply**) and the stats as text, and the sheet of their party members' characters read-only (**Close**). In the tile menu of a
 character they can't see, **Character sheet** is greyed out: "Not in a party with your characters".
 
 ### Names, current HP and stamina
@@ -218,6 +219,22 @@ character they can't see, **Character sheet** is greyed out: "Not in a party wit
 | `:c stamina <n>` | `st` | Set current stamina (can go below 0, down to −max) |
 | `:c spend <n>` | | Lower current stamina by n; refused if it would go below 0 |
 | `:c recover <n>` | | Raise current stamina by n, up to the maximum |
+
+**Without typing:** click the HUD's HP bar ("Click: change HP") or stamina bar ("Click: change stamina"), or
+**Change HP…** / **Change stamina…** in the character sheet (Change stamina… is greyed out without a stamina stat:
+"No stamina"). A popup asks for a number, e.g. `Mao: HP 14/20` (Enter = Damage / Spend):
+
+| Button | HP | Stamina |
+|---|---|---|
+| red | **Damage**: `:c damage` | **Spend**: `:c spend` |
+| green | **Heal**: `:c heal` | **Recover**: `:c recover` |
+| grey | **Set**: `:c hp` | **Set**: `:c stamina` |
+
+The buttons are greyed out until the field holds a whole number ("Type a whole number"); Damage, Heal, Spend and
+Recover need 0 or more ("Damage and heal take 0 or more"). A button applies the change to that one character and
+closes the popup; a press outside it closes it without a change, and so does Esc (the field has the focus when the
+popup opens: the first Esc takes it away, the second closes the popup). Players can use it for their own
+characters; on a party member's bar the buttons are greyed out ("Not your character").
 
 - You can change the name, HP and stamina of any character. Players can change them for their own characters.
 - HP goes from max HP down to −max HP, as in Tales of Honor:
@@ -251,12 +268,13 @@ character they can't see, **Character sheet** is greyed out: "Not in a party wit
     Its ✕ clears the selection.
   - A red HP bar with `current/max` and a line in the middle where the character becomes injured. Left of its
     frame is the zone below 0 HP: while the character is dying the red fill grows into it from the frame's left
-    edge, and a tick in its middle shows where the character becomes critical.
+    edge, and a tick in its middle shows where the character becomes critical. Click it to change the HP (see
+    **Without typing** above).
   - Beside the HP bar the character's STR (left) and AGI (right); hovering the tab shows its COG and SPI
     (`COG 0 · SPI 0 · Click: character sheet`), and clicking it (not its ✕) opens the character sheet (see **The
     character sheet**).
   - Under it a green stamina bar with `current/max`, if the character has max stamina (below 0 it grows to the
-    left in the same way).
+    left in the same way). Click it to change the stamina.
   - With no character to show at all (you: none on the board; a player: none of their own) the tab says "No
     character" and the panel shows **+ Create character** instead (see **Create**); a player's waiting requests
     for new characters show under it as `Waiting for the GM: Mao`.
@@ -911,7 +929,7 @@ Players can:
 - jump to waypoints and coordinates;
 - use the measure and attack tools, the tile menu (without the entries only you see) and their own characters' action menu;
 - save a copy of the table;
-- change the HP, stamina and name of their own characters (`:c hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name`), and give max stamina in a request for a new character;
+- change the HP, stamina and name of their own characters (`:c hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name`, or a click on the HUD's bars), and give max stamina in a request for a new character;
 - open the character sheet of their own characters (rename them there) and, read-only, of their party members' characters;
 - change their own camera, zoom, theme and HUD (`:hud`), and see the HP and stamina of their own characters and of the members of their parties (select them), and list their parties with `:party`.
 

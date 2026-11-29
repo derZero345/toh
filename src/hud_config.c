@@ -4,13 +4,14 @@
 
 static const HudElement RESOURCES[] = {
     { .type = HUD_PILL, .key = "pill.left", .accent = HUD_ACCENT_GREY },
-    { .type = HUD_BAR, .key = "hp", .accent = HUD_ACCENT_RED, .two_sided = true },
+    { .type = HUD_BAR, .key = "hp", .accent = HUD_ACCENT_RED, .two_sided = true, .label = "Click: change HP" },
     { .type = HUD_PILL, .key = "pill.right", .accent = HUD_ACCENT_GREY },
 };
 
 /* two-sided: :c stamina can set it below 0. Centred like the HP bar, so their 0 points line up. */
 static const HudElement STAMINA[] = {
-    { .type = HUD_BAR, .key = "stamina", .accent = HUD_ACCENT_GREEN, .two_sided = true, .thin = true },
+    { .type = HUD_BAR, .key = "stamina", .accent = HUD_ACCENT_GREEN, .two_sided = true, .thin = true,
+      .label = "Click: change stamina" },
 };
 
 static const HudElement HOTBAR[] = {

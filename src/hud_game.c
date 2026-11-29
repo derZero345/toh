@@ -4,6 +4,7 @@
 #include "charcreate.h"
 #include "hud_create.h"
 #include "party.h"
+#include "quick_ui.h"
 #include "session.h"
 #include "sheet_ui.h"
 
@@ -207,7 +208,16 @@ static void on_event(const HudEvent *ev) {
     case HUD_EV_PLUS: /* the GM's "+": the rows switch to the steps in the next update */
         cc_start(NULL);
         break;
-    case HUD_EV_BUTTON: case HUD_EV_TEXT: case HUD_EV_SUBMIT: case HUD_EV_STEP: case HUD_EV_CHOICE:
+    case HUD_EV_BUTTON: /* the HP and stamina bars (hud_config.c gives them a label: clickable) */
+        if (shown_id && ev->key && (!strcmp(ev->key, "hp") || !strcmp(ev->key, "stamina"))) {
+            HudRect bar, panel;
+            if (hud_part_rect(ev->key, &bar) && hud_part_rect("panel", &panel)) {
+                float above = 110 * hud_layout_scale(); /* about the popup's height */
+                quick_ui_open(shown_id, ev->key[0] == 'h' ? QUICK_HP : QUICK_STAMINA, bar.x, panel.y - above);
+            }
+        }
+        break;
+    case HUD_EV_TEXT: case HUD_EV_SUBMIT: case HUD_EV_STEP: case HUD_EV_CHOICE:
         break; /* only the creation rows have controls */
     }
 }

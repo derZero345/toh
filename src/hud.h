@@ -67,7 +67,8 @@ typedef struct {
     HudElementType type;
     const char *key;   /* which published value it shows; unique */
     HudAccent accent;
-    const char *label; /* placeholder text (pill, slider, button, text field when empty, label); may be NULL */
+    const char *label; /* placeholder text (pill, slider, button, text field when empty, label); bar: clickable, with
+                        * this as its hover text; may be NULL */
     int slots;         /* hotbar: 1..HUD_MAX_SLOTS */
     bool two_sided;    /* bar: -max..max; the left half is the zone below 0 */
     bool thin;         /* bar: the thin variant */
