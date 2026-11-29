@@ -144,6 +144,7 @@ e2e: $(BIN) build/toh-relay
 	./tests/e2e_sheet.sh
 	./tests/e2e_walls.sh
 	./tests/e2e_init.sh
+	./tests/e2e_dice.sh
 	./tests/e2e_net.sh
 	TOH_E2E_RELAY=1 ./tests/e2e_net.sh
 

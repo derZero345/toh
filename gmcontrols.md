@@ -647,10 +647,20 @@ and whose turn it is: `DECLARATION · Mao`, `RESOLUTION · Mao`, or `RESOLUTION 
 `:r <dice>`, e.g. `:r 1d20+3`, `:r 2d6`, `:r 4d8-2`. Up to 1000 dice. The dice are shown on screen; long rolls
 only show the total in the log. In a session your game rolls for everyone, and everyone sees each roll.
 
+**The dice tray:** the die button (above the log button, at the bottom of the toolbox) or ☰ → View → **Dice
+tray** opens it; Esc or ✕ closes it.
+- Set **Count** (1–20) and **Modifier** (−20 to +20), then click a die (**d4** … **d100**). With Count 2 and
+  Modifier +1, **d6** rolls `2d6+1`.
+- Or type any spec (`3d6+2`) in the field and press **Roll** or Enter. A wrong spec shows "Wrong dice syntax - use
+  e.g. 2d6 or 1d20+3" and rolls nothing.
+- **Recent** lists the last five rolls at the table, newest first.
+
+Tray rolls are `:r` rolls: the same markers, log line and limit. Offline the log line says "You rolled …".
+
 ## 10. Tools: measure, line, area, cone, drag, walls
 
-The toolbox is the strip on the left: **☰** (the menu, see section 16) at the top, then the tools, and the log
-button (section 1) at the bottom.
+The toolbox is the strip on the left: **☰** (the menu, see section 16) at the top, then the tools, and the die
+button (section 9) and the log button (section 1) at the bottom.
 
 Choose a tool by clicking it in the toolbox on the left, or with these shortcuts. Tools use the **right** mouse
 button.
@@ -877,6 +887,7 @@ the theme you chose with `:t` for the next start.
 | `:cl` | Clear the log and command history |
 | `:d` | Debug mode on / off (tile coordinates at the mouse) |
 | Log button (bottom of the toolbox) | Open / close the log view (see section 1) |
+| Die button (above the log button) | Open / close the dice tray (see section 9) |
 | ☰ (top of the toolbox) | Open / close the menu (below) |
 | F1 | The Controls help (below) |
 
@@ -906,6 +917,7 @@ hovered.
 | Table (only for you) | Turn on / off GM mode (free moves) / Turn on / off test mode | `:gm` (section 6) / `:tm` (section 6, **Test mode**) |
 | Table (only for you) | Initiative: add everyone / Initiative: add the selection | `:i` / `:i add` (section 8; then the initiative strip) |
 | View | Show / Hide the log | the log button (section 1) |
+| View | Dice tray / Close the dice tray | the die button, `:r` (section 9) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |
 | View | Parties… | the Parties panel, `:party` (section 4, **Parties**) |

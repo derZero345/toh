@@ -59,8 +59,9 @@ in the Java version.
 | Arrow keys | move the keyboard cursor; Right Shift + Up/Down zooms |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | F1 | the Controls help (also ☰ → Help → Controls…) |
+| Die button (bottom of the toolbox) | the dice tray: dice with count and modifier, a typed spec, the last rolls |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
-| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes, GM mode, test mode, initiative), View (log, HUD, tile coordinates, Parties…, Waypoints…, Settings…), Help (Controls…) |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes, GM mode, test mode, initiative), View (log, dice tray, HUD, tile coordinates, Parties…, Waypoints…, Settings…), Help (Controls…) |
 | Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…, Settings…; quit with :q |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |

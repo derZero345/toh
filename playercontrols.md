@@ -144,6 +144,10 @@ is, **yellow** = next, **red** = later.
 
 ## 5. Roll dice
 
+**Roll dice:** click the die button above the log button (bottom left). Set Count and Modifier and click a die, or
+type a spec like `3d6+2` and press Roll. The last five rolls at the table are listed under it. `:r 2d6` still
+works.
+
 ```
 :r 1d20+3
 ```
@@ -236,6 +240,7 @@ with it. On a character without an owner, **Claim (ask the GM)** asks the GM for
 
 | Input | Action |
 |---|---|
+| Die button (above the log button) | Open / close the dice tray |
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
 | ☰ (top of the toolbox) | The menu: save a copy, join or leave a table, show the log, hide the HUD, tile coordinates, your parties, the controls help |
 | ☰ → View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
