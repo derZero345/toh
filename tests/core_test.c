@@ -4994,6 +4994,44 @@ static void test_session_chip(void) {
     stub_player_count = 0;
 }
 
+/* ---- deleting without the console (D5) ---- */
+
+static void test_delete_commands(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    Entity *a = add_character((Hex){ 0, 0 }, 3, "");
+    add_character((Hex){ 0, 1 }, 3, "");
+    add_wall((Hex){ 2, 2 });
+    add_wall((Hex){ 2, 3 });
+    CHECK(cmd_count(true) == 2 && cmd_count(false) == 2);
+    uint32_t id = a->id;
+    cmd_delete_ids(&id, 1);
+    CHECK(cmd_count(true) == 1 && !entity_by_id(id));
+    cmd_delete_all(false);
+    CHECK(cmd_count(false) == 0 && cmd_count(true) == 1);
+    /* the confirmed forms ask first */
+    cmd_confirm_delete_all(true);
+    panel_flush();
+    CHECK(dialog_is_open() && cmd_count(true) == 1);
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.cancel") && cmd_count(true) == 1);
+    panel_flush();
+    cmd_confirm_delete_all(true);
+    panel_flush();
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && cmd_count(true) == 0);
+    panel_flush();
+    /* players: refused, as :c delete is */
+    add_wall((Hex){ 2, 2 });
+    stub_client = true;
+    cmd_delete_all(false);
+    CHECK(cmd_count(false) == 1 && strstr(stub_last_log, "Only the GM"));
+    stub_client = false;
+    reset_table();
+}
+
 /* ---- give the selection to a player (C2) ---- */
 
 static void test_give_selected(void) {
@@ -5472,6 +5510,7 @@ int main(void) {
     test_dialogs();
     test_commands();
     test_give_selected();
+    test_delete_commands();
     test_toasts();
     test_toast_switch();
     test_question_card();

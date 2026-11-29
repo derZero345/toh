@@ -2,11 +2,13 @@
 #include "commands.h"
 
 #include "app.h"
+#include "dialog.h"
 #include "hud.h"
 #include "ops.h"
 #include "session.h"
 #include "settings.h"
 
+#include <stdint.h>
 #include <stdio.h>
 
 void cmd_theme_set(const char *name) {
@@ -70,4 +72,70 @@ int cmd_give_selected(const char *player) {
     else console_log("%d character(s) no longer have an owner", n);
     op_free(&own);
     return n;
+}
+
+/* ---- deleting ---- */
+
+static bool counts_as(const Entity *e, bool characters) { return (e->type == ENTITY_CHARACTER) == characters; }
+
+int cmd_count(bool characters) {
+    int n = 0;
+    for (int i = 0; i < gh->entities.count; i++) n += counts_as(gh->entities.items[i], characters);
+    return n;
+}
+
+void cmd_delete_ids(const uint32_t *ids, int n) {
+    if (n <= 0) return;
+    Op op = { .type = OP_DELETE };
+    for (int i = 0; i < n; i++) da_push(&op.ids, ids[i]);
+    ops_submit(&op); /* players: refused with the reason in the log */
+    op_free(&op);
+}
+
+void cmd_delete_all(bool characters) {
+    Op op = { .type = OP_DELETE };
+    for (int i = 0; i < gh->entities.count; i++)
+        if (counts_as(gh->entities.items[i], characters)) da_push(&op.ids, gh->entities.items[i]->id);
+    if (op.ids.count > 0) ops_submit(&op);
+    op_free(&op);
+}
+
+static void delete_all_answer(bool ok, void *ctx) {
+    if (ok) cmd_delete_all(ctx != NULL);
+}
+
+void cmd_confirm_delete_all(bool characters) {
+    int n = cmd_count(characters);
+    if (n == 0) return;
+    char text[96];
+    if (n == 1) snprintf(text, sizeof(text), "Delete the only %s?", characters ? "character" : "wall");
+    else snprintf(text, sizeof(text), "Delete all %d %s?", n, characters ? "characters" : "walls");
+    dialog_confirm(characters ? "Delete all characters" : "Delete all walls", text, "Delete", "Cancel",
+                   delete_all_answer, characters ? (void *)1 : NULL);
+}
+
+static void delete_one_answer(bool ok, void *ctx) {
+    if (!ok) return;
+    uint32_t id = (uint32_t)(uintptr_t)ctx;
+    if (entity_by_id(id)) cmd_delete_ids(&id, 1);
+}
+
+void cmd_confirm_delete_character(uint32_t id) {
+    Entity *e = entity_by_id(id);
+    if (!e) return;
+    char name[CHAR_NAME_MAX + 16], text[CHAR_NAME_MAX + 32];
+    entity_display_name(e, name, sizeof(name));
+    snprintf(text, sizeof(text), "Delete %s?", name);
+    dialog_confirm("Delete a character", text, "Delete", "Cancel", delete_one_answer, (void *)(uintptr_t)id);
+}
+
+void cmd_confirm_delete_wall(Hex h) {
+    for (int i = 0; i < gh->entities.count; i++) {
+        Entity *e = gh->entities.items[i];
+        if (e->type == ENTITY_CHARACTER || !entity_occupies(e, h)) continue;
+        char text[64];
+        snprintf(text, sizeof(text), "Delete the wall on [%d|%d]?", h.row, h.col);
+        dialog_confirm("Delete a wall", text, "Delete", "Cancel", delete_one_answer, (void *)(uintptr_t)e->id);
+        return;
+    }
 }

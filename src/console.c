@@ -437,25 +437,15 @@ static void submit_simple(OpType type) {
     ops_submit(&op);
 }
 
-/* :c / :w / :e delete remove every entity of a type (0 = characters, 1 = walls), like the Java version. */
-static void delete_entities(int type) {
-    Op op = { .type = OP_DELETE };
-    for (int i = 0; i < gh->entities.count; i++) {
-        const Entity *e = gh->entities.items[i];
-        if ((type == 0) == (e->type == ENTITY_CHARACTER)) da_push(&op.ids, e->id);
-    }
-    if (op.ids.count > 0) ops_submit(&op);
-    op_free(&op);
-}
-
+/* :c / :w / :e delete remove every entity of a kind (cmd_delete_all: characters, or walls), like the Java version. */
 static void cmd_wall(Args *a) {
-    if (a->argc > 1 && is_delete(a->argv[1])) delete_entities(1);
+    if (a->argc > 1 && is_delete(a->argv[1])) cmd_delete_all(false);
     else gfx_summon_wall();
 }
 
 static void cmd_entity(Args *a) {
     /* The original passes the wall type here as well. */
-    if (a->argc > 1 && is_delete(a->argv[1])) delete_entities(1);
+    if (a->argc > 1 && is_delete(a->argv[1])) cmd_delete_all(false);
 }
 
 static void cmd_character(Args *a) {
@@ -479,7 +469,7 @@ static void cmd_character(Args *a) {
         lower(key);
         const char *val = (i + 1 < a->argc) ? a->argv[i + 1] : NULL;
         if (strcmp(key, "d") == 0 || strcmp(key, "delete") == 0) {
-            delete_entities(0);
+            cmd_delete_all(true);
             return;
         } else if (strcmp(key, "ic") == 0 || strcmp(key, "icon") == 0) {
             has[5] = true;

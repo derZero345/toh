@@ -3,6 +3,8 @@
 #ifndef TOH_COMMANDS_H
 #define TOH_COMMANDS_H
 
+#include "app.h" /* Hex */
+
 void cmd_theme_set(const char *name); /* :t <name>: shows it and remembers it for the next start (settings.h) */
 void cmd_theme_list(void);            /* :t */
 void cmd_clear(void);                 /* :cl: the log and the command history */
@@ -11,5 +13,15 @@ void cmd_hud(int on);                 /* :hud: 1 on, 0 off, -1 toggle (the botto
 void cmd_test_mode(int on);           /* :tm: 1 on, 0 off, -1 toggle; GM only */
 void cmd_game_master_toggle(void);    /* :gm; GM only */
 int cmd_give_selected(const char *player); /* :c owner <player> on the selected characters; how many (0: logged why) */
+
+/* ---- deleting (the GM; ops refuse it for players) ---- */
+int cmd_count(bool characters);               /* characters, or walls (every other entity) */
+void cmd_delete_ids(const uint32_t *ids, int n); /* one OP_DELETE */
+void cmd_delete_all(bool characters);         /* :c delete / :w delete */
+/* The same after "Delete all 12 characters?" / "Delete all 40 walls?" (A1 dialog_confirm). */
+void cmd_confirm_delete_all(bool characters);
+/* The same after "Delete Mao?" / "Delete the wall on [3|4]?" (A1 dialog_confirm). */
+void cmd_confirm_delete_character(uint32_t id);
+void cmd_confirm_delete_wall(Hex h);
 
 #endif
