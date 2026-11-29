@@ -230,6 +230,10 @@ greyed out unless you share a party with it), **Claim (ask the GM)** (on a chara
 GM for it, section 7) and **Centre the view here**. On an empty tile: **Centre the view here** and **Roll dice…**
 (the dice tray).
 
+**Without a mouse:** the arrow keys move a cursor over the tiles and Enter clicks there. **Right Shift + Enter**
+opens the tile's menu; pick with the arrows and Enter, close with Esc. **Tab** moves through the buttons of the bar
+or of an open panel, and Enter presses the focused one.
+
 ## 10. Other useful commands
 
 | Command | Action |
@@ -259,6 +263,6 @@ GM for it, section 7) and **Centre the view here**. On an empty tile: **Centre t
 | `:hud` | Show / hide the HUD |
 | `:t [name]` | List the color themes, or choose one (remembered for the next start) |
 | `:cl` | Clear the log and command history |
-| Arrow keys, Enter | Play without a mouse: move a cursor, Enter = left click, Right Shift + Enter = right click, Right Shift + Up / Down = zoom. While placing a new character, Enter places it on the cursor's tile and Right Shift + Enter goes back to the summary; the creation steps need the mouse |
+| Arrow keys, Enter | Play without a mouse: move a cursor, Enter = left click, Right Shift + Up / Down = zoom. While placing a new character, Enter places it on the cursor's tile and Right Shift + Enter goes back to the summary |
 
 Everything else (editing your characters' other stats and attributes, deleting characters, walls, initiative, the background) is the GM's job.

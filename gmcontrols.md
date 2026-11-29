@@ -706,8 +706,8 @@ control, players get **Character sheet** (greyed out unless they share a party w
 characters"), **Claim (ask the GM)** (greyed out when it has an owner: "It already has an owner") and **Centre the
 view here**; you control every character, so you get its action menu instead. These two menus have no centre
 button. While the menu is open, a left click never reaches the map (outside
-the menu it only closes it), and the mouse wheel and the pointer over the menu don't either. The menu needs a mouse:
-keyboard-only play can't open it.
+the menu it only closes it), and the mouse wheel and the pointer over the menu don't either. Keyboard: Right Shift +
+Enter opens it on the cursor's tile (section 17).
 
 ### The action menu
 
@@ -975,13 +975,23 @@ file is in `.gitignore`, so it never ends up in the repository.
 | Arrow keys | Move a cursor from tile to tile (the view follows) |
 | Right Shift + Left / Right | Move the cursor along the other diagonals |
 | Enter | Left click on the cursor |
-| Right Shift + Enter | Right click on the cursor (tools) |
+| Right Shift + Enter | Open the cursor tile's menu (Drag tool; with other tools: their right click) |
 | Right Shift + Up / Down | Zoom in / out at the cursor |
+| In a menu: Right / Down / Tab, Left / Up / Shift + Tab | Highlight the next / previous entry (its name shows) |
+| In a menu: Enter | Choose the highlighted entry; with none, the centre (Back in a submenu) |
+| In a menu: Esc, or Right Shift + Enter | Close it |
+| Tab / Shift + Tab | Focus the next / previous button, field, stepper or choice of the top panel, or of the bar |
+| While focused: Up / Down | The previous / next control |
+| While focused: Left / Right | Step a stepper, change a choice; otherwise like Up / Down |
+| While focused: Enter | Press the focused button |
+| While focused: Esc | Drop the focus (the next Esc does what it did before) |
 
 While placing a new character (section 4), Enter places it on the cursor's tile and Right Shift + Enter goes back to
-the summary. The Walls tool (section 10) needs the mouse: Right Shift + Enter doesn't paint (`:w` places walls on
-the selected tiles). The creation steps themselves need the mouse: Enter on the cursor doesn't press the bar's buttons (only
-in the name field Enter = Next). `:c` creates a character without them.
+the summary. The creation steps work by keyboard: in the name field Enter is **Next >**, and on the other steps
+Shift + Tab focuses **Next >** (Tab focuses the first control). A greyed-out focused button shows why, and Enter on
+it does nothing; Enter on a greyed-out menu entry leaves it highlighted. A mouse click drops the keyboard focus. The
+Walls tool (section 10) needs the mouse: Right Shift + Enter doesn't paint (`:w` places walls on the selected
+tiles).
 
 ## 18. Command-line options and environment variables
 

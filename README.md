@@ -49,14 +49,14 @@ in the Java version.
 | Click the HUD's HP / stamina bar | popup: Damage / Heal / Set HP, Spend / Recover / Set stamina |
 | Click the HUD's tab / Info in the action menu | character sheet: GM edits everything :c sets, then Apply; players rename their own |
 | Right click your character (Drag tool) | action menu: Minor / Info / Mental / Major / Take back; during initiative actions are declared on the character's turn and happen in the resolution phase (Take back undoes the last declaration); its move actions (Walk, Run, Crawl, Step, Sprint) move it on its turn, Recover (1d4) / Full Recover restore its stamina, Major action -> Attack attacks a tile in range in a direction (up / left / right / neutral), and Major action -> Block blocks directions on a tile (switch Up / Right / Left on, confirm in the centre; so far only placeholder attacks and blocks), and Major action -> Dodge steps to an adjacent tile; attacks on the tile left meet the dodge (DV 1d8 + AGI against AV + ET) |
-| + Create character (bar, when you have no character) / + box left of the bar (GM) | create a character in steps: name, size, attributes (STR / AGI shown beside the HP bar), picture, then place it (left click a green tile; Esc / right click back; Enter / Right-Shift + Enter in keyboard mode, but the steps need the mouse) |
+| + Create character (bar, when you have no character) / + box left of the bar (GM) | create a character in steps: name, size, attributes (STR / AGI shown beside the HP bar), picture, then place it (left click a green tile; Esc / right click back; Enter / Right-Shift + Enter in keyboard mode; Tab / Shift + Tab and Enter press the steps' buttons) |
 | Shift + left click | move the selected character inside its (green) range (players: outside initiative) |
 | Hold Left Shift | preview footprint and path of the selected character |
 | Ctrl + click / drag | multi-select |
 | Mouse wheel | zoom (scrolls the log when over the console) |
 | Shift + wheel | change the cone angle |
 | WASD | pan (Shift = fast, Ctrl = medium, Alt = paused) |
-| Arrow keys | move the keyboard cursor; Right Shift + Up/Down zooms |
+| Arrows + Enter, Right Shift + Enter, Tab | play without a mouse: the cursor, the tile menu, the buttons; Right Shift + Up/Down zooms |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | F1 | the Controls help (also ☰ → Help → Controls…) |
 | Die button (bottom of the toolbox) | the dice tray: dice with count and modifier, a typed spec, the last rolls |
