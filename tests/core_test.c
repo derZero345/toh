@@ -6019,6 +6019,39 @@ static void test_dice_tray(void) {
     dice_history_clear();
 }
 
+/* ---- the hotbar (F3) ---- */
+
+static void test_start_action(void) {
+    reset_table();
+    stub_client = false;
+    Entity *hero = add_character((Hex){ 10, 10 }, 6, "");
+    Entity *orc = add_character((Hex){ 30, 30 }, 5, "");
+    hero->speed = 4;
+    hero->maxStamina = 8;
+    hero->stamina = 4;
+    CHECK(!strcmp(radial_game_action_why(hero->id, "move.walk"), move_result_text(OPR_NOT_IN_COMBAT)));
+    CHECK(!strcmp(radial_game_action_why(0, "move.walk"), "No character"));
+    CHECK(!strcmp(radial_game_action_why(hero->id, "nope"), "Unknown action"));
+    Entity *order[2] = { hero, orc };
+    double values[2] = { 0.9, 0.1 };
+    game_initiative_list(order, values, 2);
+    game_next_turn();
+    CHECK(radial_game_action_why(hero->id, "move.walk") == NULL);
+    CHECK(radial_game_action_why(orc->id, "move.walk") != NULL); /* not its turn */
+    radial_game_start_action(hero->id, "move.walk");
+    CHECK(move_ui_active());
+    CHECK(!strcmp(radial_game_action_why(hero->id, "stamina.recover"),
+                  "Finish or cancel the current action first (Esc)"));
+    move_ui_cancel();
+    radial_game_start_action(hero->id, "stamina.recover");
+    CHECK(hero->turnUsed == TURN_MINOR && strstr(stub_last_log, "declares Recover"));
+    /* a player can't start another's */
+    stub_client = true;
+    CHECK(!strcmp(radial_game_action_why(hero->id, "move.walk"), "Not your character"));
+    stub_client = false;
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6067,6 +6100,7 @@ int main(void) {
     test_test_mode();
     test_top_labels();
     test_recover_actions();
+    test_start_action();
     test_attack_directions();
     test_attack_contests();
     test_attack_actions();

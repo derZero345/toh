@@ -198,6 +198,47 @@ static int direction_of(const char *id) {
     return -1;
 }
 
+const char *radial_game_action_why(uint32_t who, const char *id) {
+    const Entity *e = entity_by_id(who);
+    if (!e) return "No character";
+    if (!radial_game_controls(e)) return "Not your character";
+    int a;
+    OpResult r;
+    if ((a = move_action_by_id(id)) >= 0) r = move_check(e, (MoveAction)a);
+    else if ((a = recover_action_by_id(id)) >= 0) r = recover_check(e, (RecoverAction)a);
+    else if ((a = attack_action_by_id(id)) >= 0) r = attack_check(e, (AttackAction)a);
+    else if ((a = block_action_by_id(id)) >= 0) r = block_check(e, (BlockAction)a);
+    else if ((a = dodge_action_by_id(id)) >= 0) r = dodge_check(e, (DodgeAction)a);
+    else return "Unknown action";
+    if (r != OPR_OK) return move_result_text(r);
+    if (move_ui_active() || target_ui_active()) return "Finish or cancel the current action first (Esc)";
+    return NULL;
+}
+
+void radial_game_start_action(uint32_t who, const char *id) {
+    if (radial_game_action_why(who, id)) return;
+    int move = move_action_by_id(id), recover = recover_action_by_id(id);
+    int attack = attack_action_by_id(id), block = block_action_by_id(id);
+    int dodge = dodge_action_by_id(id);
+    if (move >= 0) {
+        move_ui_start(who, move);
+    } else if (attack >= 0) {
+        target_ui_start(TARGET_ATTACK, who, attack);
+    } else if (block >= 0) {
+        target_ui_start(TARGET_BLOCK, who, block);
+    } else if (dodge >= 0) {
+        target_ui_start(TARGET_DODGE, who, dodge);
+    } else if (recover >= 0) { /* nothing to choose: done at once */
+        Op op = { .type = OP_RECOVER_ACTION, .id = who, .action = recover };
+        ops_submit(&op);
+    }
+}
+
+static bool is_action(const char *id) {
+    return move_action_by_id(id) >= 0 || recover_action_by_id(id) >= 0 || attack_action_by_id(id) >= 0 ||
+           block_action_by_id(id) >= 0 || dodge_action_by_id(id) >= 0;
+}
+
 static void on_event(const RadialEvent *ev) {
     bool directions = ev->menu && strcmp(ev->menu, "direction") == 0;
     bool blocking = ev->menu && strcmp(ev->menu, "block") == 0;
@@ -212,20 +253,8 @@ static void on_event(const RadialEvent *ev) {
             if (strcmp(ev->id, "block.confirm") == 0) target_ui_block(toggled_dirs());
             break;
         }
-        int move = move_action_by_id(ev->id), recover = recover_action_by_id(ev->id);
-        int attack = attack_action_by_id(ev->id), block = block_action_by_id(ev->id);
-        int dodge = dodge_action_by_id(ev->id);
-        if (move >= 0) {
-            move_ui_start(actor, move);
-        } else if (attack >= 0) {
-            target_ui_start(TARGET_ATTACK, actor, attack);
-        } else if (block >= 0) {
-            target_ui_start(TARGET_BLOCK, actor, block);
-        } else if (dodge >= 0) {
-            target_ui_start(TARGET_DODGE, actor, dodge);
-        } else if (recover >= 0) { /* nothing to choose: done at once */
-            Op op = { .type = OP_RECOVER_ACTION, .id = actor, .action = recover };
-            ops_submit(&op);
+        if (is_action(ev->id)) {
+            radial_game_start_action(actor, ev->id);
         } else if (strcmp(ev->id, "char.create") == 0) { /* the creation steps, with this tile */
             Hex h = { ev->target.row, ev->target.col };
             cc_start(&h);

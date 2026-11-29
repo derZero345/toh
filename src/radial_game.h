@@ -25,6 +25,11 @@ bool radial_game_open(Vec2 p);
  * on the menu's own hex); false lets it go on as a normal right press, so a right click elsewhere reopens it. */
 bool radial_game_right_down(Vec2 p);
 void radial_game_close(void); /* Esc */
+/* An action of MOVE_ACTIONS, RECOVER_ACTIONS, ATTACK_ACTIONS, BLOCK_ACTIONS or DODGE_ACTIONS by id, for the action
+ * menu and the hotbar (hotbar.h). why: NULL = the character can start it now, else the reason. */
+const char *radial_game_action_why(uint32_t actor, const char *id);
+/* Starts it: the tile or target choice, or the Recover op at once. Does nothing when why isn't NULL. */
+void radial_game_start_action(uint32_t actor, const char *id);
 /* Opens menu (an attack's "direction" or a block's "block" ring, target_ui.h) on h; keeps the actor. */
 bool radial_game_open_menu(const char *menu, Hex h);
 /* Left button and motion from input.c; each true = the map must ignore it. */
