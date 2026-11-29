@@ -132,11 +132,25 @@ static const MenuItem HELP_ITEMS[] = {
     { "menu.help.controls", "Controls…", NULL, help_ui_open, NULL },
 };
 
+/* ---- Table (the GM): the table itself ---- */
+
+static bool table_shown(void) { return !session_is_client(); }
+static void run_delete_chars(void) { cmd_confirm_delete_all(true); }
+static void run_delete_walls(void) { cmd_confirm_delete_all(false); }
+static const char *chars_why_not(void) { return cmd_count(true) ? NULL : "No characters"; }
+static const char *walls_why_not(void) { return cmd_count(false) ? NULL : "No walls"; }
+
+static const MenuItem TABLE_ITEMS[] = {
+    { "menu.table.chars", "Delete all characters…", NULL, run_delete_chars, chars_why_not },
+    { "menu.table.walls", "Delete all walls…", NULL, run_delete_walls, walls_why_not },
+};
+
 /* ---- the groups, top to bottom ---- */
 
 static const MenuGroup GROUPS[] = {
     { "menu.file", "File >", FILE_ITEMS, N(FILE_ITEMS), NULL },
     { "menu.session", "Session >", SESSION_ITEMS, N(SESSION_ITEMS), NULL },
+    { "menu.table", "Table >", TABLE_ITEMS, N(TABLE_ITEMS), table_shown },
     { "menu.view", "View >", VIEW, N(VIEW), NULL },
     { "menu.help", "Help >", HELP_ITEMS, N(HELP_ITEMS), NULL },
 };

@@ -2577,7 +2577,7 @@ static void test_action_menu(void) {
     /* outside initiative the move entries are disabled */
     CHECK(radial_game_open(hex_center(hero->tile)) && !strcmp(radial_menu_id(), "actions"));
     CHECK(radial_game_actor() == hero->id);
-    CHECK(radial_part_point("ring.5", &x, &y) && !radial_part_point("ring.6", &x, &y)); /* five entries */
+    CHECK(radial_part_point("ring.6", &x, &y) && !radial_part_point("ring.7", &x, &y)); /* six entries: the GM also has Delete */
     CHECK(rad_click("ring.4") && radial_depth() == 1 && !strcmp(radial_submenu_id(), "major"));
     CHECK(rad_click("ring.1") && radial_is_open() && !move_ui_active()); /* Walk is disabled: nothing happens */
     radial_close();
@@ -2705,6 +2705,65 @@ static void test_action_menu(void) {
     CHECK(target_ui_click(to) && !target_ui_active() && hex_eq(hero->tile, to) && gh->dodges.count == 1);
     game_clear_initiative();
     radial_game_shutdown();
+}
+
+static bool t_click(const char *id, const char *part); /* the panel tests' click (below) */
+
+/* a top-level entry of a menu in RADIAL_MENUS */
+static const RadialEntry *menu_entry(const char *menu, const char *id) {
+    for (int m = 0; m < RADIAL_NMENUS; m++) {
+        if (strcmp(RADIAL_MENUS[m].id, menu)) continue;
+        for (int i = 0; i < RADIAL_MENUS[m].count; i++)
+            if (!strcmp(RADIAL_MENUS[m].entries[i].id, id)) return &RADIAL_MENUS[m].entries[i];
+    }
+    return NULL;
+}
+
+static void test_delete_entries(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    gh->winW = 1000;
+    gh->winH = 800;
+    radial_game_init();
+    radial_use_config(NULL, 0);
+    Entity *hero = add_character((Hex){ 4, 4 }, 3, "");
+    add_wall((Hex){ 6, 6 });
+    const RadialEntry *del = menu_entry("actions", "delete.actor"), *wall = menu_entry("tile", "delete.wall");
+    CHECK(del && !strcmp(del->visible_if, "gm") && wall && !strcmp(wall->enabled_if, "wall"));
+    /* the character */
+    CHECK(radial_game_open(hex_center(hero->tile)) && !strcmp(radial_menu_id(), "actions"));
+    rad_settle();
+    radial_emit_action(del);
+    panel_flush();
+    CHECK(dialog_is_open());
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && cmd_count(true) == 0);
+    panel_flush();
+    rad_settle();
+    /* the wall */
+    CHECK(radial_game_open(hex_center((Hex){ 6, 6 })) && !strcmp(radial_menu_id(), "tile"));
+    rad_settle();
+    radial_emit_action(wall);
+    panel_flush();
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && cmd_count(false) == 0);
+    panel_flush();
+    rad_settle();
+    /* the sheet's Delete… */
+    hero = add_character((Hex){ 4, 4 }, 3, "");
+    sheet_ui_open(hero->id);
+    panel_update(false);
+    CHECK(t_click(SHEET_PANEL, "sh.delete"));
+    panel_flush();
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && cmd_count(true) == 0);
+    panel_update(false);
+    panel_flush();
+    CHECK(!panel_find(SHEET_PANEL)); /* its character is gone */
+    radial_game_shutdown();
+    reset_table();
 }
 
 /* Recover and Full Recover (recover.h): the turn rules of move actions, a stamina stat and room to recover */
@@ -3803,7 +3862,7 @@ static void test_radial_menu(void) {
     CHECK(radial_open("tile", &tg, 500, 400) && radial_is_open() && !strcmp(radial_menu_id(), "tile"));
     CHECK(radial_update(0)); /* it animates in */
     CHECK(radial_part_point("ring.6", &x, &y));          /* the GM entry: the GM sees it */
-    CHECK(radial_part_point("ring.7", &x, &y) && !radial_part_point("ring.8", &x, &y) && !radial_part_point("parent.1", &x, &y));
+    CHECK(radial_part_point("ring.8", &x, &y) && !radial_part_point("ring.9", &x, &y) && !radial_part_point("parent.1", &x, &y));
     CHECK(!radial_part_point("ring.0", &x, &y) && !radial_part_point("ring.x", &x, &y));
     CHECK(radial_part_point("ring.1", &x, &y) && near(x, 500, 0.5f) && y < 400); /* the first one is at the top */
     CHECK(radial_part_point("center", &x, &y) && near(x, 500, 0.01f) && near(y, 400, 0.01f));
@@ -4725,6 +4784,38 @@ static void test_menu_file(void) {
     panel_flush();
 }
 
+static void test_table_menu(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    add_wall((Hex){ 1, 1 });
+    add_wall((Hex){ 1, 2 });
+    open_group("menu.table");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.walls"));
+    panel_flush();
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && cmd_count(false) == 0);
+    panel_flush();
+    /* greyed out without characters */
+    open_group("menu.table");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.chars"));
+    panel_flush();
+    CHECK(!dialog_is_open());
+    panel_close_all();
+    panel_flush();
+    /* players don't get the group */
+    stub_client = true;
+    menu_ui_toggle(0, 40);
+    panel_update(false);
+    HudRect r;
+    CHECK(!panel_part_rect(MENU_PANEL, "menu.table", &r));
+    panel_close_all();
+    panel_flush();
+    stub_client = false;
+    reset_table();
+}
+
 /* ---- Host and Join dialogs (B3) ---- */
 
 static bool t_type_text(const void *arg) { return hud_text_input((const char *)arg); }
@@ -5499,6 +5590,7 @@ int main(void) {
     test_evasion_stat();
     test_radial_toggle();
     test_action_menu();
+    test_delete_entries();
     test_claim_entry();
     test_settings();
     test_hud_surfaces();
@@ -5516,6 +5608,7 @@ int main(void) {
     test_question_card();
     test_menu();
     test_menu_file();
+    test_table_menu();
     test_host_dialog();
     test_join_dialog();
     test_session_chip();

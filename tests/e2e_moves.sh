@@ -26,7 +26,7 @@ timeout 60 ./toh --size 600x500 --auto-file "$icon" \
     --exec "@click 300 220" --exec ":c speed 4 maxstamina 8" --exec "@wait 5" --exec "@click 300 220" \
     --exec ":i" --exec ":i next" --exec "@click 500 60" --exec "@wait 5" --exec "@shot $out/before.png" \
     --exec "@rclick 300 220" --exec "@wait 20" \
-    --exec "@radialpoint center $out/c" --exec "@radialpoint ring.5 $out/a5" --exec "@radialpoint ring.6 $out/a6" \
+    --exec "@radialpoint center $out/c" --exec "@radialpoint ring.6 $out/a6" --exec "@radialpoint ring.7 $out/a7" \
     --exec "@clickradial ring.4" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
     --exec "@move 300 150" --exec "@wait 5" --exec "@shot $out/choosing.png" \
     --exec "@click 300 150" --exec "@wait 5" --exec "@click 500 60" --exec "@wait 5" --exec "@shot $out/declared.png" \
@@ -34,13 +34,13 @@ timeout 60 ./toh --size 600x500 --auto-file "$icon" \
     --exec "@key escape" --exec "@wait 20" \
     --exec ":i next" --exec ":i next" --exec "@wait 5" --exec "@shot $out/moved.png" \
     --exec "@rclick 300 150" --exec "@wait 20" \
-    --exec "@radialpoint ring.5 $out/b5" --exec "@radialpoint ring.6 $out/b6" \
+    --exec "@radialpoint ring.6 $out/b6" --exec "@radialpoint ring.7 $out/b7" \
     --exec "@key escape" --exec "@wait 20" --exec "@logfile $out/log.txt" \
     --exec "@rclick 300 220" --exec "@wait 20" --exec "@radialpoint ring.6 $out/t6" \
     --exec "@key escape" --exec "@wait 20" \
     --exec "@quit" > "$out/toh.log" 2>&1 || fail "toh exited with status $? (see $out/toh.log)"
 
-[ -s "$out/a5" ] && [ ! -s "$out/a6" ] || fail "a right click on the character did not open its action menu (see $out/toh.log)"
+[ -s "$out/a6" ] && [ ! -s "$out/a7" ] || fail "a right click on the character did not open its action menu (see $out/toh.log)"
 differ "$out/before.png" "$out/choosing.png" 300 185 || fail "choosing a tile for Walk shows no range or path"
 differ "$out/before.png" "$out/declared.png" 300 150 || fail "the declared Walk shows no faded copy on the new tile"
 [ -s "$out/d5" ] || fail "the token's own tile does not open its action menu while the Walk waits"
@@ -48,7 +48,7 @@ grep -q "declares Walk" "$out/log.txt" || fail "the Walk was not declared (see $
 grep -q "Walk to \[" "$out/log.txt" || fail "the Walk did not resolve (see $out/log.txt)"
 differ "$out/declared.png" "$out/moved.png" 300 220 || fail "the character is still on its old tile after the resolution"
 differ "$out/declared.png" "$out/moved.png" 300 150 || fail "the character did not appear on the new tile"
-[ -s "$out/b5" ] && [ ! -s "$out/b6" ] || fail "the character's action menu did not open on its new tile"
+[ -s "$out/b6" ] && [ ! -s "$out/b7" ] || fail "the character's action menu did not open on its new tile"
 [ -s "$out/t6" ] || fail "the old tile did not get the tile menu (the character did not move)"
 
 # test mode (:tm): without initiative, Walk works and the TEST MODE label shows at the top of the map

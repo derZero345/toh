@@ -2,6 +2,7 @@
 #include "sheet_ui.h"
 
 #include "app.h"
+#include "commands.h"
 #include "dialog.h"
 #include "hud_create.h"
 #include "hud_game.h"
@@ -60,9 +61,14 @@ static const HudElement NUMS2[] = {
     NUMF("sh.init", 80), NAME("sh.l.et", "ET", 30), NUMF("sh.et", 60),
 };
 static const HudElement STATS[] = { { .type = HUD_LABEL, .key = "sh.stats", .width = 476, .lines = 3 } };
+static const HudElement OWNER_QUICK[] = { /* the owner's: no Delete… */
+    { .type = HUD_BUTTON, .key = "sh.hp", .accent = HUD_ACCENT_RED, .label = "Change HP…", .width = 150 },
+    { .type = HUD_BUTTON, .key = "sh.st", .accent = HUD_ACCENT_GREEN, .label = "Change stamina…", .width = 150 },
+};
 static const HudElement QUICK[] = {
     { .type = HUD_BUTTON, .key = "sh.hp", .accent = HUD_ACCENT_RED, .label = "Change HP…", .width = 150 },
     { .type = HUD_BUTTON, .key = "sh.st", .accent = HUD_ACCENT_GREEN, .label = "Change stamina…", .width = 150 },
+    { .type = HUD_BUTTON, .key = "sh.delete", .accent = HUD_ACCENT_RED, .label = "Delete…", .width = 120 },
 };
 static const HudElement STATUS[] = { { .type = HUD_LABEL, .key = "sh.status", .width = 476, .lines = 2 } };
 static const HudElement GM_BUTTONS[] = {
@@ -83,7 +89,7 @@ static const HudElement VIEW_BUTTONS[] = {
 static const HudRow GM_ROWS[] = { ROW(HEAD),    ROW(NAMEROW), ROW(OWNERROW), ROW(PARTYROW),
                                   ROW(SIZEROW), ROW(ATTRS),   ROW(NUMS1),    ROW(NUMS2),
                                   ROW(QUICK),   ROW(STATUS),  ROW(GM_BUTTONS) };
-static const HudRow OWNER_ROWS[] = { ROW(HEAD), ROW(NAMEROW), ROW(STATS), ROW(QUICK), ROW(STATUS),
+static const HudRow OWNER_ROWS[] = { ROW(HEAD), ROW(NAMEROW), ROW(STATS), ROW(OWNER_QUICK), ROW(STATUS),
                                      ROW(OWNER_BUTTONS) };
 static const HudRow VIEW_ROWS[] = { ROW(HEAD), ROW(STATS), ROW(VIEW_BUTTONS) };
 #define N(a) ((int)(sizeof(a) / sizeof((a)[0])))
@@ -159,6 +165,7 @@ static void publish(Panel *p) {
     hud_set_button("sh.close", "Close", true, NULL);
     hud_set_button("sh.hp", "Change HP…", true, NULL);
     hud_set_button("sh.st", "Change stamina…", e->maxStamina > 0, "No stamina");
+    hud_set_button("sh.delete", "Delete…", true, NULL);
 }
 
 static void apply(void) {
@@ -343,6 +350,7 @@ void sheet_ui_event(const HudEvent *ev) {
         } else if (!strcmp(k, "sh.picture")) gfx_request_icon(D.id);
         else if (!strcmp(k, "sh.players")) owners_open();
         else if (!strcmp(k, "sh.parties")) parties_open();
+        else if (!strcmp(k, "sh.delete")) cmd_confirm_delete_character(D.id);
         else if (!strcmp(k, "sh.hp") || !strcmp(k, "sh.st")) {
             HudRect r;
             if (panel_part_rect(SHEET_PANEL, k, &r))

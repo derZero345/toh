@@ -193,6 +193,7 @@ opens at the right edge of the map (it doesn't block it) with the picture, `Mao 
 | Max HP, Max stamina | `:c maxhealth`, `:c maxstamina` |
 | Speed, Initiative, ET | `:c speed`, `:c initiative`, `:c evasion` |
 | **Change picture…** (at once) | `:c icon` |
+| **Delete…** (asks first) | deleting one character (section 4, **Delete**) |
 | **Change HP…**, **Change stamina…** (at once) | the HP / stamina popup (see **Without typing**) |
 | Owner (**Players…**: a list of the players and **Nobody (GM)**; empty = nobody) | `:c owner` |
 | Party (**Parties…**: the existing parties and **No party**; empty = no party) | `:c party` |
@@ -317,12 +318,21 @@ open and closes with ✕, Esc or **Close**.
 
 `:c delete` (or `:c d`) deletes **every character on the table**, not just the selected ones.
 
+**One character:** **Delete…** in its action menu (or its character sheet) asks "Delete Mao?" (**Delete** /
+**Cancel**); the sheet then closes. **All of them:** ☰ → **Table** → **Delete all characters…** ("Delete all 12
+characters?"; greyed out without characters: "No characters"). Deleting changes the selection, initiative and
+declarations the same way `:c delete` does; `:c delete` itself still doesn't ask.
+
 ## 5. Walls
 
 1. Select the tiles (Ctrl + click / Ctrl + drag).
 2. `:w` and choose an image in the file dialog.
 
 `:w delete` (also `:e delete`) deletes **every wall on the table**.
+
+**One wall:** right click it (Drag tool): **Delete the wall…** asks "Delete the wall on [3|4]?" (greyed out
+without a wall: "No wall here"). **All of them:** ☰ → **Table** → **Delete all walls…** ("Delete all 40 walls?";
+greyed out without walls: "No walls"). `:w delete` still doesn't ask.
 
 ## 6. Moving characters
 
@@ -653,7 +663,8 @@ inside the window near the edges.
 On a character you control (you: every character; players: their own) the menu is the character's action menu
 (below). A tile with another character gets a slightly different menu than an empty one. The menu of a tile
 without a character has **Create character** (only for you; greyed out on a wall: "Needs an empty tile"): it starts
-the creation steps with that tile (section 4). The menu of someone else's character has **Character sheet** (for
+the creation steps with that tile (section 4), and **Delete the wall…** (only for you; greyed out without a wall:
+"No wall here") deletes the wall on that tile after asking (section 5). The menu of someone else's character has **Character sheet** (for
 players greyed out unless they share a party with it: "Not in a party with your characters"). Players also see
 **Claim (ask the GM)** in the menu of a character they don't control (greyed out when it has an owner: "It already
 has an owner"); you never see it. The other entries are placeholders: choosing one writes
@@ -666,7 +677,7 @@ keyboard-only play can't open it.
 
 Right click a character you control. If several share the tile, the menu is for the selected one, else the one
 whose turn it is, else the first. While a declared move waits, it opens both on the token and on the faded copy.
-Its five entries, clockwise from the top:
+Its five entries (six for you: **Delete…** comes last), clockwise from the top:
 
 | Entry | Color | What it holds |
 |---|---|---|
@@ -675,6 +686,7 @@ Its five entries, clockwise from the top:
 | Mental action | violet (#80537E) | nothing yet: greyed out, "Nothing to choose here" |
 | Major action | blue (#355C85) | Walk, Run, Crawl, Full Recover, Attack (a submenu: Test attack), Block (a submenu: Test block, Test block range 1), Dodge |
 | Take back | grey (#5E5E5E) | takes back the character's last declaration (see **Rounds** in section 8) |
+| Delete… | red | only for you: deletes the character after asking (section 4) |
 
 The move and recover actions, attacks, blocks and their rules are in section 6. The centre button closes the menu.
 
@@ -853,6 +865,7 @@ hovered.
 | Session | Host a table… / Join a table… | `:host` / `:join` (dialogs, section 13) |
 | Session | Players… | the Players panel (section 14) |
 | Session | Show the join code / Stop hosting… / Leave the table… | the Host dialog / `:unhost` / `:leave` (they ask first) |
+| Table (only for you) | Delete all characters… / Delete all walls… | `:c delete` / `:w delete`, but they ask first (sections 4 and 5) |
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |

@@ -50,6 +50,7 @@ static const RadialEntry TILE[] = {
     SUBMENU("menu.b", "Menu B", HUD_ACCENT_VIOLET, SUB_B),
     ACTION("action.gm", "GM action", HUD_ACCENT_GREY, .visible_if = "gm"),
     ACTION("char.create", "Create character", HUD_ACCENT_GREEN, .visible_if = "gm", .enabled_if = "!occupied"),
+    ACTION("delete.wall", "Delete the wall…", HUD_ACCENT_RED, .visible_if = "gm", .enabled_if = "wall"),
 };
 
 /* a hex with a character on it */
@@ -106,6 +107,7 @@ static const RadialEntry ACTIONS[] = {
       .kind = RADIAL_SUBMENU }, /* no mental actions yet */
     SUBMENU("major", "Major action", HUD_ACCENT_MAJOR, MAJOR),
     ACTION("take_back", "Take back the last declaration", HUD_ACCENT_INFO, .enabled_if = "take_back"),
+    ACTION("delete.actor", "Delete…", HUD_ACCENT_RED, .visible_if = "gm"),
 };
 
 /* an attack's direction (attacks.h), opened on the attacked tile; clockwise from the top. The ids are
