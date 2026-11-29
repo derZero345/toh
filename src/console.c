@@ -1073,7 +1073,7 @@ void console_command(const char *raw) {
     else if (!strcmp(cmd, "entity") || !strcmp(cmd, ":e"))      cmd_entity(&a);
     else if (!strcmp(cmd, "help") || !strcmp(cmd, ":h"))        cmd_help(&a);
     else if (!strcmp(cmd, "roll") || !strcmp(cmd, ":r"))        cmd_roll(&a);
-    else if (!strcmp(cmd, "grid") || !strcmp(cmd, ":g"))        submit_simple(OP_GRID_ORIENTATION);
+    else if (!strcmp(cmd, "grid") || !strcmp(cmd, ":g"))        cmd_grid_toggle();
     else if (!strcmp(cmd, "gamemaster") || !strcmp(cmd, ":gm")) cmd_game_master_toggle();
     else if (!strcmp(cmd, "host") || !strcmp(cmd, ":host")) {
         bool direct = a.argc > 1 && !strcmp(a.argv[1], "--direct");

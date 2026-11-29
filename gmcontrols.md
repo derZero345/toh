@@ -714,6 +714,10 @@ Players can jump to waypoints but not create or delete them.
 | `:b <file.png>` | Use that file as the background |
 | `:g` | Switch between flat and pointy hexagons (unstable) |
 
+**Without typing:** ☰ → **Table** → **Background picture…** (as `:b`), **Remove the background** (for everyone;
+greyed out without one: "No background"), and **Switch to pointy hexes (unstable)** / **Switch to flat hexes
+(unstable)** (as `:g`).
+
 ## 13. Hosting a session
 
 **The start screen.** The game opens on a start screen: **Play** (or Enter / Esc) goes to the map, **Host a table…**
@@ -870,6 +874,7 @@ hovered.
 | Session | Players… | the Players panel (section 14) |
 | Session | Show the join code / Stop hosting… / Leave the table… | the Host dialog / `:unhost` / `:leave` (they ask first) |
 | Table (only for you) | Delete all characters… / Delete all walls… | `:c delete` / `:w delete`, but they ask first (sections 4 and 5) |
+| Table (only for you) | Background picture… / Remove the background / Switch to pointy (flat) hexes (unstable) | `:b` / no background for everyone (no command) / `:g` (section 12) |
 | View | Show / Hide the log | the log button (section 1) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |

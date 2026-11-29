@@ -139,3 +139,15 @@ void cmd_confirm_delete_wall(Hex h) {
         return;
     }
 }
+
+/* ---- the table ---- */
+
+void cmd_background_remove(void) {
+    Op op = { .type = OP_SET_BACKGROUND }; /* image NULL: none */
+    ops_submit(&op);
+}
+
+void cmd_grid_toggle(void) {
+    Op op = { .type = OP_GRID_ORIENTATION };
+    ops_submit(&op);
+}

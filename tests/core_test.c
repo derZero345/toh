@@ -4818,6 +4818,43 @@ static void test_table_menu(void) {
     reset_table();
 }
 
+static void test_table_background(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    /* the picture: the PNG dialog for the background */
+    stub_file_requests = 0;
+    open_group("menu.table");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.bg") && stub_file_requests == 1 && stub_file_kind == ACTION_BACKGROUND);
+    panel_flush();
+    /* removing: greyed out without one; with one it sends OP_SET_BACKGROUND without an image */
+    gh->backgroundImage = NULL;
+    open_group("menu.table");
+    Texture *fake = vkr_texture_create(2, 2, NULL, false);
+    gfx_set_background_texture(fake);
+    CHECK(stub_background == fake);
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.nobg") && stub_background == fake); /* greyed out: gh has none */
+    panel_close_all();
+    panel_flush();
+    gh->backgroundImage = fake;
+    open_group("menu.table");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.nobg") && stub_background == NULL);
+    gh->backgroundImage = NULL;
+    vkr_texture_release(fake);
+    panel_close_all();
+    panel_flush();
+    /* the grid */
+    bool flat = gh->isFlat;
+    open_group("menu.table");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.grid") && gh->isFlat != flat);
+    panel_close_all();
+    panel_flush();
+    cmd_grid_toggle();
+    CHECK(gh->isFlat == flat);
+    reset_table();
+}
+
 /* ---- Host and Join dialogs (B3) ---- */
 
 static bool t_type_text(const void *arg) { return hud_text_input((const char *)arg); }
@@ -5690,6 +5727,7 @@ int main(void) {
     test_menu();
     test_menu_file();
     test_table_menu();
+    test_table_background();
     test_host_dialog();
     test_join_dialog();
     test_session_chip();

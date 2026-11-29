@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check of the ☰ menu: ☰ opens it, View > Hide the HUD hides the HUD, a click outside closes it,
-# View > Parties… opens the Parties panel, Table > Delete all walls… asks and deletes them.
+# View > Parties… opens the Parties panel, Table > Delete all walls… asks and deletes them, Table > Switch to …
+# hexes turns the grid.
 # Opens a window (needs Wayland or X11).
 # Usage: tests/e2e_menu.sh   (or: make e2e)
 set -euo pipefail
@@ -53,5 +54,12 @@ run --auto-file resources/images/toolIcons/area.png --exec "@wait 30" --exec "@c
 [ -s "$out/del.txt" ] || fail "Delete all walls… did not ask"
 occupied "$out/walls.png" 300 200 || fail "no wall to delete (see $out/toh.log)"
 ! occupied "$out/nowalls.png" 300 200 || fail "Delete all walls… left the wall"
+
+# ☰ → Table → Switch to … hexes: the grid turns (the same tile's centre moves); the wait first, as above
+run --exec "@wait 30" --exec "@shot $out/grid-before.png" --exec "@click 16 16" --exec "@wait 2" \
+    --exec "@clickpanel menu menu.table" --exec "@wait 2" --exec "@shot $out/grid-menu.png" \
+    --exec "@clickpanel menu.sub menu.table.grid" --exec "@wait 5" --exec "@shot $out/grid-after.png"
+[ "$(magick compare -metric AE "$out/grid-before.png" "$out/grid-after.png" null: 2>&1 | cut -d' ' -f1)" != 0 ] \
+    || fail "Switch to … hexes did not change the grid"
 
 echo "e2e menu: OK"

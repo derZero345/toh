@@ -139,10 +139,18 @@ static void run_delete_chars(void) { cmd_confirm_delete_all(true); }
 static void run_delete_walls(void) { cmd_confirm_delete_all(false); }
 static const char *chars_why_not(void) { return cmd_count(true) ? NULL : "No characters"; }
 static const char *walls_why_not(void) { return cmd_count(false) ? NULL : "No walls"; }
+static void run_background(void) { gfx_request_file(ACTION_BACKGROUND, NULL, 0, 0, 0, 0, 0, NULL, NULL, NULL); }
+static const char *nobg_why_not(void) { return gh->backgroundImage ? NULL : "No background"; }
+static void grid_label(char *o, size_t c) {
+    snprintf(o, c, "%s", gh->isFlat ? "Switch to pointy hexes (unstable)" : "Switch to flat hexes (unstable)");
+}
 
 static const MenuItem TABLE_ITEMS[] = {
     { "menu.table.chars", "Delete all characters…", NULL, run_delete_chars, chars_why_not },
     { "menu.table.walls", "Delete all walls…", NULL, run_delete_walls, walls_why_not },
+    { "menu.table.bg", "Background picture…", NULL, run_background, NULL },
+    { "menu.table.nobg", "Remove the background", NULL, cmd_background_remove, nobg_why_not },
+    { "menu.table.grid", NULL, grid_label, cmd_grid_toggle, NULL },
 };
 
 /* ---- the groups, top to bottom ---- */

@@ -24,4 +24,8 @@ void cmd_confirm_delete_all(bool characters);
 void cmd_confirm_delete_character(uint32_t id);
 void cmd_confirm_delete_wall(Hex h);
 
+/* ---- the table (the GM) ---- */
+void cmd_background_remove(void); /* no background, for everyone */
+void cmd_grid_toggle(void);       /* :g: flat / pointy hexes, for everyone (unstable) */
+
 #endif
