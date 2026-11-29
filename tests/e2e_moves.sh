@@ -36,7 +36,7 @@ timeout 60 ./toh --size 600x640 --auto-file "$icon" \
     --exec "@rclick 300 289" --exec "@wait 20" \
     --exec "@radialpoint ring.6 $out/b6" --exec "@radialpoint ring.7 $out/b7" \
     --exec "@key escape" --exec "@wait 20" --exec "@logfile $out/log.txt" \
-    --exec "@rclick 300 359" --exec "@wait 20" --exec "@radialpoint ring.6 $out/t6" \
+    --exec "@rclick 300 359" --exec "@wait 20" --exec "@radialpoint ring.5 $out/t5" --exec "@radialpoint ring.6 $out/t6" \
     --exec "@key escape" --exec "@wait 20" \
     --exec "@quit" > "$out/toh.log" 2>&1 || fail "toh exited with status $? (see $out/toh.log)"
 
@@ -49,7 +49,8 @@ grep -q "Walk to \[" "$out/log.txt" || fail "the Walk did not resolve (see $out/
 differ "$out/declared.png" "$out/moved.png" 300 359 || fail "the character is still on its old tile after the resolution"
 differ "$out/declared.png" "$out/moved.png" 300 289 || fail "the character did not appear on the new tile"
 [ -s "$out/b6" ] && [ ! -s "$out/b7" ] || fail "the character's action menu did not open on its new tile"
-[ -s "$out/t6" ] || fail "the old tile did not get the tile menu (the character did not move)"
+# the GM's tile menu has five entries, the action menu six
+[ -s "$out/t5" ] && [ ! -s "$out/t6" ] || fail "the old tile did not get the tile menu (the character did not move)"
 
 # test mode (:tm): without initiative, Walk works and the TEST MODE label shows at the top of the map
 timeout 60 ./toh --size 600x640 --auto-file "$icon" \

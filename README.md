@@ -41,7 +41,7 @@ in the Java version.
 |---|---|
 | Left click (or Enter in keyboard mode) | select tile / entity |
 | Right click (or Right-Shift + Enter) | tool action (drag start, measure point, place attack) |
-| Right click without moving (Drag tool) | tile menu: a ring of entries around the tile; Esc / click outside closes; the GM's Create character on empty tiles |
+| Right click without moving (Drag tool) | your character: its actions; another character: sheet, claim, centre; a tile: centre, dice (GM: create character, delete the wall, waypoint); Esc / click outside closes |
 | Session chip (top right) | while hosting or at a table: the state; click for Players…, the join code, Stop hosting… or Leave the table… |
 | Question card (top right) | yes/no questions (claims, players' new characters, creating on several tiles): No / Yes, or the Y / N keys; typing y / n in the console still works |
 | Right click an unowned character → Claim (ask the GM) | ask the GM for it (players) |

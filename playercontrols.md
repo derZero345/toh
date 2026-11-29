@@ -225,8 +225,10 @@ around it. On your own character it is the character's action menu (section 2).
 - Hover an entry to see its name. A greyed-out entry can't be used right now; hovering it says why.
 - **Esc**, a click outside or another right click closes the menu. A right click on another tile opens it there.
 
-On someone else's character the menu has **Character sheet**: read-only, and greyed out unless you share a party
-with it. On a character without an owner, **Claim (ask the GM)** asks the GM for it (section 7). The other entries are placeholders: choosing one writes `Menu: <entry> on [row|col]` to the log.
+**Right-click** your character for its actions. On someone else's character: **Character sheet** (read-only, and
+greyed out unless you share a party with it), **Claim (ask the GM)** (on a character without an owner; it asks the
+GM for it, section 7) and **Centre the view here**. On an empty tile: **Centre the view here** and **Roll dice…**
+(the dice tray).
 
 ## 10. Other useful commands
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# End-to-end check of the radial menu: a right click on a tile opens it, a submenu ring grows around the shrunk
-# parent with the opener highlighted, Esc closes it, a right drag (panning) doesn't open it, a right click on
-# another tile moves it there and a right click on it closes it. Opens a window
-# (needs Wayland or X11) and uses ImageMagick.
+# End-to-end check of the radial menu: a right click on a character opens its action menu, a submenu ring (Major
+# action; test mode makes its entries usable) grows around the shrunk parent with the opener highlighted, Esc
+# closes it, a right drag (panning) doesn't open it, a right click on another tile moves it there and a right click
+# on it closes it. Opens a window (needs Wayland or X11) and uses ImageMagick.
 # Usage: tests/e2e_radial.sh   (or: make e2e)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,12 +21,14 @@ beside() { awk -v x="$1" -v y="$2" -v cx="$3" -v cy="$4" -v d="$5" 'BEGIN {
 dark() { awk -v s="$(rgb "$@")" 'BEGIN { split(s, c, " "); exit !(c[1] < 0.3 && c[2] < 0.3 && c[3] < 0.3) }'; }
 blue() { awk -v s="$(rgb "$@")" 'BEGIN { split(s, c, " "); exit !(c[3] > c[1] + 0.1 && c[3] < 0.7) }'; }
 
-timeout 60 ./toh --size 600x500 \
+pic=resources/images/toolIcons/area.png
+timeout 60 ./toh --size 600x500 --auto-file "$pic" \
+    --exec "@click 300 220" --exec ":c speed 4" --exec ":tm on" --exec "@wait 5" --exec "@click 500 60" --exec "@wait 5" \
     --exec "@rclick 300 220" --exec "@wait 20" \
     --exec "@radialpoint ring.1 $out/r1" --exec "@radialpoint ring.2 $out/r2" --exec "@radialpoint center $out/c" \
     --exec "@shot $out/open.png" \
-    --exec "@clickradial ring.3" --exec "@wait 20" \
-    --exec "@radialpoint ring.1 $out/s1" --exec "@radialpoint parent.3 $out/p3" --exec "@move 590 490" \
+    --exec "@clickradial ring.4" --exec "@wait 20" \
+    --exec "@radialpoint ring.1 $out/s1" --exec "@radialpoint parent.4 $out/p4" --exec "@move 590 490" \
     --exec "@wait 2" --exec "@shot $out/sub.png" \
     --exec "@key escape" --exec "@wait 20" --exec "@shot $out/closed.png" \
     --exec "@rdown 300 220" --exec "@rdrag 330 240" --exec "@rdrag 360 260" --exec "@rup 360 260" \
@@ -37,15 +39,15 @@ timeout 60 ./toh --size 600x500 \
     --exec "@quit" > "$out/toh.log" 2>&1 || fail "toh exited with status $? (see $out/toh.log)"
 
 [ -s "$out/r1" ] || fail "the right click opened no menu (see $out/toh.log)"
-[ -s "$out/s1" ] && [ -s "$out/p3" ] || fail "the submenu did not open (see $out/toh.log)"
+[ -s "$out/s1" ] && [ -s "$out/p4" ] || fail "the submenu did not open (see $out/toh.log)"
 read -r cx cy < "$out/c"
 r1=$(beside $(cat "$out/r1") $cx $cy 16)
 r2=$(beside $(cat "$out/r2") $cx $cy 16)
 s1=$(beside $(cat "$out/s1") $cx $cy 20)
-p3=$(beside $(cat "$out/p3") $cx $cy 12)
+p4=$(beside $(cat "$out/p4") $cx $cy 12)
 dark "$out/open.png" $r1 || fail "the menu's ring is not drawn"
 dark "$out/sub.png" $s1 || fail "the submenu's ring is not drawn"
-blue "$out/sub.png" $p3 || fail "the segment that opened the submenu is not highlighted"
+blue "$out/sub.png" $p4 || fail "the segment that opened the submenu is not highlighted"
 ! dark "$out/closed.png" $s1 || fail "Esc did not close the menu"
 ! dark "$out/closed.png" $r2 || fail "Esc did not close the menu"
 ! dark "$out/dragged.png" $r2 || fail "a right drag opened the menu"

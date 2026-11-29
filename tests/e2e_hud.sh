@@ -58,7 +58,7 @@ timeout 60 ./toh --size 900x650 --auto-file "$icon" \
     --exec "@click $P" --exec "@wait 5" --exec "@shot $out/placed.png" \
     --exec "@hudrect plus $out/plus" --exec "@click $P" --exec ":c hp 0" \
     --exec "@clickhud plus" --exec "@wait 3" --exec "@type Gone" --exec "@clickhud cc.cancel" --exec "@wait 3" \
-    --exec "@rclick $R" --exec "@wait 20" --exec "@clickradial ring.7" --exec "@wait 5" \
+    --exec "@rclick $R" --exec "@wait 20" --exec "@clickradial ring.3" --exec "@wait 5" \
     --exec "@type Orc" --exec "@wait 2" --exec "@clickhud cc.next" --exec "@wait 3" --exec "@clickhud cc.next" \
     --exec "@wait 3" --exec "@clickhud cc.next" --exec "@wait 3" --exec "@clickhud cc.picture" --exec "@wait 3" \
     --exec "@clickhud cc.next" --exec "@wait 3" --exec "@clickhud cc.next" --exec "@wait 5" \

@@ -697,16 +697,15 @@ inside the window near the edges.
 | Right click another tile | Close the menu and open it on that tile |
 
 On a character you control (you: every character; players: their own) the menu is the character's action menu
-(below). A tile with another character gets a slightly different menu than an empty one. The menu of a tile
-without a character has **Create character** (only for you; greyed out on a wall: "Needs an empty tile"): it starts
-the creation steps with that tile (section 4), and **Delete the wall…** (only for you; greyed out without a wall:
-"No wall here") deletes the wall on that tile after asking (section 5), and **Make a waypoint here…** (only for you)
-names a waypoint on that tile (section 11). The menu of someone else's character has **Character sheet** (for
-players greyed out unless they share a party with it: "Not in a party with your characters"). Players also see
-**Claim (ask the GM)** in the menu of a character they don't control (greyed out when it has an owner: "It already
-has an owner"); you never see it. The other entries are placeholders: choosing one writes
-`Menu: <entry> on [row|col]` to the log. "Action 3" (and "Option A4" in Menu A) needs something on the tile, and
-"GM action" is only shown to you. While the menu is open, a left click never reaches the map (outside
+(below). The menu of a tile without a character (an empty tile or a wall), clockwise from the top, has **Centre
+the view here**, **Roll dice…** (opens the dice tray, section 9), **Create character** (greyed out on a wall:
+"Needs an empty tile"; it starts the creation steps with that tile, section 4), **Delete the wall…** (greyed out
+without a wall: "No wall here"; it deletes the wall on that tile after asking, section 5) and **Make a waypoint
+here…** (names a waypoint on that tile, section 11). Players see only the first two. On a character they don't
+control, players get **Character sheet** (greyed out unless they share a party with it: "Not in a party with your
+characters"), **Claim (ask the GM)** (greyed out when it has an owner: "It already has an owner") and **Centre the
+view here**; you control every character, so you get its action menu instead. These two menus have no centre
+button. While the menu is open, a left click never reaches the map (outside
 the menu it only closes it), and the mouse wheel and the pointer over the menu don't either. The menu needs a mouse:
 keyboard-only play can't open it.
 
