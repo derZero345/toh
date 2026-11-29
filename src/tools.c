@@ -73,6 +73,12 @@ Rect toolbox_log_rect(const Toolbox *tb, int strip_h) {
     return (Rect){ 1, strip_h - tb->size + 1, tb->size - 2, tb->size - 2 };
 }
 
+Rect toolbox_dice_rect(const Toolbox *tb, int strip_h) {
+    Rect r = toolbox_log_rect(tb, strip_h);
+    r.y -= tb->size;
+    return r;
+}
+
 static bool layout_gm = true; /* the last toolbox_layout's */
 
 void toolbox_layout(Toolbox *tb, bool gm) {

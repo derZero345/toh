@@ -23,6 +23,7 @@
 #include "session.h"
 #include "textwrap.h"
 #include "top_labels.h"
+#include "dice_ui.h"
 #include "wall_tool.h"
 
 #include <math.h>
@@ -1144,6 +1145,15 @@ static void draw_toolbox(void) {
         dr_line(lx, ly, lx + lr.w * (i == 2 ? 0.4f : 0.6f), ly, fmaxf(1.5f, lr.h / 14.0f), ink);
     }
     if (gh->console.logView) dr_stroke_rect(lr.x, lr.y, lr.w, lr.h, 2, COLOR_BLUE);
+    /* the die button (dice_ui.h): a die face with five pips */
+    Rect dr = toolbox_dice_rect(tb, (int)h);
+    float m = dr.w * 0.18f, side = dr.w - 2 * m, pip = fmaxf(2.0f, side / 7.0f);
+    dr_stroke_rect(dr.x + m, dr.y + m, side, side, fmaxf(1.5f, dr.h / 14.0f), ink);
+    static const float PIPS[5][2] = { { 0.25f, 0.25f }, { 0.75f, 0.25f }, { 0.5f, 0.5f }, { 0.25f, 0.75f },
+                                      { 0.75f, 0.75f } };
+    for (int i = 0; i < 5; i++)
+        dr_fill_oval(dr.x + m + side * PIPS[i][0] - pip / 2, dr.y + m + side * PIPS[i][1] - pip / 2, pip, pip, ink);
+    if (dice_ui_open()) dr_stroke_rect(dr.x, dr.y, dr.w, dr.h, 2, COLOR_BLUE);
     dr_clear_clip();
 }
 

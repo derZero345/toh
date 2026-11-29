@@ -284,6 +284,7 @@ void toolbox_layout(Toolbox *tb, bool gm); /* places the shown tools one square 
 Rect toolbox_menu_rect(const Toolbox *tb); /* the ☰ button: the top square of the toolbox strip */
 /* The log button: the bottom square of the toolbox strip, which is strip_h high. */
 Rect toolbox_log_rect(const Toolbox *tb, int strip_h);
+Rect toolbox_dice_rect(const Toolbox *tb, int strip_h); /* the die button: the square above the log button */
 
 bool measure_line(Measure *m, Vec2 *a, Vec2 *b);
 bool measure_finish(Measure *m); /* true => all measurements were cleared */

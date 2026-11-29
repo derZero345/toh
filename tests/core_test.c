@@ -48,6 +48,7 @@
 #include "top_labels.h"
 #include "init_view.h"
 #include "init_ui.h"
+#include "dice_ui.h"
 
 #include <limits.h>
 #include <math.h>
@@ -5980,6 +5981,44 @@ static void test_cmd_roll(void) {
     dice_history_clear();
 }
 
+static bool t_focus_dice(const void *arg) { return hud_focus((const char *)arg); }
+
+static void test_dice_tray(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    dice_history_clear();
+    stub_in_session = false;
+    /* View → Dice tray opens it; again closes it */
+    open_group("menu.view");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.view.dice") && panel_find(DICE_PANEL));
+    panel_flush();
+    panel_update(false);
+    /* count 2, modifier +1, d6: 2d6+1 */
+    HudEvent up = { .type = HUD_EV_STEP, .value = +1 };
+    up.key = "dt.count";
+    dice_ui_event(&up);
+    up.key = "dt.mod";
+    dice_ui_event(&up);
+    stub_dice_shown = -1;
+    CHECK(t_click(DICE_PANEL, "dt.d6") && stub_dice_shown == 2 && strstr(stub_last_log, "rolled 2d6+1: "));
+    /* the free field */
+    panel_update(false);
+    CHECK(panel_run_on_top(t_focus_dice, "dt.text"));
+    CHECK(panel_run_on_top(t_type, "1d20-1"));
+    CHECK(panel_run_on_top(t_enter, NULL) && stub_dice_shown == 1 && strstr(stub_last_log, "rolled 1d20-1: "));
+    CHECK(dice_history_count() == 2 && strstr(dice_history_get(0), "1d20-1"));
+    /* a wrong spec: the status line, nothing rolled */
+    CHECK(panel_run_on_top(t_focus_dice, "dt.text"));
+    CHECK(panel_run_on_top(t_type, "x"));
+    stub_dice_shown = -1;
+    CHECK(panel_run_on_top(t_enter, NULL) && stub_dice_shown == -1 && dice_history_count() == 2);
+    CHECK(!strcmp(dice_ui_status(), CMD_ROLL_SYNTAX));
+    dice_ui_toggle();
+    panel_flush();
+    CHECK(!panel_find(DICE_PANEL));
+    dice_history_clear();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6055,6 +6094,7 @@ int main(void) {
     test_init_strip();
     test_dice_format();
     test_cmd_roll();
+    test_dice_tray();
     test_waypoints_panel();
     test_give_selected();
     test_delete_commands();

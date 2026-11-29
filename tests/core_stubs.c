@@ -356,3 +356,8 @@ void console_show_dice(const int *rolls, int n, int total) {
     (void)rolls, (void)total;
     stub_dice_shown = n;
 }
+
+/* tools.c isn't in the core tests: the die button's square, as tools.c places it (above the log button). */
+Rect toolbox_dice_rect(const Toolbox *tb, int strip_h) {
+    return (Rect){ 1, strip_h - 2 * tb->size + 1, tb->size - 2, tb->size - 2 };
+}
