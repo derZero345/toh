@@ -36,10 +36,24 @@ static const RadialEntry CHARACTER[] = {
  * entry's rule of the same key says whether the character can use it now. */
 #define MOVE(id_, label_, accent_) ACTION(id_, label_, accent_, .enabled_if = id_)
 
-static const RadialEntry MINOR[] = {
+/* Each action type (Major, Minor, Mental) holds its actions by the rulebook's Type (Personal Actions: Move, Attack,
+ * Block, Dodge, Interact, Instant), one submenu per type the rulebook has for it. A type without an action yet is a
+ * placeholder (greyed out); one with a single action shows and does that action without opening (radial.c). */
+#define CATEGORY(id_, label_, accent_, children_) SUBMENU(id_, label_, accent_, children_)
+#define EMPTY_CATEGORY(id_, label_, accent_) \
+    { .id = (id_), .icon = "placeholder", .label = (label_), .accent = (accent_), .kind = RADIAL_SUBMENU }
+
+static const RadialEntry MINOR_MOVES[] = {
     MOVE("move.step", "Step: 1 tile, 1 stamina", HUD_ACCENT_MINOR),
     MOVE("move.sprint", "Sprint: your speed, 3 stamina, after another move action", HUD_ACCENT_MINOR),
+};
+static const RadialEntry MINOR_INTERACTS[] = {
     MOVE("stamina.recover", "Recover: 1d4 stamina", HUD_ACCENT_MINOR),
+};
+static const RadialEntry MINOR[] = {
+    CATEGORY("minor.move", "Move", HUD_ACCENT_MINOR, MINOR_MOVES),
+    CATEGORY("minor.interact", "Interact", HUD_ACCENT_MINOR, MINOR_INTERACTS),
+    EMPTY_CATEGORY("minor.instant", "Instant", HUD_ACCENT_MINOR),
 };
 
 /* Attacks (attacks.h): the ids are ATTACK_ACTIONS' ids, with a rule of the same key. "Test attack" is a placeholder
@@ -55,22 +69,37 @@ static const RadialEntry MAJOR_BLOCKS[] = {
     MOVE("block.test_range", "Test block (placeholder): a tile within 1, BV 2", HUD_ACCENT_MAJOR),
 };
 
-static const RadialEntry MAJOR[] = {
+static const RadialEntry MAJOR_MOVES[] = {
     MOVE("move.walk", "Walk: half your speed", HUD_ACCENT_MAJOR),
     MOVE("move.run", "Run: your speed, 2 stamina", HUD_ACCENT_MAJOR),
     MOVE("move.crawl", "Crawl: half your speed, 2 stamina", HUD_ACCENT_MAJOR),
-    MOVE("stamina.full_recover", "Full Recover: all your stamina", HUD_ACCENT_MAJOR),
-    SUBMENU("attack.major", "Attack", HUD_ACCENT_MAJOR, MAJOR_ATTACKS),
-    SUBMENU("block.major", "Block", HUD_ACCENT_MAJOR, MAJOR_BLOCKS),
+};
+static const RadialEntry MAJOR_DODGES[] = {
     MOVE("dodge", "Dodge: step to an adjacent tile; attacks on the tile you left meet DV 1d8 + AGI", HUD_ACCENT_MAJOR),
+};
+static const RadialEntry MAJOR_INTERACTS[] = {
+    MOVE("stamina.full_recover", "Full Recover: all your stamina", HUD_ACCENT_MAJOR),
+};
+static const RadialEntry MAJOR[] = {
+    CATEGORY("major.move", "Move", HUD_ACCENT_MAJOR, MAJOR_MOVES),
+    CATEGORY("major.attack", "Attack", HUD_ACCENT_MAJOR, MAJOR_ATTACKS),
+    CATEGORY("major.block", "Block", HUD_ACCENT_MAJOR, MAJOR_BLOCKS),
+    CATEGORY("major.dodge", "Dodge", HUD_ACCENT_MAJOR, MAJOR_DODGES),
+    CATEGORY("major.interact", "Interact", HUD_ACCENT_MAJOR, MAJOR_INTERACTS),
+};
+
+/* no mental actions yet: the rulebook's types for them */
+static const RadialEntry MENTAL[] = {
+    EMPTY_CATEGORY("mental.attack", "Attack", HUD_ACCENT_MENTAL),
+    EMPTY_CATEGORY("mental.interact", "Interact", HUD_ACCENT_MENTAL),
+    EMPTY_CATEGORY("mental.instant", "Instant", HUD_ACCENT_MENTAL),
 };
 
 /* clockwise from the top */
 static const RadialEntry ACTIONS[] = {
     SUBMENU("minor", "Minor action", HUD_ACCENT_MINOR, MINOR),
     ACTION("take_back", "Take back the last declaration", HUD_ACCENT_INFO, .enabled_if = "take_back"),
-    { .id = "mental", .icon = "placeholder", .label = "Mental action", .accent = HUD_ACCENT_MENTAL,
-      .kind = RADIAL_SUBMENU }, /* no mental actions yet */
+    SUBMENU("mental", "Mental action", HUD_ACCENT_MENTAL, MENTAL),
     SUBMENU("major", "Major action", HUD_ACCENT_MAJOR, MAJOR),
 };
 

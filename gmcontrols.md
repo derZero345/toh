@@ -173,7 +173,7 @@ inside the window near the edges.
 | Input | Action |
 |---|---|
 | Left click an entry | Use it. The menu closes. |
-| Left click an entry with a small triangle | Open its submenu: the ring shrinks into an inner ring, the submenu's ring opens around it, and the entry that opened it stays highlighted |
+| Left click an entry with a small triangle | Open its submenu: the ring shrinks into an inner ring, the submenu's ring opens around it, and the entry that opened it stays highlighted. A submenu with only one entry never opens: its place shows that entry and does it |
 | Left click a switch (a block's directions) | Switch it on (filled) or off; the menu stays open |
 | Left click the centre | On the first ring: the menu's main action. In a submenu: back one level |
 | Left click the highlighted entry in the inner ring | Back one level |
@@ -204,10 +204,16 @@ bottom, Major action on the left):
 
 | Entry | Color | What it holds |
 |---|---|---|
-| Minor action | gold (#84672B) | Step, Sprint, Recover |
+| Minor action | gold (#84672B) | **Move** (Step, Sprint), **Interact** (Recover), **Instant** |
 | Take back | grey (#5E5E5E) | takes back the character's last declaration (see **Rounds** in section 13) |
-| Mental action | violet (#80537E) | nothing yet: greyed out, "Nothing to choose here" |
-| Major action | blue (#355C85) | Walk, Run, Crawl, Full Recover, Attack (a submenu: Test attack), Block (a submenu: Test block, Test block range 1), Dodge |
+| Mental action | violet (#80537E) | **Attack**, **Interact**, **Instant** |
+| Major action | blue (#355C85) | **Move** (Walk, Run, Crawl), **Attack** (Test attack), **Block** (Test block, Test block range 1), **Dodge** (Dodge), **Interact** (Full Recover) |
+
+Major, Minor and Mental action hold their actions by the rulebook's type, one submenu per type the rulebook has for
+them, clockwise from the top in the order above. A type without an action yet is greyed out ("Nothing to choose
+here"), so for now every type in Mental action is. A type with only one action never opens: its place shows that
+action and starts it (Major's Attack is Test attack, its Dodge is Dodge, its Interact is Full Recover; Minor's
+Interact is Recover).
 
 The move and recover actions, attacks, blocks and their rules are in section 12. The centre button closes the menu.
 The character sheet opens from the HUD's tab (section 11); you delete a character with the Delete tool (section 7).
@@ -552,7 +558,7 @@ then move with move actions (below).
 While initiative runs, a character moves with the move actions of Tales of Honor, declared on its turn and carried
 out in the resolution phase (see **Rounds** in section 13). **Right click** the
 character with the Drag tool: its action menu opens (see **The action menu** in section 6). Choose Major action
-or Minor action, then the move:
+or Minor action, then **Move**, then the move:
 
 | Action | Type | Moves | Stamina | Needs |
 |---|---|---|---|---|
@@ -593,7 +599,8 @@ the mouse dashed in your color, with the footprint at its end, as with the Shift
 
 ### Recovering stamina (during initiative)
 
-The same menus hold the two personal actions of Tales of Honor that only recover stamina. Choosing one declares it
+The **Interact** entries of Minor and Major action are the two personal actions of Tales of Honor that only recover
+stamina: Minor action → Interact is Recover, Major action → Interact is Full Recover. Choosing one declares it
 (there is no tile to pick); the die is rolled and the stamina recovered when it resolves.
 
 | Action | Type | Effect | Stamina |
@@ -622,7 +629,7 @@ for attacks; the only attack in it so far is a placeholder:
 |---|---|---|---|---|
 | Test attack (placeholder) | Major | 1 | 1d4 / 1 / 0 | 0 |
 
-Choose Major action, then **Attack**, then the attack. The tiles in range light up in the action's color (Major blue,
+Choose Major action, then **Attack** (with only Test attack in it, that starts it). The tiles in range light up in the action's color (Major blue,
 Minor gold), and the tile under the mouse is drawn stronger. Left click a lit tile: a ring of four directions opens
 on it, clockwise from the top:
 
@@ -699,7 +706,7 @@ tiles`).
 |---|---|---|---|---|
 | Dodge | Major | to an adjacent tile | 1d8 + AGI | 2 |
 
-Choose Major action, then **Dodge**. The adjacent tiles the character fits on light up; left click one to declare
+Choose Major action, then **Dodge** (its only action, so it starts at once). The adjacent tiles the character fits on light up; left click one to declare
 the dodge there. Esc, a right click or a click outside them cancels ("Dodge cancelled"). Your game (the host) rolls
 the die when it is declared; the log shows e.g. `Mao: Dodge from [4|7] to [3|7], DV 6 (1d8: 4, AGI 2), stamina 6/8`.
 The dodge counts from then on, for the whole round; the token moves like a declared move (a faded copy first) and

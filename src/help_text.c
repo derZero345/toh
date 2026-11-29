@@ -23,7 +23,7 @@ static const char *const TEXTS[HELP_PAGES] = {
     /* Actions */
     "During initiative, right click your character on its turn for the action menu: Minor action at the top, "
     "Take back on the right, Major action on the left.\n"
-    "Major: Walk, Run, Crawl, Full Recover, Attack, Block, Dodge. Minor: Step, Sprint, Recover.\n"
+    "Each holds its actions by type: Move, Attack, Block, Dodge, Interact (Recover), Instant.\n"
     "The tiles an action can reach light up: left click one (an attack or a block then asks for the direction). "
     "Esc cancels, or goes back one step.\n"
     "A greyed-out entry says why when you hover it. Take back undoes your last declaration while it is your "

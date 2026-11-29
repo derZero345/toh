@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# End-to-end check of move actions: during initiative a right click on your character opens its action menu (five
-# entries), Major action -> Walk shows the action's range, a click on a tile in it declares the Walk (a faded copy on
+# End-to-end check of move actions: during initiative a right click on your character opens its action menu (four
+# entries), Major action -> Move -> Walk shows the action's range, a click on a tile in it declares the Walk (a faded copy on
 # the new tile, the token stays and still opens its menu), :i next twice (the resolution phase) moves the character,
 # and its action menu then opens on the new tile while the old tile gets the plain tile menu. Then test mode (:tm):
 # Walk without initiative at once, and the TEST MODE label. Last, Full Recover from the action menu fills the stamina
@@ -28,6 +28,7 @@ timeout 60 ./toh --size 600x640 --auto-file "$icon" \
     --exec "@rclick 300 359" --exec "@wait 20" \
     --exec "@radialpoint center $out/c" --exec "@radialpoint ring.4 $out/a4" --exec "@radialpoint ring.5 $out/a5" \
     --exec "@clickradial ring.4" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
+    --exec "@clickradial ring.1" --exec "@wait 20" \
     --exec "@move 300 289" --exec "@wait 5" --exec "@shot $out/choosing.png" \
     --exec "@click 300 289" --exec "@wait 5" --exec "@click 500 199" --exec "@wait 5" --exec "@shot $out/declared.png" \
     --exec "@rclick 300 359" --exec "@wait 20" --exec "@radialpoint ring.4 $out/d4" \
@@ -57,7 +58,7 @@ timeout 60 ./toh --size 600x640 --auto-file "$icon" \
     --exec "@click 300 359" --exec ":c speed 4 maxstamina 8" --exec "@wait 5" --exec "@click 500 199" \
     --exec "@wait 5" --exec "@shot $out/tm-off.png" --exec ":tm" --exec "@wait 5" --exec "@shot $out/tm-on.png" \
     --exec "@rclick 300 359" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
-    --exec "@clickradial ring.1" --exec "@wait 20" \
+    --exec "@clickradial ring.1" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
     --exec "@click 300 289" --exec "@wait 5" --exec "@click 500 199" --exec "@wait 5" --exec "@shot $out/tm-moved.png" \
     --exec ":tm off" --exec "@wait 5" --exec "@shot $out/tm-back.png" \
     --exec "@quit" > "$out/toh-tm.log" 2>&1 || fail "toh exited with status $? (see $out/toh-tm.log)"
@@ -76,7 +77,7 @@ timeout 60 ./toh --size 600x640 --auto-file "$icon" \
     --exec ":c stamina 1" --exec ":i" --exec ":i next" --exec "@wait 5" --exec "@waitbars" \
     --exec "@hudrect stamina $out/st" --exec "@shot $out/rec-before.png" \
     --exec "@rclick 300 359" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
-    --exec "@clickradial ring.4" --exec "@wait 5" --exec ":i next" --exec ":i next" --exec "@wait 5" \
+    --exec "@clickradial ring.5" --exec "@wait 5" --exec ":i next" --exec ":i next" --exec "@wait 5" \
     --exec "@waitbars" --exec "@shot $out/rec-after.png" \
     --exec "@quit" > "$out/toh-rec.log" 2>&1 || fail "toh exited with status $? (see $out/toh-rec.log)"
 green() {

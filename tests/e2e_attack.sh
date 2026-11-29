@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# End-to-end check of attacks: during initiative, the attacker's action menu -> Major action -> Attack -> Test attack
-# shows the tiles in range, a click on the tile with the other character opens the direction menu there (four
+# End-to-end check of attacks: during initiative, the attacker's action menu -> Major action -> Attack (it holds only Test
+# attack, so it starts it) shows the tiles in range, a click on the tile with the other character opens the direction menu there (four
 # entries), Up declares the attack: the tile gets a (hollow) mark; :i next twice resolves it (the resolution phase)
 # and the log says the character took damage. Esc in the direction menu
 # goes back to choosing a tile, a second Esc cancels. Then blocks, in test mode: the target blocks up on its own
@@ -32,7 +32,7 @@ timeout 60 ./toh --size 600x640 --auto-file "$icon" \
     --exec "@click 300 359" --exec ":c speed 4" --exec "@wait 5" --exec "@click 300 359" \
     --exec ":i add" --exec ":i next" --exec "@click 500 199" --exec "@wait 5" --exec "@shot $out/before.png" \
     --exec "@rclick 300 359" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
-    --exec "@clickradial ring.5" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
+    --exec "@clickradial ring.2" --exec "@wait 20" \
     --exec "@move 500 199" --exec "@wait 5" --exec "@shot $out/choosing.png" \
     --exec "@click 300 289" --exec "@wait 20" \
     --exec "@radialpoint ring.4 $out/d4" --exec "@radialpoint ring.5 $out/d5" \
@@ -40,7 +40,7 @@ timeout 60 ./toh --size 600x640 --auto-file "$icon" \
     --exec "@click 300 289" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
     --exec "@move 500 199" --exec "@wait 5" --exec "@shot $out/attacked.png" \
     --exec "@rclick 300 359" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
-    --exec "@clickradial ring.5" --exec "@wait 20" --exec "@radialpoint ring.1 $out/used" \
+    --exec "@clickradial ring.2" --exec "@wait 20" --exec "@radialpoint ring.5 $out/used" \
     --exec "@key escape" --exec "@wait 20" \
     --exec ":i next" --exec ":i next" --exec "@wait 5" --exec "@logfile $out/log.txt" \
     --exec "@quit" > "$out/toh.log" 2>&1 || fail "toh exited with status $? (see $out/toh.log)"
@@ -54,7 +54,7 @@ grep -q ": Test attack on \[.*\] up" "$out/log.txt" || fail "the attack did not 
 grep -q ": success, [1-4] damage, HP [0-9]/10 " "$out/log.txt" || fail "the character on the tile took no damage (see $out/log.txt)"
 differ "$out/back.png" "$out/attacked.png" 300 289 || fail "the attacked tile has no mark"
 ! differ "$out/before.png" "$out/attacked.png" 300 429 || fail "the range is still shown after the attack"
-[ -s "$out/used" ] || fail "the Attack submenu did not open again"
+[ -s "$out/used" ] || fail "the used-up Test attack did not stay greyed out in the Major menu"
 
 # blocks (test mode: no initiative needed)
 timeout 60 ./toh --size 600x640 --auto-file "$icon" \
@@ -62,12 +62,12 @@ timeout 60 ./toh --size 600x640 --auto-file "$icon" \
     --exec "@click 300 359" --exec ":c speed 4" --exec "@wait 5" --exec ":tm" \
     --exec "@click 500 199" --exec "@wait 5" --exec "@shot $out/b-before.png" \
     --exec "@rclick 300 289" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
-    --exec "@clickradial ring.6" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
+    --exec "@clickradial ring.3" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
     --exec "@radialpoint ring.3 $out/t3" --exec "@radialpoint ring.4 $out/t4" \
     --exec "@clickradial ring.1" --exec "@wait 5" --exec "@clickradial center" --exec "@wait 20" \
     --exec "@move 500 199" --exec "@wait 5" --exec "@shot $out/blocked.png" \
     --exec "@rclick 300 359" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
-    --exec "@clickradial ring.5" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
+    --exec "@clickradial ring.2" --exec "@wait 20" \
     --exec "@click 300 289" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
     --exec "@logfile $out/b-log.txt" \
     --exec "@quit" > "$out/toh-b.log" 2>&1 || fail "toh exited with status $? (see $out/toh-b.log)"
@@ -85,10 +85,10 @@ timeout 60 ./toh --size 600x640 --auto-file "$icon" \
     --exec "@click 300 289" --exec ":c et 0" --exec "@click 500 199" --exec "@wait 5" \
     --exec "@shot $out/d-before.png" \
     --exec "@rclick 300 289" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
-    --exec "@clickradial ring.7" --exec "@wait 20" --exec "@click 300 219" --exec "@wait 20" \
+    --exec "@clickradial ring.4" --exec "@wait 20" --exec "@click 300 219" --exec "@wait 20" \
     --exec "@move 500 199" --exec "@wait 5" --exec "@shot $out/dodged.png" \
     --exec "@rclick 300 359" --exec "@wait 20" --exec "@clickradial ring.4" --exec "@wait 20" \
-    --exec "@clickradial ring.5" --exec "@wait 20" --exec "@clickradial ring.1" --exec "@wait 20" \
+    --exec "@clickradial ring.2" --exec "@wait 20" \
     --exec "@click 300 289" --exec "@wait 20" --exec "@clickradial ring.3" --exec "@wait 20" \
     --exec "@logfile $out/d-log.txt" \
     --exec "@quit" > "$out/toh-d.log" 2>&1 || fail "toh exited with status $? (see $out/toh-d.log)"

@@ -25,6 +25,8 @@
  *   Add a submenu:      an entry with .kind = RADIAL_SUBMENU and .children / .nchildren pointing at another array
  *                       (RADIAL_CHILDREN(array) fills both). Submenus nest to RADIAL_MAX_DEPTH levels. A submenu
  *                       with no children (NULL, 0) is a placeholder: it shows, disabled, "Nothing to choose here".
+ *                       A submenu with exactly one visible entry never opens: its segment shows and does that entry
+ *                       (disabled if the submenu or the entry is).
  *   Add a condition:    .visible_if / .enabled_if name a rule ("occupied"; "!occupied" negates it). A hidden entry
  *                       is left out of its ring; a disabled one stays, greyed out, and its tooltip says why. Rules
  *                       live in radial_game.c's RULES table: a key, a function of the hex, and the reasons shown

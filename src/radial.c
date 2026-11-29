@@ -208,8 +208,9 @@ static bool cfg(void) {
 
 typedef struct {
     const RadialEntry *parent; /* whose ring this is; NULL = the top level */
-    const RadialEntry *items[RADIAL_MAX_ENTRIES];
-    const char *why[RADIAL_MAX_ENTRIES]; /* NULL = enabled */
+    const RadialEntry *items[RADIAL_MAX_ENTRIES]; /* what each segment shows and does */
+    const RadialEntry *slots[RADIAL_MAX_ENTRIES]; /* the config's entry there: items[i], or a submenu with one entry */
+    const char *why[RADIAL_MAX_ENTRIES];          /* NULL = enabled */
     int n;
 } Level;
 
@@ -307,14 +308,42 @@ static const char *why_disabled(const RadialEntry *e) {
     return NULL;
 }
 
+/* A submenu with exactly one visible entry never opens: its segment shows and does that entry. NULL otherwise. */
+static const RadialEntry *only_entry(const RadialEntry *e) {
+    if (e->kind != RADIAL_SUBMENU) return NULL;
+    const RadialEntry *only = NULL;
+    for (int i = 0; i < e->nchildren; i++) {
+        if (!rule_holds(e->children[i].visible_if, NULL)) continue;
+        if (only) return NULL;
+        only = &e->children[i];
+    }
+    return only;
+}
+
+/* Why a segment is disabled: the submenus folded into it (only_entry) and then the entry it does. */
+static const char *why_slot(const RadialEntry *slot) {
+    const RadialEntry *next;
+    while ((next = only_entry(slot))) {
+        const char *why = NULL;
+        if (!rule_holds(slot->enabled_if, &why)) return why ? why : "Not available";
+        slot = next;
+    }
+    return why_disabled(slot);
+}
+
 static void build_level(Level *lv, const RadialEntry *parent) {
     int n;
     const RadialEntry *e = level_entries(parent, &n);
     lv->parent = parent;
     lv->n = 0;
-    for (int i = 0; i < n && lv->n < RADIAL_MAX_ENTRIES; i++)
-        if (rule_holds(e[i].visible_if, NULL)) lv->items[lv->n++] = &e[i];
-    for (int i = 0; i < lv->n; i++) lv->why[i] = why_disabled(lv->items[i]);
+    for (int i = 0; i < n && lv->n < RADIAL_MAX_ENTRIES; i++) {
+        if (!rule_holds(e[i].visible_if, NULL)) continue;
+        const RadialEntry *item = &e[i], *only;
+        while ((only = only_entry(item))) item = only;
+        lv->slots[lv->n] = &e[i];
+        lv->items[lv->n++] = item;
+    }
+    for (int i = 0; i < lv->n; i++) lv->why[i] = why_slot(lv->slots[i]);
 }
 
 static int level_index(const Level *lv, const RadialEntry *e) {
@@ -643,7 +672,7 @@ bool radial_key(RadialKey k) {
 static void refresh_enabled(void) {
     for (int i = 0; i < nrings; i++)
         if (rings[i].role != ROLE_GONE)
-            for (int k = 0; k < rings[i].lv.n; k++) rings[i].lv.why[k] = why_disabled(rings[i].lv.items[k]);
+            for (int k = 0; k < rings[i].lv.n; k++) rings[i].lv.why[k] = why_slot(rings[i].lv.slots[k]);
     centerWhy = menu && menu->center ? why_disabled(menu->center) : NULL;
 }
 

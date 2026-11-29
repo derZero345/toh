@@ -32,9 +32,10 @@ you declare start from there.
 You move with move actions, on your character's turn:
 
 1. **Right click** your character (with the Drag tool, selected at start). Its action menu opens: **Minor action**
-   at the top, **Take back** on the right, **Mental action** at the bottom and **Major action** on the left. Mental
-   action has nothing in it yet.
-2. Left click Major action or Minor action, then the move:
+   at the top, **Take back** on the right, **Mental action** at the bottom and **Major action** on the left. Each holds its
+   actions by type: **Move**, **Attack**, **Block**, **Dodge**, **Interact**, **Instant**. A type with nothing in it
+   yet is greyed out (all of Mental action, for now); a type with a single action starts that action directly.
+2. Left click Major action or Minor action, then **Move**, then the move:
 
    | Action | Type | Moves | Stamina |
    |---|---|---|---|
@@ -58,11 +59,11 @@ declaration (again for the one before), as long as it is still your turn.
 Step, Recover, Full Recover, Test attack, Dodge). Right-click a slot to change its action. Hover a greyed-out slot
 to see why.
 
-To get stamina back, choose **Recover** (Minor action: 1d4 stamina) or **Full Recover** (Major action: all of it)
-in the same menus. They are greyed out when your stamina is already full; the stamina comes when they resolve.
+To get stamina back, choose **Interact** in Minor action (**Recover**: 1d4 stamina) or in Major action (**Full
+Recover**: all of it). They are greyed out when your stamina is already full; the stamina comes when they resolve.
 
-To **attack** on your turn, choose Major action, then **Attack**, then the attack (so far only a placeholder, Test
-attack: 1 tile, 1d4 damage). Left click a lit tile in range, then its direction in the ring that opens on it (Up:
+To **attack** on your turn, choose Major action, then **Attack** (so far only a placeholder, Test attack: 1 tile, 1d4
+damage, so it starts at once). Left click a lit tile in range, then its direction in the ring that opens on it (Up:
 away from you, Right, Neutral: the tile itself, Left). An attack hits the tile: **every character on it**, your
 friends too, and also anyone who is on it at some point of the round (moving through it in the middle of a move
 still gets scraped). The tile gets a red arrow (a ring for neutral), hollow until the attack resolves, and it stays
@@ -186,7 +187,8 @@ With the Drag tool (selected at start), **right click** a tile without moving th
 around it. On your own character it is the character's action menu (section 2).
 
 - **Left click** an entry to use it. An entry with a small triangle opens a second ring around the first; the
-  centre button (or the highlighted entry) then goes back.
+  centre button (or the highlighted entry) then goes back. A submenu with only one entry doesn't open: clicking it
+  does that entry.
 - Hover an entry to see its name. A greyed-out entry can't be used right now; hovering it says why.
 - **Esc**, a click outside or another right click closes the menu. A right click on another tile opens it there.
 

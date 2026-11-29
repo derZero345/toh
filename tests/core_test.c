@@ -2645,6 +2645,9 @@ static void test_action_menu(void) {
     /* four entries, clockwise from the top: Minor, Take back, Mental, Major (no Info, no Delete) */
     CHECK(radial_part_point("ring.4", &x, &y) && !radial_part_point("ring.5", &x, &y));
     CHECK(rad_click("ring.4") && radial_depth() == 1 && !strcmp(radial_submenu_id(), "major"));
+    /* Major: Move, Attack, Block, Dodge, Interact (the rulebook's types) */
+    CHECK(radial_part_point("ring.5", &x, &y) && !radial_part_point("ring.6", &x, &y));
+    CHECK(rad_click("ring.1") && radial_depth() == 2 && !strcmp(radial_submenu_id(), "major.move"));
     CHECK(rad_click("ring.1") && radial_is_open() && !move_ui_active()); /* Walk is disabled: nothing happens */
     radial_close();
     rad_settle();
@@ -2653,19 +2656,24 @@ static void test_action_menu(void) {
     double values[1] = { 1 };
     game_initiative_list(order, values, 1);
     game_next_turn();
-    /* the Mental action has nothing in it yet */
+    /* the Mental action: its types (Attack, Interact, Instant) have nothing in them yet */
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.3") && radial_depth() == 0 && radial_is_open());
+    CHECK(rad_click("ring.3") && radial_depth() == 1 && !strcmp(radial_submenu_id(), "mental"));
+    CHECK(radial_part_point("ring.3", &x, &y) && !radial_part_point("ring.4", &x, &y));
+    CHECK(rad_click("ring.1") && rad_click("ring.2") && rad_click("ring.3") && radial_depth() == 1); /* all greyed */
     radial_close();
     rad_settle();
-    /* Major -> Walk: choosing a tile starts */
+    /* Major -> Move -> Walk: choosing a tile starts */
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.4") && rad_click("ring.1") && !radial_is_open());
+    CHECK(rad_click("ring.4") && rad_click("ring.1") && rad_click("ring.1") && !radial_is_open());
     CHECK(move_ui_active() && gh->moveMode.id == hero->id && gh->moveMode.action == MOVE_WALK);
     rad_settle();
-    /* opening the menu again cancels it; Minor -> Step */
+    /* opening the menu again cancels it; Minor (Move, Interact, Instant) -> Move -> Step */
     CHECK(radial_game_open(hex_center(hero->tile)) && !move_ui_active());
-    CHECK(rad_click("ring.1") && !strcmp(radial_submenu_id(), "minor") && rad_click("ring.1"));
+    CHECK(rad_click("ring.1") && !strcmp(radial_submenu_id(), "minor"));
+    CHECK(radial_part_point("ring.3", &x, &y) && !radial_part_point("ring.4", &x, &y));
+    CHECK(rad_click("ring.3") && !strcmp(radial_submenu_id(), "minor")); /* Instant: empty, greyed out */
+    CHECK(rad_click("ring.1") && !strcmp(radial_submenu_id(), "minor.move") && rad_click("ring.1"));
     CHECK(move_ui_active() && gh->moveMode.action == MOVE_STEP);
     move_ui_cancel();
     rad_settle();
@@ -2674,14 +2682,15 @@ static void test_action_menu(void) {
     CHECK(rad_click("ring.2") && radial_is_open());
     radial_close();
     rad_settle();
-    /* Major -> Full Recover: at full stamina it is disabled; below, it is declared at once (phases.h) */
+    /* Major -> Interact, which holds only Full Recover, so it is Full Recover itself (never opens): at full stamina it
+     * is disabled; below, it is declared at once (phases.h) */
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.4") && rad_click("ring.4") && radial_is_open()); /* disabled: nothing happens */
+    CHECK(rad_click("ring.4") && rad_click("ring.5") && radial_is_open() && radial_depth() == 1); /* disabled */
     radial_close();
     rad_settle();
     hero->stamina = 2;
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.4") && rad_click("ring.4") && !radial_is_open() && !move_ui_active());
+    CHECK(rad_click("ring.4") && rad_click("ring.5") && !radial_is_open() && !move_ui_active());
     CHECK(hero->stamina == 2 && (hero->turnUsed & TURN_MAJOR) && strstr(stub_last_log, "declares Full Recover"));
     rad_settle();
     /* ...and taken back again from the menu */
@@ -2690,12 +2699,13 @@ static void test_action_menu(void) {
     CHECK(strstr(stub_last_log, "takes back Full Recover"));
     rad_settle();
 
-    /* Major -> Attack -> Test attack: the range shows; a tile in it opens the direction menu there */
+    /* Major -> Attack, which holds only Test attack, so it starts at once: the range shows; a tile in it opens the
+     * direction menu there */
     hero->turnUsed = 0;
     Entity *orc = add_character(hex_neighbor_raw(hero->tile, 2), 4, "Bob");
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.4") && rad_click("ring.5") && !strcmp(radial_submenu_id(), "attack.major"));
-    CHECK(rad_click("ring.1") && !radial_is_open() && target_ui_active() && gh->targetMode.id == hero->id);
+    CHECK(rad_click("ring.4") && rad_click("ring.2") && !radial_is_open() && target_ui_active());
+    CHECK(gh->targetMode.id == hero->id);
     CHECK(ts_has(&gh->targetMode.range, orc->tile) && !ts_has(&gh->targetMode.range, hero->tile));
     rad_settle();
     CHECK(target_ui_click(orc->tile) && gh->targetMode.hasTarget && !strcmp(radial_menu_id(), "direction"));
@@ -2712,7 +2722,7 @@ static void test_action_menu(void) {
     rad_settle();
     /* used up: the entry is disabled */
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.4") && rad_click("ring.5") && rad_click("ring.1") && radial_is_open() && !target_ui_active());
+    CHECK(rad_click("ring.4") && rad_click("ring.2") && radial_is_open() && !target_ui_active());
     radial_close();
     rad_settle();
     /* a click outside the range cancels */
@@ -2723,7 +2733,7 @@ static void test_action_menu(void) {
     /* Major -> Block -> Test block: its own tile, so the toggle ring opens there at once */
     hero->turnUsed = 0;
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.4") && rad_click("ring.6") && !strcmp(radial_submenu_id(), "block.major"));
+    CHECK(rad_click("ring.4") && rad_click("ring.3") && !strcmp(radial_submenu_id(), "major.block"));
     CHECK(rad_click("ring.1") && radial_is_open() && !strcmp(radial_menu_id(), "block") && target_ui_active());
     CHECK(gh->targetMode.hasTarget && hex_eq(gh->targetMode.target, hero->tile));
     rad_settle();
@@ -2740,7 +2750,7 @@ static void test_action_menu(void) {
     CHECK(!target_ui_active() && strstr(stub_last_log, "Block cancelled"));
     /* Test block (range 1): choose the tile first, then the directions */
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.4") && rad_click("ring.6") && rad_click("ring.2") && !radial_is_open() && target_ui_active());
+    CHECK(rad_click("ring.4") && rad_click("ring.3") && rad_click("ring.2") && !radial_is_open() && target_ui_active());
     CHECK(ts_has(&gh->targetMode.range, orc->tile) && ts_has(&gh->targetMode.range, hero->tile));
     rad_settle();
     CHECK(target_ui_click(orc->tile) && !strcmp(radial_menu_id(), "block"));
@@ -2752,11 +2762,12 @@ static void test_action_menu(void) {
           gh->blocks.items[1].dirs == DIR_BIT(DIR_RIGHT) && !gh->blocks.items[1].occupied);
     rad_settle();
 
-    /* Major -> Dodge: the free neighbours light up, a click there dodges; a click elsewhere cancels */
+    /* Major -> Dodge (only Dodge in it, so it starts at once): the free neighbours light up, a click there dodges; a
+     * click elsewhere cancels */
     hero->turnUsed = 0;
     Hex start = hero->tile;
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.4") && rad_click("ring.7") && !radial_is_open() && target_ui_active());
+    CHECK(rad_click("ring.4") && rad_click("ring.4") && !radial_is_open() && target_ui_active());
     CHECK(gh->targetMode.kind == TARGET_DODGE && !ts_has(&gh->targetMode.range, hero->tile) &&
           !ts_has(&gh->targetMode.range, orc->tile));
     rad_settle();
