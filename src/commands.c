@@ -10,6 +10,8 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
+#include <strings.h>
 
 void cmd_theme_set(const char *name) {
     /* remembered for the next start; a theme shown by :load is not */
@@ -150,4 +152,57 @@ void cmd_background_remove(void) {
 void cmd_grid_toggle(void) {
     Op op = { .type = OP_GRID_ORIENTATION };
     ops_submit(&op);
+}
+
+/* ---- waypoints ---- */
+
+Waypoint *cmd_find_waypoint(const char *name) {
+    for (int i = 0; name && i < gh->waypoints.count; i++)
+        if (strcasecmp(gh->waypoints.items[i].name, name) == 0) return &gh->waypoints.items[i];
+    return NULL;
+}
+
+const char *cmd_waypoint_name_problem(const char *name) {
+    static char why[64];
+    if (!name || !name[0]) return "Missing waypoint name";
+    if (!strcasecmp(name, "waypoint") || !strcasecmp(name, "wp")) {
+        snprintf(why, sizeof(why), "\"%s\" can't be used as a waypoint name", name);
+        return why;
+    }
+    if (strlen(name) >= WAYPOINT_NAME_MAX) {
+        snprintf(why, sizeof(why), "Waypoint names can be at most %d characters long", WAYPOINT_NAME_MAX - 1);
+        return why;
+    }
+    return NULL;
+}
+
+bool cmd_waypoint_set(const char *name, Hex tile) {
+    const char *why = cmd_waypoint_name_problem(name);
+    if (why) {
+        console_log("%s", why);
+        return false;
+    }
+    Waypoint *w = cmd_find_waypoint(name);
+    bool existed = w != NULL;
+    char shown[WAYPOINT_NAME_MAX];
+    snprintf(shown, sizeof(shown), "%s", existed ? w->name : name);
+    Op op = { .type = OP_WAYPOINT_SET, .tile = tile };
+    snprintf(op.name, sizeof(op.name), "%s", name);
+    if (ops_submit(&op) != OPR_OK) return false;
+    if (existed) console_log("Moved waypoint %s to [%d|%d]", shown, tile.row, tile.col);
+    else console_log("Created waypoint %s at [%d|%d]", shown, tile.row, tile.col);
+    return true;
+}
+
+bool cmd_waypoint_delete(const char *name) {
+    Waypoint *w = cmd_find_waypoint(name);
+    if (!w) {
+        console_log("No waypoint named \"%s\"", name ? name : "");
+        return false;
+    }
+    Op op = { .type = OP_WAYPOINT_DELETE };
+    snprintf(op.name, sizeof(op.name), "%s", w->name);
+    if (ops_submit(&op) != OPR_OK) return false;
+    console_log("Deleted waypoint %s", op.name);
+    return true;
 }

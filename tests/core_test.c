@@ -5652,6 +5652,30 @@ static void test_wall_strip(void) {
     CHECK(!panel_find(WALL_STRIP_PANEL));
 }
 
+/* ---- waypoints without the console (E3) ---- */
+
+extern int stub_centered;
+extern Hex stub_center_tile;
+
+static void test_waypoint_commands(void) {
+    reset_table(); /* also clears the waypoints */
+    stub_client = false;
+    CHECK(cmd_waypoint_set("Camp", (Hex){ 3, 7 }) && !strcmp(stub_last_log, "Created waypoint Camp at [3|7]"));
+    CHECK(cmd_find_waypoint("camp") && cmd_find_waypoint("camp")->tile.col == 7);
+    CHECK(cmd_waypoint_set("camp", (Hex){ 1, 1 }) && !strcmp(stub_last_log, "Moved waypoint Camp to [1|1]"));
+    CHECK(gh->waypoints.count == 1);
+    CHECK(!cmd_waypoint_set("wp", (Hex){ 0, 0 }) && !strcmp(stub_last_log, "\"wp\" can't be used as a waypoint name"));
+    CHECK(!cmd_waypoint_set("", (Hex){ 0, 0 }));
+    CHECK(cmd_waypoint_name_problem("Camp") == NULL && cmd_waypoint_name_problem("") != NULL);
+    CHECK(cmd_waypoint_delete("CAMP") && gh->waypoints.count == 0 && !strcmp(stub_last_log, "Deleted waypoint Camp"));
+    CHECK(!cmd_waypoint_delete("Camp") && !strcmp(stub_last_log, "No waypoint named \"Camp\""));
+    /* players: refused */
+    stub_client = true;
+    CHECK(!cmd_waypoint_set("Camp", (Hex){ 0, 0 }) && gh->waypoints.count == 0);
+    stub_client = false;
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5719,6 +5743,7 @@ int main(void) {
     test_panel_input();
     test_dialogs();
     test_commands();
+    test_waypoint_commands();
     test_give_selected();
     test_delete_commands();
     test_toasts();

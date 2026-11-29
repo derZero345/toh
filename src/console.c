@@ -875,12 +875,6 @@ static void cmd_init(Args *a) {
 
 /* ---- teleport & waypoints ------------------------------------------------------------- */
 
-static Waypoint *find_waypoint(const char *name) {
-    for (int i = 0; i < gh->waypoints.count; i++)
-        if (strcasecmp(gh->waypoints.items[i].name, name) == 0) return &gh->waypoints.items[i];
-    return NULL;
-}
-
 /* Parses tile coordinates from argv[first..]: "row col", "row,col", "row|col" or
  * "[row|col]" (the format debug mode shows). Everything from `first` on must be used. */
 static bool parse_coords(const Args *a, int first, Hex *out) {
@@ -944,23 +938,13 @@ static void cmd_waypoint(Args *a) {
     const char *name = a->argv[3];
 
     if (del) {
-        Waypoint *w = find_waypoint(name);
-        if (!w) {
-            console_log("No waypoint named \"%s\"", name);
-            return;
-        }
-        Op op = { .type = OP_WAYPOINT_DELETE };
-        snprintf(op.name, sizeof(op.name), "%s", w->name);
-        if (ops_submit(&op) == OPR_OK) console_log("Deleted waypoint %s", op.name);
+        cmd_waypoint_delete(name);
         return;
     }
 
-    if (is_waypoint_keyword(name)) {
-        console_log("\"%s\" can't be used as a waypoint name", name);
-        return;
-    }
-    if (strlen(name) >= WAYPOINT_NAME_MAX) {
-        console_log("Waypoint names can be at most %d characters long", WAYPOINT_NAME_MAX - 1);
+    const char *why = cmd_waypoint_name_problem(name); /* the name before the coordinates */
+    if (why) {
+        console_log("%s", why);
         return;
     }
     Hex tile;
@@ -973,15 +957,7 @@ static void cmd_waypoint(Args *a) {
         console_log("Couldn't find a tile for the waypoint");
         return;
     }
-    Waypoint *w = find_waypoint(name);
-    bool existed = w != NULL;
-    char shown[WAYPOINT_NAME_MAX];
-    snprintf(shown, sizeof(shown), "%s", existed ? w->name : name);
-    Op op = { .type = OP_WAYPOINT_SET, .tile = tile };
-    snprintf(op.name, sizeof(op.name), "%s", name);
-    if (ops_submit(&op) != OPR_OK) return;
-    if (existed) console_log("Moved waypoint %s to [%d|%d]", shown, tile.row, tile.col);
-    else console_log("Created waypoint %s at [%d|%d]", shown, tile.row, tile.col);
+    cmd_waypoint_set(name, tile);
 }
 
 /* tp <row> <col> | tp <waypoint> | tp waypoint ... */
@@ -1000,7 +976,7 @@ static void cmd_teleport(Args *a) {
         return;
     }
     if (a->argc == 2) {
-        Waypoint *w = find_waypoint(a->argv[1]);
+        Waypoint *w = cmd_find_waypoint(a->argv[1]);
         if (w) {
             gfx_center_on(w->tile);
             return;

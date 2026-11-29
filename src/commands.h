@@ -24,6 +24,15 @@ void cmd_confirm_delete_all(bool characters);
 void cmd_confirm_delete_character(uint32_t id);
 void cmd_confirm_delete_wall(Hex h);
 
+/* ---- waypoints (create / move / delete: the GM; ops refuse it for players) ---- */
+Waypoint *cmd_find_waypoint(const char *name); /* ignores ASCII case; NULL if none */
+/* Why name can't be a waypoint's ("Missing waypoint name", "\"wp\" can't be used as a waypoint name", "Waypoint
+ * names can be at most 31 characters long"), NULL if it can. */
+const char *cmd_waypoint_name_problem(const char *name);
+/* tp waypoint create: creates name at tile, or moves the waypoint with that name; logs what it did or why not. */
+bool cmd_waypoint_set(const char *name, Hex tile);
+bool cmd_waypoint_delete(const char *name); /* tp waypoint delete; logs */
+
 /* ---- the table (the GM) ---- */
 void cmd_background_remove(void); /* no background, for everyone */
 void cmd_grid_toggle(void);       /* :g: flat / pointy hexes, for everyone (unstable) */

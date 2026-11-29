@@ -336,3 +336,9 @@ int stub_wall_pictures;
 void gfx_request_wall_picture(void) { stub_wall_pictures++; }
 int stub_tool_mode;
 void io_select_tool_mode(int mode) { stub_tool_mode = mode; }
+int stub_centered;
+Hex stub_center_tile;
+void gfx_center_on(Hex h) {
+    stub_centered++;
+    stub_center_tile = h;
+}
