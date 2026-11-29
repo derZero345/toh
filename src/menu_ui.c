@@ -151,6 +151,9 @@ static void gm_label(char *o, size_t c) {
 }
 static void tm_label(char *o, size_t c) { snprintf(o, c, "%s", gh->testMode ? "Turn off test mode" : "Turn on test mode"); }
 static void run_tm(void) { cmd_test_mode(-1); }
+static void run_init_all(void) { cmd_init_add_all(); }
+static void run_init_selected(void) { cmd_init_add_selected(); }
+static const char *init_sel_why_not(void) { return gh->selectedEntities.count ? NULL : "Select something first"; }
 
 static const MenuItem TABLE_ITEMS[] = {
     { "menu.table.chars", "Delete all characters…", NULL, run_delete_chars, chars_why_not },
@@ -160,6 +163,8 @@ static const MenuItem TABLE_ITEMS[] = {
     { "menu.table.grid", NULL, grid_label, cmd_grid_toggle, NULL },
     { "menu.table.gm", NULL, gm_label, cmd_game_master_toggle, NULL },
     { "menu.table.tm", NULL, tm_label, run_tm, NULL },
+    { "menu.table.initall", "Initiative: add everyone", NULL, run_init_all, NULL },
+    { "menu.table.initsel", "Initiative: add the selection", NULL, run_init_selected, init_sel_why_not },
 };
 
 /* ---- the groups, top to bottom ---- */

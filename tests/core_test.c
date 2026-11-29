@@ -46,6 +46,8 @@
 #include "wall_ui.h"
 #include "waypoints_ui.h"
 #include "top_labels.h"
+#include "init_view.h"
+#include "init_ui.h"
 
 #include <limits.h>
 #include <math.h>
@@ -5857,6 +5859,77 @@ static void test_init_commands(void) {
     reset_table();
 }
 
+static void test_init_view(void) {
+    reset_table();
+    stub_client = false;
+    Entity *e[10];
+    for (int i = 0; i < 10; i++) e[i] = add_character((Hex){ 0, i }, 3, i == 2 ? "alice" : "");
+    InitView v;
+    init_view(&v, 0);
+    CHECK(v.total == 0 && v.count == 0);
+    cmd_init_add_all();
+    init_view(&v, 0);
+    CHECK(v.total == 10 && v.count == INIT_VIEW_PAGE && v.pages == 2);
+    CHECK(v.entries[0].state == INIT_NEXT && v.entries[1].state == INIT_LATER); /* no turn yet: the first is next */
+    CHECK(!strcmp(v.step, "Start round") && v.may_step);
+    cmd_init_next();
+    init_view(&v, 0);
+    CHECK(v.entries[0].state == INIT_CURRENT && v.entries[1].state == INIT_NEXT && !strcmp(v.step, "Next"));
+    CHECK(v.entries[0].place == 1 && v.entries[0].id == gh->init.items[0].entity->id);
+    /* the page follows the turn */
+    while (gh->currentTurnIndex < 8) cmd_init_next();
+    init_view(&v, -1);
+    CHECK(v.page == 1 && v.count == 2 && v.entries[0].state == INIT_CURRENT);
+    /* a player: End my turn only on their own declaring turn */
+    stub_client = true;
+    init_view(&v, 0);
+    bool mine = gh->currentTurn == e[2];
+    CHECK(v.may_end_turn == mine);
+    CHECK(mine || !strcmp(v.end_turn_why, "Not your turn"));
+    stub_client = false;
+    reset_table();
+}
+
+static void test_init_strip(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    add_character((Hex){ 2, 2 }, 3, "");
+    add_character((Hex){ 2, 3 }, 3, "");
+    /* no order: no strip; ☰ → Table starts one */
+    init_ui_update();
+    panel_flush();
+    CHECK(!panel_find(INIT_PANEL));
+    open_group("menu.table");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.table.initall") && gh->init.count == 2);
+    panel_close_all();
+    panel_flush();
+    init_ui_update();
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect(INIT_PANEL, "it.0", &r) && panel_part_rect(INIT_PANEL, "it.1", &r) &&
+          !panel_part_rect(INIT_PANEL, "it.2", &r));
+    CHECK(t_click(INIT_PANEL, "it.step") && gh->currentTurn);
+    /* a name: select and centre */
+    stub_centered = 0;
+    uint32_t first = gh->init.items[0].entity->id;
+    CHECK(t_click(INIT_PANEL, "it.0") && stub_centered == 1 && gh->selectedEntities.count == 1 &&
+          gh->selectedEntities.items[0] == first);
+    /* End initiative asks */
+    CHECK(t_click(INIT_PANEL, "it.clear"));
+    panel_flush();
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && gh->init.count == 0);
+    panel_flush();
+    init_ui_update(); /* the order is gone: so is the strip */
+    panel_flush();
+    CHECK(!panel_find(INIT_PANEL));
+    panel_close_all();
+    panel_flush();
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5928,6 +6001,8 @@ int main(void) {
     test_commands();
     test_waypoint_commands();
     test_init_commands();
+    test_init_view();
+    test_init_strip();
     test_waypoints_panel();
     test_give_selected();
     test_delete_commands();

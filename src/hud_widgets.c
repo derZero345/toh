@@ -299,7 +299,8 @@ static bool button_enabled(const HudValue *v) { return v && v->button.enabled; }
 
 static void button_draw(const HudElement *e, HudRect r, const HudValue *v, const HudUiState *ui, int self, float s) {
     bool on = button_enabled(v), hover = on && ui->hover == self, pressed = hover && ui->press == self;
-    Color line = pressed ? T->pressed : hover ? T->hover : on ? T->accent[e->accent] : T->emptyLine;
+    Color accent = T->accent[v && v->button.accent >= 0 ? v->button.accent : (int)e->accent];
+    Color line = pressed ? T->pressed : hover ? T->hover : on ? accent : T->emptyLine;
     control_frame(r, s, pressed ? T->veil : T->slotBg, line);
     const char *label = v && v->button.label[0] ? v->button.label : e->label ? e->label : "";
     text_centered(FONT_BOLD, T->font * s, r, on ? T->text : T->textDim, label);
@@ -326,7 +327,9 @@ static bool button_mouse(const HudElement *e, HudRect r, HudValue *v, HudMouse m
 }
 
 static const char *button_tip(const HudElement *e, const HudValue *v, const HudUiState *ui, int self) {
-    return v && !v->button.enabled && v->button.why[0] ? v->button.why : NULL;
+    return v && !v->button.enabled && v->button.why[0] ? v->button.why
+           : v && v->button.enabled && v->button.tip[0] ? v->button.tip
+                                                         : NULL;
 }
 
 /* No mouse callback: hud.c focuses the field on the press. The text is clipped to the inside of the frame; while

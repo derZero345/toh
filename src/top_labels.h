@@ -7,6 +7,7 @@
 #include "hud_theme.h"
 
 #define TOP_LABELS_MAX 3
+#define TOP_LABEL_ROW_H 36 /* one label row and its gap (graphics.c draws row r at y = 8 + r * this) */
 
 typedef struct {
     char text[CHAR_NAME_MAX + 48];

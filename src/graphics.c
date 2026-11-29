@@ -1248,7 +1248,7 @@ static void draw_top_label(const char *text, int row, Color bg) {
     float fs = 16, pad = 8, ascent, descent;
     dr_font_metrics(FONT_BOLD, fs, &ascent, &descent);
     float w = dr_text_width(FONT_BOLD, fs, text) + 2 * pad, h = ascent + descent + pad;
-    float left = (float)gh->toolbox.size, x = left + ((float)gh->winW - left - w) / 2, y = 8 + row * (h + 6);
+    float left = (float)gh->toolbox.size, x = left + ((float)gh->winW - left - w) / 2, y = 8 + row * TOP_LABEL_ROW_H;
     dr_fill_round_rect(x, y, w, h, 8, 8, bg);
     dr_text(FONT_BOLD, fs, x + pad, y + pad / 2 + ascent, HUD_THEME.panel, text);
 }

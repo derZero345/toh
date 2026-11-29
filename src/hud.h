@@ -113,7 +113,13 @@ typedef struct { char label[HUD_TEXT_MAX]; int value, min, max; } HudSlider;
 
 #define HUD_MAX_CHOICES 8
 #define HUD_LABEL_MAX 512
-typedef struct { char label[HUD_TEXT_MAX]; bool enabled; char why[2 * HUD_TEXT_MAX]; } HudButton;
+typedef struct {
+    char label[HUD_TEXT_MAX];
+    bool enabled;
+    char why[2 * HUD_TEXT_MAX];
+    int accent;              /* -1: the element's (hud_set_button_accent) */
+    char tip[2 * HUD_TEXT_MAX]; /* hover text while enabled; "" = none (hud_set_tip) */
+} HudButton;
 typedef struct { char text[HUD_FIELD_MAX]; } HudText;
 typedef struct { char label[HUD_TEXT_MAX]; int value, min, max; } HudStepper;
 typedef struct {
@@ -158,6 +164,8 @@ void hud_set_pill(const char *key, const char *label, const char *value);
 void hud_set_slider(const char *key, const char *label, int value, int min, int max);
 void hud_set_slot(const char *key, int index, const HudSlot *slot); /* other slots of that key stay */
 void hud_set_button(const char *key, const char *label, bool enabled, const char *why); /* why: tooltip when disabled */
+void hud_set_button_accent(const char *key, HudAccent accent); /* after hud_set_button; until the next one */
+void hud_set_tip(const char *key, const char *text); /* a button's hover text while enabled; after hud_set_button */
 void hud_set_textfield(const char *key, const char *text); /* the text while the field has no focus */
 void hud_set_stepper(const char *key, const char *label, int value, int min, int max);
 void hud_set_choice(const char *key, const char *const *options, const char *const *hints, int n, int selected);

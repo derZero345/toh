@@ -254,6 +254,18 @@ void hud_set_button(const char *key, const char *label, bool enabled, const char
     snprintf(v->button.label, sizeof(v->button.label), "%s", label ? label : "");
     v->button.enabled = enabled;
     snprintf(v->button.why, sizeof(v->button.why), "%s", why ? why : "");
+    v->button.accent = -1;
+    v->button.tip[0] = '\0';
+}
+
+void hud_set_button_accent(const char *key, HudAccent accent) {
+    HudValue *v = find_value(key);
+    if (v && v->type == HUD_BUTTON) v->button.accent = (int)accent;
+}
+
+void hud_set_tip(const char *key, const char *text) {
+    HudValue *v = find_value(key);
+    if (v && v->type == HUD_BUTTON) snprintf(v->button.tip, sizeof(v->button.tip), "%s", text ? text : "");
 }
 
 void hud_set_textfield(const char *key, const char *text) {
