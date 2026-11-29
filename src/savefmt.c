@@ -120,6 +120,17 @@ static bool validate(const SaveData *d, bool encoding) {
         if (w->name[0] == '\0' || !str_ok(w->name, sizeof(w->name)) || !coord_ok(w->row) || !coord_ok(w->col))
             return false;
     }
+    if (d->nlevels > SAVEFMT_MAX_LEVELS) return false;
+    for (uint32_t i = 0; i < d->nlevels; i++) {
+        const SaveLevel *l = &d->levels[i];
+        if (!coord_ok(l->row) || !coord_ok(l->col) || l->level == 0 || l->level < SAVEFMT_MIN_LEVEL ||
+            l->level > SAVEFMT_MAX_LEVEL)
+            return false;
+        if (i > 0) { /* sorted, so no tile comes twice */
+            const SaveLevel *p = &d->levels[i - 1];
+            if (p->row > l->row || (p->row == l->row && p->col >= l->col)) return false;
+        }
+    }
     return true;
 }
 
@@ -175,6 +186,12 @@ static void write_state(Buf *b, const SaveData *d, bool fingerprint) {
         put_str(b, d->waypoints[i].name);
         put_sv(b, d->waypoints[i].row);
         put_sv(b, d->waypoints[i].col);
+    }
+    put_uv(b, d->nlevels);
+    for (uint32_t i = 0; i < d->nlevels; i++) {
+        put_sv(b, d->levels[i].row);
+        put_sv(b, d->levels[i].col);
+        put_sv(b, d->levels[i].level);
     }
 }
 
@@ -258,6 +275,19 @@ static SaveError read_state(const uint8_t *p, size_t n, uint16_t version, SaveDa
         get_str(&r, d->waypoints[i].name, sizeof(d->waypoints[i].name));
         d->waypoints[i].row = get_sv(&r);
         d->waypoints[i].col = get_sv(&r);
+    }
+
+    if (version >= 12) {
+        uint32_t nl = get_uv(&r);
+        if (r.bad || nl > SAVEFMT_MAX_LEVELS || nl > n - r.pos) return SAVE_ERR_CORRUPT;
+        d->levels = calloc(nl ? nl : 1, sizeof(*d->levels));
+        if (!d->levels) return SAVE_ERR_INTERNAL;
+        d->nlevels = nl;
+        for (uint32_t i = 0; i < nl && !r.bad; i++) {
+            d->levels[i].row = get_sv(&r);
+            d->levels[i].col = get_sv(&r);
+            d->levels[i].level = get_sv(&r);
+        }
     }
 
     if (r.bad || r.pos != n) return SAVE_ERR_CORRUPT; /* also rejects trailing bytes */
@@ -531,6 +561,7 @@ void savefmt_free(SaveData *d) {
         free(d->entities);
         free(d->init);
         free(d->waypoints);
+        free(d->levels);
     }
     memset(d, 0, sizeof(*d));
 }

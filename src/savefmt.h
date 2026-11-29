@@ -2,7 +2,7 @@
 #define TOH_SAVEFMT_H
 
 /*
- * .tuhh file format, version 11: encoding, decoding and validation.
+ * .tuhh file format, version 12: encoding, decoding and validation.
  * Version 2 adds an owner name after each character's stats; version 1 files still load (no owners).
  * Version 3 drops the armor class (versions 1 and 2 store one after attack; it is skipped).
  * Version 4 uses the size classes of Tales of Honor; older sizes are converted (savefmt_size_from_v3).
@@ -13,6 +13,8 @@
  * Version 9 adds the attributes STR, AGI, COG and SPI after turn_used.
  * Version 10 adds the Evasion Threshold after the attributes (older characters get 3).
  * Version 11 adds the phase of the round to the state flags: 16 resolving, 32 every character resolved (phases.h).
+ * Version 12 adds the tile levels after the waypoints: a count, then row, col and level per tile, sorted by row, then
+ * column; level 0 is not stored (levels.h).
  *
  * Plain C11 on top of libzstd, libwebp and libsodium. It knows nothing about SDL,
  * Vulkan or the App struct, so tools or a server can reuse it to validate files.
@@ -27,7 +29,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define SAVEFMT_VERSION     11
+#define SAVEFMT_VERSION     12
 #define SAVEFMT_TAG_SIZE    32
 #define SAVEFMT_HEADER_SIZE 12 /* magic, version, flags, state_len */
 
@@ -39,6 +41,9 @@
 #define SAVEFMT_MAX_PIXEL_BYTES (1ull << 30) /* decoded RGBA of all images together */
 #define SAVEFMT_MAX_ENTITIES    100000u
 #define SAVEFMT_MAX_WAYPOINTS   10000u
+#define SAVEFMT_MAX_LEVELS      1000000u
+#define SAVEFMT_MIN_LEVEL       (-99) /* = LEVEL_MIN */
+#define SAVEFMT_MAX_LEVEL       99    /* = LEVEL_MAX */
 #define SAVEFMT_MAX_STR         255u
 #define SAVEFMT_NAME_MAX        32 /* waypoint names are shorter than this (= WAYPOINT_NAME_MAX) */
 #define SAVEFMT_OWNER_MAX       25 /* owner names are shorter than this (= PLAYER_NAME_MAX) */
@@ -107,6 +112,10 @@ typedef struct {
 } SaveWaypoint;
 
 typedef struct {
+    int32_t row, col, level; /* level: SAVEFMT_MIN_LEVEL..SAVEFMT_MAX_LEVEL, never 0 */
+} SaveLevel;
+
+typedef struct {
     bool is_flat, has_background, init_markers_visible, turn_started;
     bool resolving, resolve_done; /* the round's phase (version 11): resolving needs turn_started, done resolving */
     uint32_t background; /* image index, when has_background */
@@ -124,6 +133,8 @@ typedef struct {
     uint32_t current_turn;
     SaveWaypoint *waypoints;
     uint32_t nwaypoints;
+    SaveLevel *levels; /* version 12: sorted by row, then col; no tile twice */
+    uint32_t nlevels;
 
     /* Set by savefmt_decode: savefmt_free releases the arrays and image buffers.
      * Data built by the caller leaves it false and manages its own memory. */

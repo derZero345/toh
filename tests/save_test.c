@@ -930,6 +930,68 @@ static void test_single_image(void) {
     free(px);
 }
 
+/* version 12: the tile levels after the waypoints; older saves have none */
+static void test_level_versions(void) {
+    Sample s;
+    sample_init(&s);
+    SaveLevel lv[3] = { { -2, 5, 3 }, { 0, 0, -1 }, { 0, 4, SAVEFMT_MAX_LEVEL } };
+    s.d.levels = lv;
+    s.d.nlevels = 3;
+    size_t len;
+    uint8_t *file = encode_sample(&s, &len);
+    SaveData d;
+    CHECK_ERR(savefmt_decode(file, len, &d), SAVE_OK);
+    CHECK(d.nlevels == 3 && d.levels[0].row == -2 && d.levels[0].col == 5 && d.levels[0].level == 3 &&
+          d.levels[1].level == -1 && d.levels[2].col == 4 && d.levels[2].level == SAVEFMT_MAX_LEVEL);
+    savefmt_free(&d);
+    free(file);
+    /* the encoder refuses level 0, levels out of range, unsorted tiles and a tile twice */
+    lv[1].level = 0;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    lv[1].level = -1;
+    lv[2].level = SAVEFMT_MAX_LEVEL + 1;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    lv[2].level = SAVEFMT_MIN_LEVEL - 1;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    lv[2].level = 2;
+    lv[1].row = -5; /* before [-2|5] */
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    lv[1].row = 0;
+    lv[2].col = 0; /* [0|0] twice */
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    lv[2].col = 4;
+    /* a changed level is a changed table */
+    uint8_t f1[SAVEFMT_TAG_SIZE], f2[SAVEFMT_TAG_SIZE];
+    CHECK(savefmt_fingerprint(&s.d, f1));
+    lv[0].level = 4;
+    CHECK(savefmt_fingerprint(&s.d, f2) && memcmp(f1, f2, SAVEFMT_TAG_SIZE) != 0);
+    sample_free(&s);
+
+    /* a version 11 file: no levels */
+    W st = { .n = 0 }, im = { .n = 0 };
+    wimage(&im, 8, 8);
+    wworld(&st, 0);
+    wuv(&st, 1);
+    wwall(&st, 0);
+    wuv(&st, 0); /* initiative */
+    wuv(&st, 0); /* current turn */
+    wuv(&st, 0); /* waypoints */
+    uint8_t *f = wrap_v(&st, &im, &len, 1, 11);
+    CHECK_ERR(savefmt_decode(f, len, &d), SAVE_OK);
+    CHECK(d.nlevels == 0 && d.levels == NULL);
+    savefmt_free(&d);
+    free(f);
+    wuv(&st, 0); /* a level count: trailing bytes in version 11 */
+    f = wrap_v(&st, &im, &len, 1, 11);
+    CHECK_ERR(savefmt_decode(f, len, &d), SAVE_ERR_CORRUPT);
+    free(f);
+    f = wrap_v(&st, &im, &len, 1, 12); /* version 12 reads it */
+    CHECK_ERR(savefmt_decode(f, len, &d), SAVE_OK);
+    CHECK(d.nlevels == 0);
+    savefmt_free(&d);
+    free(f);
+}
+
 int main(int argc, char **argv) {
     if (argc == 2) return write_sample(argv[1]);
     test_tag();
@@ -953,6 +1015,7 @@ int main(int argc, char **argv) {
     test_attr_versions();
     test_evasion_versions();
     test_phase_versions();
+    test_level_versions();
     test_size_conversion();
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

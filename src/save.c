@@ -3,6 +3,7 @@
 #include "app.h"
 #include "savefmt.h"
 #include "moves.h"
+#include "levels.h"
 #include "phases.h"
 #include "session.h"
 
@@ -132,6 +133,13 @@ static void gather(Gathered *g) {
         s->row = w->tile.row;
         s->col = w->tile.col;
     }
+    d->levels = calloc(gh->levels.count ? (size_t)gh->levels.count : 1, sizeof(*d->levels));
+    if (!d->levels) abort();
+    d->nlevels = (uint32_t)gh->levels.count;
+    for (int i = 0; i < gh->levels.count; i++) { /* gh->levels is sorted the way the format wants */
+        const TileLevel *l = &gh->levels.items[i];
+        d->levels[i] = (SaveLevel){ l->tile.row, l->tile.col, l->level };
+    }
 
     d->images = g->images.items;
     d->nimages = (uint32_t)g->images.count;
@@ -141,6 +149,7 @@ static void gathered_free(Gathered *g) {
     free(g->d.entities);
     free(g->d.init);
     free(g->d.waypoints);
+    free(g->d.levels);
     da_free(&g->tex);
     da_free(&g->images);
 }
@@ -286,6 +295,7 @@ static void clear_table(void) {
     entities_delete_type(2); /* all entities; also removes them from the initiative */
     game_clear_initiative();
     da_clear(&gh->waypoints);
+    levels_clear();
     vkr_texture_release(gh->backgroundImage);
     gh->backgroundImage = NULL;
     da_clear(&gh->selectedTiles);
@@ -376,6 +386,8 @@ static void apply(SaveData *d, bool keep_view) {
         snprintf(w.name, sizeof(w.name), "%s", d->waypoints[i].name);
         da_push(&gh->waypoints, w);
     }
+    for (uint32_t i = 0; i < d->nlevels; i++)
+        level_set((Hex){ d->levels[i].row, d->levels[i].col }, d->levels[i].level);
 
     /* entities and the background hold their own references */
     for (uint32_t i = 0; i < d->nimages; i++) vkr_texture_release(tex[i]);

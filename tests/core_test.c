@@ -87,6 +87,7 @@ _Static_assert(SIZE_MIN == SAVEFMT_MIN_SIZE && SIZE_MAX_CLASS == SAVEFMT_MAX_SIZ
 _Static_assert((int)OPR_LAST <= (int)NETMSG_MAX_REASON, "OpResult must fit OP_REJECTED");
 _Static_assert(PLAYER_NAME_MAX == SAVEFMT_OWNER_MAX && WAYPOINT_NAME_MAX == SAVEFMT_NAME_MAX, "name sizes");
 _Static_assert(CHAR_NAME_MAX == SAVEFMT_CHAR_NAME_MAX, "character name sizes");
+_Static_assert(LEVEL_MIN == SAVEFMT_MIN_LEVEL && LEVEL_MAX == SAVEFMT_MAX_LEVEL, "level limits must match");
 
 extern char stub_last_log[1024];
 extern int stub_clip_sets;
