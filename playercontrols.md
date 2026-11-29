@@ -154,6 +154,7 @@ game rolls, and everyone sees the result. You can roll at most 10 times in 10 se
 | Mouse wheel | Zoom in / out |
 | W A S D | Move the view (hold Shift for fast, Ctrl for medium) |
 | Drag tool (Alt + X), then hold the right mouse button and drag | Move the view with the mouse |
+| ☰ → View → Waypoints… | The waypoints: click one to jump there; Go to jumps to a row and column |
 | `tp <waypoint>` | Jump to a waypoint the GM made (`tp waypoint` lists them) |
 | `tp <row> <col>` | Jump to a tile |
 

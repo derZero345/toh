@@ -13,6 +13,7 @@
 #include "session_chip.h"
 #include "session_ui.h"
 #include "settings_ui.h"
+#include "waypoints_ui.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -123,6 +124,7 @@ static const MenuItem VIEW[] = {
     { "menu.view.hud", NULL, hud_label, run_hud, NULL },
     { "menu.view.coords", NULL, coords_label, run_coords, NULL },
     { "menu.view.parties", "Parties…", NULL, parties_ui_open, NULL },
+    { "menu.view.waypoints", "Waypoints…", NULL, waypoints_ui_open, NULL },
     { "menu.view.settings", "Settings…", NULL, settings_ui_open, NULL },
 };
 

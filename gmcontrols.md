@@ -668,7 +668,8 @@ On a character you control (you: every character; players: their own) the menu i
 (below). A tile with another character gets a slightly different menu than an empty one. The menu of a tile
 without a character has **Create character** (only for you; greyed out on a wall: "Needs an empty tile"): it starts
 the creation steps with that tile (section 4), and **Delete the wall…** (only for you; greyed out without a wall:
-"No wall here") deletes the wall on that tile after asking (section 5). The menu of someone else's character has **Character sheet** (for
+"No wall here") deletes the wall on that tile after asking (section 5), and **Make a waypoint here…** (only for you)
+names a waypoint on that tile (section 11). The menu of someone else's character has **Character sheet** (for
 players greyed out unless they share a party with it: "Not in a party with your characters"). Players also see
 **Claim (ask the GM)** in the menu of a character they don't control (greyed out when it has an owner: "It already
 has an owner"); you never see it. The other entries are placeholders: choosing one writes
@@ -704,7 +705,12 @@ The move and recover actions, attacks, blocks and their rules are in section 6. 
 | `tp waypoint create <name> [row col]` | Create a waypoint, or move an existing one. Without coordinates it uses the last selected tile, else the middle of the screen. |
 | `tp waypoint delete <name>` | Delete a waypoint |
 
-Players can jump to waypoints but not create or delete them.
+**Without typing:** ☰ → View → **Waypoints…** lists them (`Camp [3|7]`, 8 per page, `<` / `>`). Click one to
+centre the view on it; **Delete** beside it asks "Delete the waypoint Camp?". **Go to** takes a row and a column
+(Enter = Go). To make one, right click a tile without a character and choose **Make a waypoint here…**: type a name
+and **Create**; an existing name says **Move** and moves that waypoint there. "waypoint" and "wp" can't be names.
+
+Players can jump to waypoints (also with the Waypoints panel and Go to) but not create or delete them.
 
 ## 12. Background and grid
 
@@ -879,6 +885,7 @@ hovered.
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |
 | View | Parties… | the Parties panel, `:party` (section 4, **Parties**) |
+| View | Waypoints… | the Waypoints panel with Go to, `tp` (section 11) |
 | View | Settings… | the Settings dialog (below) |
 | Help | Controls… | the Controls help (F1, below) |
 
@@ -964,7 +971,7 @@ Players can:
 - roll dice (at most 10 rolls in 10 seconds);
 - ask for existing characters with **Claim (ask the GM)** in the tile menu or `:claim`, or for a new one of their own through the bar's **+ Create
   character** (while they have none) or `:c` (attributes −2 to 3; you answer yes or no);
-- jump to waypoints and coordinates;
+- jump to waypoints and coordinates (also with ☰ → View → Waypoints…);
 - use the measure and attack tools, the tile menu (without the entries only you see) and their own characters' action menu;
 - save a copy of the table;
 - change the HP, stamina and name of their own characters (`:c hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name`, or a click on the HUD's bars), and give max stamina in a request for a new character;

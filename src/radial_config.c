@@ -51,6 +51,7 @@ static const RadialEntry TILE[] = {
     ACTION("action.gm", "GM action", HUD_ACCENT_GREY, .visible_if = "gm"),
     ACTION("char.create", "Create character", HUD_ACCENT_GREEN, .visible_if = "gm", .enabled_if = "!occupied"),
     ACTION("delete.wall", "Delete the wall…", HUD_ACCENT_RED, .visible_if = "gm", .enabled_if = "wall"),
+    ACTION("waypoint.create", "Make a waypoint here…", HUD_ACCENT_BLUE, .visible_if = "gm"),
 };
 
 /* a hex with a character on it */

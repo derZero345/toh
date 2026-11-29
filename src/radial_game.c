@@ -13,6 +13,7 @@
 #include "recover.h"
 #include "session.h"
 #include "sheet_ui.h"
+#include "waypoints_ui.h"
 
 #include <string.h>
 #include <strings.h>
@@ -241,6 +242,8 @@ static void on_event(const RadialEvent *ev) {
             cmd_confirm_delete_character(actor);
         } else if (strcmp(ev->id, "delete.wall") == 0) {
             cmd_confirm_delete_wall((Hex){ ev->target.row, ev->target.col });
+        } else if (strcmp(ev->id, "waypoint.create") == 0) {
+            waypoints_ui_name_open((Hex){ ev->target.row, ev->target.col });
         } else if (strcmp(ev->id, "char.claim") == 0) {
             Hex h = { ev->target.row, ev->target.col };
             for (int i = 0; i < gh->entities.count; i++) {

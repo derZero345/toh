@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check of the ☰ menu: ☰ opens it, View > Hide the HUD hides the HUD, a click outside closes it,
 # View > Parties… opens the Parties panel, Table > Delete all walls… asks and deletes them, Table > Switch to …
-# hexes turns the grid.
+# hexes turns the grid, View > Waypoints… > Go to moves the view.
 # Opens a window (needs Wayland or X11).
 # Usage: tests/e2e_menu.sh   (or: make e2e)
 set -euo pipefail
@@ -61,5 +61,14 @@ run --exec "@wait 30" --exec "@shot $out/grid-before.png" --exec "@click 16 16" 
     --exec "@clickpanel menu.sub menu.table.grid" --exec "@wait 5" --exec "@shot $out/grid-after.png"
 [ "$(magick compare -metric AE "$out/grid-before.png" "$out/grid-after.png" null: 2>&1 | cut -d' ' -f1)" != 0 ] \
     || fail "Switch to … hexes did not change the grid"
+
+# View → Waypoints…, Go to row 20 column 20: the view moves (the grid shifts); the wait first, as above
+run --exec "@wait 30" --exec "@shot $out/wp-before.png" --exec "@click 16 16" --exec "@wait 2" \
+    --exec "@clickpanel menu menu.view" --exec "@wait 2" --exec "@clickpanel menu.sub menu.view.waypoints" \
+    --exec "@wait 2" --exec "@clickpanel waypoints wp.row" --exec "@type 20" --exec "@clickpanel waypoints wp.col" \
+    --exec "@type 20" --exec "@wait 2" --exec "@shot $out/wp-panel.png" --exec "@clickpanel waypoints wp.go" \
+    --exec "@wait 5" --exec "@clickpanel waypoints tab.close" --exec "@wait 2" --exec "@shot $out/wp-after.png"
+[ "$(magick compare -metric AE "$out/wp-before.png" "$out/wp-after.png" null: 2>&1 | cut -d' ' -f1)" != 0 ] \
+    || fail "Go to did not move the view"
 
 echo "e2e menu: OK"

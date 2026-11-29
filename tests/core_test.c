@@ -44,6 +44,7 @@
 #include "savefmt.h"
 #include "wall_tool.h"
 #include "wall_ui.h"
+#include "waypoints_ui.h"
 
 #include <limits.h>
 #include <math.h>
@@ -3864,7 +3865,7 @@ static void test_radial_menu(void) {
     CHECK(radial_open("tile", &tg, 500, 400) && radial_is_open() && !strcmp(radial_menu_id(), "tile"));
     CHECK(radial_update(0)); /* it animates in */
     CHECK(radial_part_point("ring.6", &x, &y));          /* the GM entry: the GM sees it */
-    CHECK(radial_part_point("ring.8", &x, &y) && !radial_part_point("ring.9", &x, &y) && !radial_part_point("parent.1", &x, &y));
+    CHECK(radial_part_point("ring.9", &x, &y) && !radial_part_point("ring.10", &x, &y) && !radial_part_point("parent.1", &x, &y));
     CHECK(!radial_part_point("ring.0", &x, &y) && !radial_part_point("ring.x", &x, &y));
     CHECK(radial_part_point("ring.1", &x, &y) && near(x, 500, 0.5f) && y < 400); /* the first one is at the top */
     CHECK(radial_part_point("center", &x, &y) && near(x, 500, 0.01f) && near(y, 400, 0.01f));
@@ -5676,6 +5677,107 @@ static void test_waypoint_commands(void) {
     reset_table();
 }
 
+static void add_waypoint(const char *name, int row, int col) {
+    Waypoint w = { .tile = { row, col } };
+    snprintf(w.name, sizeof(w.name), "%s", name);
+    da_push(&gh->waypoints, w);
+}
+
+static void test_waypoints_panel(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    for (int i = 0; i < 9; i++) {
+        char n[8];
+        snprintf(n, sizeof(n), "W%d", i);
+        add_waypoint(n, i, 2 * i);
+    }
+    waypoints_ui_open();
+    panel_update(false);
+    HudRect r;
+    CHECK(panel_part_rect(WAYPOINTS_PANEL, "wp.7.go", &r) && panel_part_rect(WAYPOINTS_PANEL, "wp.7.del", &r));
+    stub_centered = 0;
+    CHECK(t_click(WAYPOINTS_PANEL, "wp.3.go") && stub_centered == 1 && stub_center_tile.col == 6);
+    CHECK(panel_find(WAYPOINTS_PANEL)); /* stays open */
+    /* page 2: one waypoint, the rows shrink */
+    CHECK(t_click(WAYPOINTS_PANEL, "wp.next"));
+    panel_update(false);
+    CHECK(panel_part_rect(WAYPOINTS_PANEL, "wp.0.go", &r) && !panel_part_rect(WAYPOINTS_PANEL, "wp.1.go", &r));
+    /* delete asks first */
+    CHECK(t_click(WAYPOINTS_PANEL, "wp.0.del"));
+    panel_flush();
+    panel_update(false);
+    CHECK(t_click("dialog", "dialog.ok") && gh->waypoints.count == 8);
+    panel_flush();
+    panel_update(false);
+    CHECK(waypoints_ui_page() == 0); /* the last page went away */
+    /* go to */
+    HudEvent ev = { .type = HUD_EV_TEXT, .key = "wp.row", .text = "4" };
+    waypoints_ui_event(&ev);
+    ev = (HudEvent){ .type = HUD_EV_TEXT, .key = "wp.col", .text = "x" };
+    waypoints_ui_event(&ev);
+    stub_centered = 0;
+    panel_update(false);
+    t_click(WAYPOINTS_PANEL, "wp.go");
+    CHECK(stub_centered == 0);
+    ev.text = " 9 ";
+    waypoints_ui_event(&ev);
+    panel_update(false);
+    CHECK(t_click(WAYPOINTS_PANEL, "wp.go") && stub_centered == 1 && stub_center_tile.row == 4 && stub_center_tile.col == 9);
+    /* players: no Delete */
+    panel_close_all();
+    panel_flush();
+    stub_client = true;
+    waypoints_ui_open();
+    panel_update(false);
+    CHECK(panel_part_rect(WAYPOINTS_PANEL, "wp.0.go", &r) && !panel_part_rect(WAYPOINTS_PANEL, "wp.0.del", &r));
+    panel_close_all();
+    panel_flush();
+    stub_client = false;
+    /* the name dialog: Create, then Move */
+    da_clear(&gh->waypoints);
+    waypoints_ui_name_open((Hex){ 2, 5 });
+    panel_update(false);
+    CHECK(panel_find(WAYPOINT_NAME_PANEL) && panel_any_modal());
+    ev = (HudEvent){ .type = HUD_EV_TEXT, .key = "wn.name", .text = "Camp" };
+    waypoints_ui_name_event(&ev);
+    panel_update(false);
+    CHECK(t_click(WAYPOINT_NAME_PANEL, "wn.ok") && gh->waypoints.count == 1 && !panel_find(WAYPOINT_NAME_PANEL));
+    panel_flush();
+    waypoints_ui_name_open((Hex){ 6, 6 });
+    waypoints_ui_name_event(&ev);
+    panel_update(false);
+    CHECK(waypoints_ui_name_moves());
+    t_click(WAYPOINT_NAME_PANEL, "wn.ok");
+    CHECK(gh->waypoints.count == 1 && gh->waypoints.items[0].tile.row == 6);
+    panel_flush();
+    reset_table();
+}
+
+static void test_waypoint_entry(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    gh->winW = 1000;
+    gh->winH = 800;
+    radial_game_init();
+    radial_use_config(NULL, 0);
+    const RadialEntry *e = menu_entry("tile", "waypoint.create");
+    CHECK(e && !strcmp(e->visible_if, "gm"));
+    CHECK(radial_game_open(hex_center((Hex){ 5, 5 })) && !strcmp(radial_menu_id(), "tile"));
+    rad_settle();
+    radial_emit_action(e);
+    panel_flush();
+    CHECK(panel_find(WAYPOINT_NAME_PANEL));
+    panel_close_all();
+    panel_flush();
+    rad_settle();
+    radial_game_shutdown();
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5733,6 +5835,7 @@ int main(void) {
     test_radial_toggle();
     test_action_menu();
     test_delete_entries();
+    test_waypoint_entry();
     test_claim_entry();
     test_settings();
     test_hud_surfaces();
@@ -5744,6 +5847,7 @@ int main(void) {
     test_dialogs();
     test_commands();
     test_waypoint_commands();
+    test_waypoints_panel();
     test_give_selected();
     test_delete_commands();
     test_toasts();

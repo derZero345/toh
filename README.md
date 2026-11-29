@@ -60,7 +60,7 @@ in the Java version.
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | F1 | the Controls help (also ☰ → Help → Controls…) |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
-| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes), View (log, HUD, tile coordinates, Parties…, Settings…), Help (Controls…) |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes), View (log, HUD, tile coordinates, Parties…, Waypoints…, Settings…), Help (Controls…) |
 | Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…, Settings…; quit with :q |
 | Up / Down / Tab (console) | history / auto-complete |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
@@ -69,6 +69,7 @@ in the Java version.
 | 1 … 9, 0 | hotbar slots (console closed) |
 | Alt + X / S / A / C / V | drag / measure / area / cone / line tool |
 | Alt + W (GM) | wall tool: right drag paints walls, Shift + right drag erases |
+| ☰ → View → Waypoints… | jump to a waypoint or a tile; GM: delete; tile menu: make one |
 
 Console commands: `:q` quit, `:b [file.png]` background, `:d` debug, `:c` character
 (`delete`, `size n`, `maxhealth n`, `maxstamina n`, `stamina n`, `spend n`, `recover n`, `speed n`, `initiative n`, `icon`, `owner <player|none>`, `name <name>`, `party <name>` (GM), `evasion n` / `et n` (Evasion Threshold, default 3), `str / agi / cog / spi n` (attributes; they set max HP, max stamina, speed, initiative; GM only on a selection),
