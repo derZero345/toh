@@ -2,11 +2,9 @@
  * which menu a hex gets and handles the actions by id (see radial.h).
  *
  * "actions" is the menu of a character you control, "direction" the one that picks an attack's direction on the
- * attacked tile and "block" the toggle ring of a block's directions on the blocked tile (target_ui.h). "tile" and "character" (other hexes) are still placeholders,
- * except the tile menu's GM entry "Create character" and the character menu's "Character sheet" (real ones), so the
- * framework can be tried out: neutral ids and labels, the placeholder icon, a submenu with a nested submenu, a second
- * submenu to switch to, an entry that needs something on the tile (disabled on an empty one) and one only the GM
- * sees. The actions menu's "Info" is a real entry too: it opens the character sheet (sheet_ui.h). */
+ * attacked tile and "block" the toggle ring of a block's directions on the blocked tile (target_ui.h). "tile" is the
+ * menu of a hex without a character (an empty tile or a wall), "character" the one of a character you don't control.
+ * The actions menu's "Info" opens the character sheet (sheet_ui.h). */
 #include "radial.h"
 
 #define ACTION(id_, label_, accent_, ...) \
@@ -16,53 +14,20 @@
       RADIAL_CHILDREN(children_), __VA_ARGS__ }
 #define MENU(id_, center_, entries_) { (id_), (center_), (entries_), (int)(sizeof(entries_) / sizeof((entries_)[0])) }
 
-static const RadialEntry NESTED[] = {
-    ACTION("nested.1", "Nested 1", HUD_ACCENT_BLUE),
-    ACTION("nested.2", "Nested 2", HUD_ACCENT_BLUE),
-    ACTION("nested.3", "Nested 3", HUD_ACCENT_BLUE),
-};
-
-static const RadialEntry SUB_A[] = {
-    ACTION("a.1", "Option A1", HUD_ACCENT_BLUE),
-    ACTION("a.2", "Option A2", HUD_ACCENT_BLUE),
-    SUBMENU("a.more", "More (A)", HUD_ACCENT_BLUE, NESTED),
-    ACTION("a.3", "Option A3", HUD_ACCENT_BLUE),
-    ACTION("a.4", "Option A4", HUD_ACCENT_BLUE, .enabled_if = "occupied"),
-    ACTION("a.5", "Option A5", HUD_ACCENT_BLUE),
-    ACTION("a.6", "Option A6", HUD_ACCENT_BLUE),
-};
-
-static const RadialEntry SUB_B[] = {
-    ACTION("b.1", "Option B1", HUD_ACCENT_VIOLET),
-    ACTION("b.2", "Option B2", HUD_ACCENT_VIOLET),
-    ACTION("b.3", "Option B3", HUD_ACCENT_VIOLET),
-    ACTION("b.4", "Option B4", HUD_ACCENT_VIOLET),
-};
-
-static const RadialEntry CENTER = ACTION("center", "Main action", HUD_ACCENT_GOLD);
-
-/* any hex without a character */
+/* a hex without a character: an empty tile or a wall; clockwise from the top */
 static const RadialEntry TILE[] = {
-    ACTION("action.1", "Action 1", HUD_ACCENT_RED),
-    ACTION("action.2", "Action 2", HUD_ACCENT_GREEN),
-    SUBMENU("menu.a", "Menu A", HUD_ACCENT_BLUE, SUB_A),
-    ACTION("action.3", "Action 3 (needs something on the tile)", HUD_ACCENT_GOLD, .enabled_if = "occupied"),
-    SUBMENU("menu.b", "Menu B", HUD_ACCENT_VIOLET, SUB_B),
-    ACTION("action.gm", "GM action", HUD_ACCENT_GREY, .visible_if = "gm"),
+    ACTION("view.center", "Centre the view here", HUD_ACCENT_BLUE),
+    ACTION("dice.tray", "Roll dice…", HUD_ACCENT_GOLD),
     ACTION("char.create", "Create character", HUD_ACCENT_GREEN, .visible_if = "gm", .enabled_if = "!occupied"),
     ACTION("delete.wall", "Delete the wall…", HUD_ACCENT_RED, .visible_if = "gm", .enabled_if = "wall"),
     ACTION("waypoint.create", "Make a waypoint here…", HUD_ACCENT_BLUE, .visible_if = "gm"),
 };
 
-/* a hex with a character on it */
+/* a character you don't control (a player on someone else's; the GM controls every character) */
 static const RadialEntry CHARACTER[] = {
     ACTION("char.sheet", "Character sheet", HUD_ACCENT_INFO, .enabled_if = "can_see"),
     ACTION("char.claim", "Claim (ask the GM)", HUD_ACCENT_GOLD, .visible_if = "!gm", .enabled_if = "unowned"),
-    ACTION("action.1", "Action 1", HUD_ACCENT_RED),
-    SUBMENU("menu.a", "Menu A", HUD_ACCENT_BLUE, SUB_A),
-    ACTION("action.2", "Action 2", HUD_ACCENT_GREEN),
-    SUBMENU("menu.b", "Menu B", HUD_ACCENT_VIOLET, SUB_B),
-    ACTION("action.gm", "GM action", HUD_ACCENT_GREY, .visible_if = "gm"),
+    ACTION("view.center", "Centre the view here", HUD_ACCENT_BLUE),
 };
 
 /* ---- a character you control (radial_game.c): its actions by type, the Tales of Honor action colours ---- */
@@ -133,8 +98,8 @@ static const RadialEntry BLOCK_CONFIRM = ACTION("block.confirm", "Block: the cho
                                                 HUD_ACCENT_BLUE, .enabled_if = "block.dirs");
 
 const RadialMenu RADIAL_MENUS[] = {
-    MENU("tile", &CENTER, TILE),
-    MENU("character", &CENTER, CHARACTER),
+    MENU("tile", NULL, TILE),
+    MENU("character", NULL, CHARACTER),
     MENU("actions", NULL, ACTIONS),
     MENU("direction", NULL, DIRECTIONS),
     MENU("block", &BLOCK_CONFIRM, BLOCK_DIRECTIONS),

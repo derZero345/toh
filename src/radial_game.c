@@ -14,6 +14,7 @@
 #include "session.h"
 #include "sheet_ui.h"
 #include "waypoints_ui.h"
+#include "dice_ui.h"
 
 #include <string.h>
 #include <strings.h>
@@ -261,6 +262,10 @@ static void on_event(const RadialEvent *ev) {
         } else if (strcmp(ev->id, "take_back") == 0) {
             Op op = { .type = OP_TAKE_BACK, .id = actor };
             ops_submit(&op);
+        } else if (strcmp(ev->id, "view.center") == 0) {
+            gfx_center_on((Hex){ ev->target.row, ev->target.col });
+        } else if (strcmp(ev->id, "dice.tray") == 0) {
+            if (!dice_ui_open()) dice_ui_toggle();
         } else if (strcmp(ev->id, "info") == 0) {
             sheet_ui_open(actor);
         } else if (strcmp(ev->id, "char.sheet") == 0) {
@@ -282,8 +287,6 @@ static void on_event(const RadialEvent *ev) {
                     break;
                 }
             }
-        } else { /* placeholder entries: they only say what was chosen */
-            console_log("Menu: %s on [%d|%d]", ev->id, ev->target.row, ev->target.col);
         }
         break;
     }

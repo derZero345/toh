@@ -3849,7 +3849,7 @@ static void test_create_character_menu(void) {
     Hex empty = { 6, 6 };
     CHECK(radial_game_open(hex_center(empty)) && !strcmp(radial_menu_id(), "tile"));
     rad_settle();
-    CHECK(rad_click("ring.7")); /* the GM's 7th entry */
+    CHECK(rad_click("ring.3")); /* the GM's 3rd entry */
     const CharCreate *cc = cc_state();
     CHECK(cc->active && cc->hasTile && hex_eq(cc->tile, empty) && cc->step == CC_NAME);
     cc_cancel();
@@ -3859,8 +3859,64 @@ static void test_create_character_menu(void) {
     CHECK(radial_game_open(hex_center(empty)));
     rad_settle();
     float px, py;
-    CHECK(!radial_part_point("ring.7", &px, &py) && !radial_part_point("ring.6", &px, &py));
+    CHECK(radial_part_point("ring.2", &px, &py) && !radial_part_point("ring.3", &px, &py)); /* Centre, Roll dice */
     radial_game_close();
+    rad_settle();
+    stub_client = false;
+    reset_table();
+}
+
+/* G1: the tile and character menus hold real entries only */
+static bool has_placeholder(const RadialEntry *e, int n) {
+    for (int i = 0; i < n; i++) {
+        if (!strncmp(e[i].id, "action.", 7) || !strncmp(e[i].id, "menu.", 5) || !strcmp(e[i].id, "center"))
+            return true;
+        if (e[i].children && has_placeholder(e[i].children, e[i].nchildren)) return true;
+    }
+    return false;
+}
+
+extern int stub_centered;
+
+static void test_tile_menus(void) {
+    reset_table();
+    stub_client = false;
+    for (int i = 0; i < RADIAL_NMENUS; i++) {
+        const RadialMenu *m = &RADIAL_MENUS[i];
+        CHECK(!has_placeholder(m->entries, m->count));
+        if (!strcmp(m->id, "tile") || !strcmp(m->id, "character")) CHECK(m->center == NULL);
+    }
+    gh->winW = 1000;
+    gh->winH = 800;
+    radial_game_init();
+    radial_use_config(NULL, 0);
+    /* the GM's tile menu: five entries; Centre moves the view, Roll dice opens the tray */
+    Hex empty = { 6, 6 };
+    CHECK(radial_game_open(hex_center(empty)) && !strcmp(radial_menu_id(), "tile"));
+    rad_settle();
+    float px, py;
+    CHECK(radial_part_point("ring.5", &px, &py) && !radial_part_point("ring.6", &px, &py));
+    stub_centered = 0;
+    CHECK(rad_click("ring.1") && stub_centered == 1);
+    rad_settle();
+    CHECK(radial_game_open(hex_center(empty)));
+    rad_settle();
+    CHECK(rad_click("ring.2") && dice_ui_open());
+    rad_settle();
+    CHECK(radial_game_open(hex_center(empty)));
+    rad_settle();
+    CHECK(rad_click("ring.2") && dice_ui_open()); /* again: it stays open */
+    rad_settle();
+    dice_ui_toggle();
+    panel_flush();
+    /* a player on someone else's character: sheet, claim, centre */
+    add_character((Hex){ 5, 5 }, 3, "");
+    stub_client = true;
+    CHECK(radial_game_open(hex_center((Hex){ 5, 5 })) && !strcmp(radial_menu_id(), "character"));
+    rad_settle();
+    CHECK(radial_part_point("ring.3", &px, &py) && !radial_part_point("ring.4", &px, &py));
+    stub_centered = 0;
+    CHECK(rad_click("ring.3") && stub_centered == 1);
     rad_settle();
     stub_client = false;
     reset_table();
@@ -6245,6 +6301,7 @@ int main(void) {
     test_radial_config();
     test_radial_menu();
     test_create_character_menu();
+    test_tile_menus();
     test_move_actions();
     test_test_mode();
     test_top_labels();
