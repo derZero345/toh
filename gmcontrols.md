@@ -4,77 +4,138 @@ The complete guide to every control and command in Tales of Honor. Players only 
 [playercontrols.md](playercontrols.md).
 
 Contents:
-1. [The console](#1-the-console)
-2. [Camera and view](#2-camera-and-view)
-3. [Selecting](#3-selecting)
-4. [Characters](#4-characters)
-5. [Walls](#5-walls)
-6. [Moving characters](#6-moving-characters)
-7. [Copy and paste](#7-copy-and-paste)
-8. [Initiative](#8-initiative)
-9. [Dice](#9-dice)
-10. [Tools: measure, line, area, cone, drag, walls](#10-tools-measure-line-area-cone-drag-walls)
-11. [Waypoints and teleport](#11-waypoints-and-teleport)
-12. [Background and grid](#12-background-and-grid)
-13. [Hosting a session](#13-hosting-a-session)
-14. [Managing players](#14-managing-players)
-15. [Saving and loading](#15-saving-and-loading)
-16. [Display and comfort](#16-display-and-comfort)
-17. [Keyboard-only play](#17-keyboard-only-play)
-18. [Command-line options and environment variables](#18-command-line-options-and-environment-variables)
-19. [What players can and cannot do](#19-what-players-can-and-cannot-do)
+1. [Getting started](#1-getting-started)
+2. [Hosting a session](#2-hosting-a-session)
+3. [Camera and view](#3-camera-and-view)
+4. [Selecting](#4-selecting)
+5. [Copy and paste](#5-copy-and-paste)
+6. [The tile menu and the action menu](#6-the-tile-menu-and-the-action-menu)
+7. [Tools: measure, line, area, cone, drag, walls](#7-tools-measure-line-area-cone-drag-walls)
+8. [Background and grid](#8-background-and-grid)
+9. [Walls](#9-walls)
+10. [Waypoints and going to a tile](#10-waypoints-and-going-to-a-tile)
+11. [Characters](#11-characters)
+12. [Moving characters and actions](#12-moving-characters-and-actions)
+13. [Initiative](#13-initiative)
+14. [Dice](#14-dice)
+15. [Managing players](#15-managing-players)
+16. [Saving and loading](#16-saving-and-loading)
+17. [Display and settings](#17-display-and-settings)
+18. [Keyboard-only play](#18-keyboard-only-play)
+19. [The console](#19-the-console)
+20. [Command-line options and environment variables](#20-command-line-options-and-environment-variables)
+21. [What players can and cannot do](#21-what-players-can-and-cannot-do)
 
-## 1. The console
+## 1. Getting started
 
-The console at the bottom of the window takes all commands. It is hidden when the game starts: press `:` or Ctrl + Enter to open it.
+### The start screen
 
-| Input | Action |
-|---|---|
-| `:` (German keyboard: Shift + `.`) | Open the console with `:` typed |
-| Ctrl + Enter | Open / close the console |
-| Alt + Enter | Show / hide the log |
-| Enter | Run the command |
-| Up / Down | Earlier commands |
-| Tab | Complete a command or argument, long or short (`:c` offers `:c`, `:cl`, `:claim`; `:c ms` becomes `:c maxstamina`). After a command and a space it lists the arguments. Tab again cycles. |
-| Left / Right, Home / End, Backspace / Delete | Edit the line |
-| Ctrl + V | Paste text (line breaks become spaces) |
-| Mouse wheel over the console | Scroll the log (long lines wrap to the console's width; a new message scrolls back to the newest line) |
-| `:h` / `:h <command>` | List the commands / help for one command |
+The game opens on a start screen: **Play** (or Enter / Esc) goes to the map, **Host a table…**
+and **Join a table…** open the dialogs below, **Load a table…** opens the load dialog, **Settings…** the Settings dialog (section 17). There is no Quit button:
+type `:q` in the console (`:` opens it). Scripts (`--exec`) start on the map unless `--start-screen` is given.
 
-**Without the console.** The bottom square of the toolbox (three lines) opens the **log view**: the last five log
+### The toolbox
+
+The toolbox is the strip on the left: **☰** (the menu, see section 1) at the top, then the tools, and the die
+button (section 14) and the log button (section 1) at the bottom.
+
+### The ☰ menu
+
+The top square of the toolbox (☰) opens the menu; clicking ☰ again closes it. Click a group to see its entries
+beside it, then click an entry: it runs and the menu closes. A press outside the menu or a right click closes it
+without running anything. Esc closes the open entries, a second Esc the menu. A greyed-out entry says why when
+hovered.
+
+| Group | Entry | Does the same as |
+|---|---|---|
+| File | Save / Save as… / Load… | `:save` / the save dialog / `:load` (section 16) |
+| Session | Host a table… / Join a table… | `:host` / `:join` (dialogs, section 2) |
+| Session | Players… | the Players panel (section 15) |
+| Session | Show the join code / Stop hosting… / Leave the table… | the Host dialog / `:unhost` / `:leave` (they ask first) |
+| Table (only for you) | Delete all characters… / Delete all walls… | `:c delete` / `:w delete`, but they ask first (sections 11 and 9) |
+| Table (only for you) | Background picture… / Remove the background / Switch to pointy (flat) hexes (unstable) | `:b` / no background for everyone (no command) / `:g` (section 8) |
+| Table (only for you) | Turn on / off GM mode (free moves) / Turn on / off test mode | `:gm` (section 12) / `:tm` (section 12, **Test mode**) |
+| Table (only for you) | Initiative: add everyone / Initiative: add the selection | `:i` / `:i add` (section 13; then the initiative strip) |
+| View | Show / Hide the log | the log button (section 1) |
+| View | Dice tray / Close the dice tray | the die button, `:r` (section 14) |
+| View | Hide / Show the HUD | `:hud` |
+| View | Show / Hide tile coordinates | `:d` |
+| View | Parties… | the Parties panel, `:party` (section 11, **Parties**) |
+| View | Waypoints… | the Waypoints panel with Go to, `tp` (section 10) |
+| View | Settings… | the Settings dialog (below) |
+| Help | Controls… | the Controls help (F1, below) |
+
+### Questions
+
+When the game asks a yes/no question, a **Question** card appears at the top right of the window (under the session
+chip while you host, section 2) with **No** and
+**Yes** (the question without its "(y/n)"). Click one, or press **Y** or **N** (console closed, no text field
+focused). The card has no ✕ and doesn't block the map.
+
+### The log and pop-up messages
+
+The bottom square of the toolbox (three lines) opens the **log view**: the last five log
 lines at the bottom of the window, without the input line. The mouse wheel over it scrolls the log; the keys keep
 controlling the map. Click the square again to close it (it has a blue outline while open). Opening the console
 shows the console instead.
 
 While the log isn't on screen (log view closed, console closed or its log hidden with Alt + Enter), every new log
-line pops up for 4 seconds above the HUD (unless **Pop-up messages** is Off in the Settings dialog, section 16).
+line pops up for 4 seconds above the HUD (unless **Pop-up messages** is Off in the Settings dialog, section 17).
 At most four are shown, the newest at the bottom. A long one wraps to two
 lines and is cut after that. Opening the log view or the console clears them.
 
-Most commands have a long and a short form (`character` / `:c`). Double quotes keep spaces inside one argument:
-`:c name "Mao Clausewitz"`.
+### The Controls help
 
-When the game asks a yes/no question, a **Question** card appears at the top right of the window (under the session
-chip while you host, section 13) with **No** and
-**Yes** (the question without its "(y/n)"). Click one, or press **Y** or **N** (console closed, no text field
-focused). The card has no ✕ and doesn't block the map. The question is also in the console's input line: there you
-can type `y` or `n` (or `yes` / `no`) and press Enter; Enter alone also means yes, and anything else is not taken
-as an answer (the log says "Please answer y or n" and the question is asked again). The console doesn't open by
-itself for a question.
+**F1** (console closed, no dialog open) or ☰ → Help → **Controls…** opens a short summary of the controls with the
+pages Map, Characters, Actions, Tools and Console. Click a page name to switch. **Close**, Esc, Enter or ✕ close it;
+it opens on the page shown last. This guide and playercontrols.md have the full lists.
 
-## 2. Camera and view
+## 2. Hosting a session
+
+**The Host dialog** (start screen, or ☰ → Session → Host a table…): your name (default `GM`), **Players join**:
+**Relay** (through the relay server, no router setup) or **Direct** (`--direct`: straight to this computer), then
+**Host** (Enter). While it connects it says "Connecting…", then shows the join code (also copied to the clipboard)
+with **Copy code** and **Close**; for direct hosting it also shows the port and router result the log shows. If
+hosting fails, the form stays and the messages say why. Host is greyed out without a name; ☰ → Session → Host is
+greyed out while you host ("You are already hosting") or are at a table.
+
+**The session chip.** While you host, a small button in the top right corner shows "Hosting · connecting…", then
+"Hosting · 3 players" (players: "At the table as Bob · 3 players"; while joining "Joining…"). Click it for **Players…** (section 15), **Show
+the join code** (the Host dialog with the code, Copy, and for direct hosting the router result) and **Stop
+hosting…**, which asks "Stop hosting? Everyone leaves the table; they keep a copy of it." before `:unhost`. The same
+entries are in ☰ → Session (greyed out with "You are not hosting" / "No join code yet" when they can't be used).
+A question card opens under the chip.
+
+**The Join dialog** (start screen, or ☰ → Session → Join a table…) is the players' `:join`: the join code and their
+name, then **Join**. It closes once they have joined; if joining fails it says why ("Could not join: …", the same
+text as the log). Cancel while joining stops it. A player leaves with the chip's **Leave the table…** (or ☰ →
+Session), which asks "Leave the table? Your table becomes an unsaved copy of the GM's." before `:leave`. ☰ → Session → Join is greyed out
+while you host ("Stop hosting first (:unhost)") or are at a table ("You are already at a table").
+
+| Command | Action |
+|---|---|
+| `:host [name]` | Host this table through the relay. The join code is copied to the clipboard and shown in the log. Your name defaults to `GM`. |
+| `:host --direct [name]` | Host without the relay: players connect straight to this computer (TCP port 41234). The game tries to open the router port; the log says if that failed (then forward the port by hand or use a VPN such as Tailscale). |
+| `:unhost` | End the session. Players keep a copy of the table. |
+
+Every `:host` makes a new code, so old codes stop working. Players need the same version of the game as you;
+otherwise they get "The host runs a different version of ToH". Up to 32 players can join. A joining player's table
+is replaced by yours. Your table changes are sent to everyone right away, and `:load` sends the new table to all
+players.
+
+## 3. Camera and view
 
 | Input | Action |
 |---|---|
 | Mouse wheel | Zoom at the mouse position |
 | W A S D | Move the view; hold Shift = fast, Ctrl = medium, Alt = stop |
 | Drag tool (Alt + X), hold the right mouse button and drag | Move the view with the mouse |
-| `tp <row> <col>` | Centre the view on a tile (see [section 11](#11-waypoints-and-teleport)) |
+| `tp <row> <col>` | Centre the view on a tile (see [section 10](#10-waypoints-and-going-to-a-tile)) |
 | `:d` | Debug mode: shows the tile coordinates `[row|col]` at the mouse |
 
 Camera, zoom and theme are stored in save files but don't count as unsaved changes.
 
-## 3. Selecting
+## 4. Selecting
 
 | Input | Action |
 |---|---|
@@ -86,7 +147,127 @@ Camera, zoom and theme are stored in save files but don't count as unsaved chang
 Many commands act on the selection: `:c` (edit characters), `:w` (walls on the selected tiles), `:i add`,
 `:i remove`, Ctrl + C.
 
-## 4. Characters
+## 5. Copy and paste
+
+| Input | Action |
+|---|---|
+| Ctrl + C | Copy the selected entities |
+| Ctrl + V | Paste them at the tile under the mouse, in the same arrangement. Each paste is relative to the previous one, so pasting repeatedly makes a row. |
+
+Pasted characters keep their name, HP, attributes and party but have no owner.
+
+## 6. The tile menu and the action menu
+
+### The tile menu
+
+With the Drag tool (the tool selected at start), **right click** a tile without moving the mouse (moving more than
+a few pixels is a drag): a ring menu opens around that tile. It stays on the tile when the view moves, and moves
+inside the window near the edges.
+
+| Input | Action |
+|---|---|
+| Left click an entry | Use it. The menu closes. |
+| Left click an entry with a small triangle | Open its submenu: the ring shrinks into an inner ring, the submenu's ring opens around it, and the entry that opened it stays highlighted |
+| Left click a switch (a block's directions) | Switch it on (filled) or off; the menu stays open |
+| Left click the centre | On the first ring: the menu's main action. In a submenu: back one level |
+| Left click the highlighted entry in the inner ring | Back one level |
+| Left click another triangle entry in the inner ring | Switch the outer ring to that submenu |
+| Hover an entry | Its name; a greyed-out entry can't be used right now and says why |
+| Esc, a left click outside, or a right click on the menu or its tile | Close the menu |
+| Right click another tile | Close the menu and open it on that tile |
+
+On a character you control (you: every character; players: their own) the menu is the character's action menu
+(below). The menu of a tile without a character (an empty tile or a wall), clockwise from the top, has **Centre
+the view here**, **Roll dice…** (opens the dice tray, section 14), **Create character** (greyed out on a wall:
+"Needs an empty tile"; it starts the creation steps with that tile, section 11), **Delete the wall…** (greyed out
+without a wall: "No wall here"; it deletes the wall on that tile after asking, section 9) and **Make a waypoint
+here…** (names a waypoint on that tile, section 10). Players see only the first two. On a character they don't
+control, players get **Character sheet** (greyed out unless they share a party with it: "Not in a party with your
+characters"), **Claim (ask the GM)** (greyed out when it has an owner: "It already has an owner") and **Centre the
+view here**; you control every character, so you get its action menu instead. These two menus have no centre
+button. While the menu is open, a left click never reaches the map (outside
+the menu it only closes it), and the mouse wheel and the pointer over the menu don't either. Keyboard: Right Shift +
+Enter opens it on the cursor's tile (section 18).
+
+### The action menu
+
+Right click a character you control. If several share the tile, the menu is for the selected one, else the one
+whose turn it is, else the first. While a declared move waits, it opens both on the token and on the faded copy.
+Its five entries (six for you: **Delete…** comes last), clockwise from the top:
+
+| Entry | Color | What it holds |
+|---|---|---|
+| Minor action | gold (#84672B) | Step, Sprint, Recover |
+| Info | grey (#5E5E5E) | opens the character sheet (section 11) |
+| Mental action | violet (#80537E) | nothing yet: greyed out, "Nothing to choose here" |
+| Major action | blue (#355C85) | Walk, Run, Crawl, Full Recover, Attack (a submenu: Test attack), Block (a submenu: Test block, Test block range 1), Dodge |
+| Take back | grey (#5E5E5E) | takes back the character's last declaration (see **Rounds** in section 13) |
+| Delete… | red | only for you: deletes the character after asking (section 11) |
+
+The move and recover actions, attacks, blocks and their rules are in section 12. The centre button closes the menu.
+
+## 7. Tools: measure, line, area, cone, drag, walls
+
+Choose a tool by clicking it in the toolbox on the left, or with these shortcuts. Tools use the **right** mouse
+button.
+
+| Shortcut | Tool | Use |
+|---|---|---|
+| Alt + X | Drag | Hold the right mouse button and drag to move the view; a right click without moving opens the tile menu, on a character the action menu (below) |
+| Alt + S | Measure | Right click to start, right click to finish; several measurements add up (5 ft per tile, total shown at the mouse). Finishing on the start point clears all measurements. |
+| Alt + V | Line attack | Right click the start; the line follows the mouse and highlights the tiles it hits |
+| Alt + A | Area attack | Right click the centre; the radius follows the mouse |
+| Alt + C | Cone attack | Right click the tip; the cone points to the mouse. Shift + mouse wheel changes its angle. |
+| Alt + W | Walls (only you) | Right click or right drag paints walls with the wall picture on every tile the mouse crosses (one change when you let go; tiles with a wall are skipped). Shift + right click / drag erases the walls instead. The faded picture (green outline) or a red outline shows the stroke. Esc or a left click cancels it; Esc without a stroke goes back to the Drag tool. A strip beside the toolbox shows the picture and **Change picture…** (a PNG, cut to a hexagon like `:w`). Without a picture the first right click asks for one. Players don't have this tool. |
+
+Hold Ctrl while aiming to aim at the exact mouse position instead of a tile's middle. Switching tools removes the
+current attack and any unfinished measurement. In a session everyone sees your selection, measurements and attacks
+in your color (the GM is gold).
+
+## 8. Background and grid
+
+| Command | Action |
+|---|---|
+| `:b` | Choose a background image (file dialog) |
+| `:b <file.png>` | Use that file as the background |
+| `:g` | Switch between flat and pointy hexagons (unstable) |
+
+**Without typing:** ☰ → **Table** → **Background picture…** (as `:b`), **Remove the background** (for everyone;
+greyed out without one: "No background"), and **Switch to pointy hexes (unstable)** / **Switch to flat hexes
+(unstable)** (as `:g`).
+
+## 9. Walls
+
+1. Select the tiles (Ctrl + click / Ctrl + drag).
+2. `:w` and choose an image in the file dialog.
+
+`:w delete` (also `:e delete`) deletes **every wall on the table**.
+
+**One wall:** right click it (Drag tool): **Delete the wall…** asks "Delete the wall on [3|4]?" (greyed out
+without a wall: "No wall here"). **All of them:** ☰ → **Table** → **Delete all walls…** ("Delete all 40 walls?";
+greyed out without walls: "No walls"). `:w delete` still doesn't ask.
+
+**Or paint them:** the Walls tool (Alt + W, section 7). The picture you last gave `:w` or **Change picture…** is the
+one it paints with; it isn't saved.
+
+## 10. Waypoints and going to a tile
+
+| Command | Action |
+|---|---|
+| `tp <row> <col>` | Centre the view on a tile. Also accepts `row,col`, `row|col` and `[row|col]` (as debug mode shows). |
+| `tp <name>` | Centre the view on a waypoint |
+| `tp waypoint` | List the waypoints (`wp` works instead of `waypoint`) |
+| `tp waypoint create <name> [row col]` | Create a waypoint, or move an existing one. Without coordinates it uses the last selected tile, else the middle of the screen. |
+| `tp waypoint delete <name>` | Delete a waypoint |
+
+**Without typing:** ☰ → View → **Waypoints…** lists them (`Camp [3|7]`, 8 per page, `<` / `>`). Click one to
+centre the view on it; **Delete** beside it asks "Delete the waypoint Camp?". **Go to** takes a row and a column
+(Enter = Go). To make one, right click a tile without a character and choose **Make a waypoint here…**: type a name
+and **Create**; an existing name says **Move** and moves that waypoint there. "waypoint" and "wp" can't be names.
+
+Players can jump to waypoints (also with the Waypoints panel and Go to) but not create or delete them.
+
+## 11. Characters
 
 ### Create
 
@@ -113,10 +294,10 @@ content again. The picture follows the mouse, its tiles green where it fits (see
 not. Left click a green tile to place it; on a red one the log says "No room on that tile". Esc, or a right click
 without moving, goes back to the summary (from there **Cancel** stops). The camera still works (W A S D, the mouse
 wheel, and a right drag with the Drag tool), the arrow keys move the keyboard cursor and the picture with it (Enter
-places it there, see section 17), and clicks on the toolbox still choose tools.
+places it there, see section 18), and clicks on the toolbox still choose tools.
 
 Your new character has full HP and stamina and no owner; give it away with `:c owner`, put it into a party with
-`:c party`. A player's character made this way comes to you as a yes/no question (see section 14).
+`:c party`. A player's character made this way comes to you as a yes/no question (see section 15).
 
 **Typed.** `:c [stats]` with no character selected creates one, then opens a file dialog for its image (PNG). It
 is placed on:
@@ -193,7 +374,7 @@ opens at the right edge of the map (it doesn't block it) with the picture, `Mao 
 | Max HP, Max stamina | `:c maxhealth`, `:c maxstamina` |
 | Speed, Initiative, ET | `:c speed`, `:c initiative`, `:c evasion` |
 | **Change picture…** (at once) | `:c icon` |
-| **Delete…** (asks first) | deleting one character (section 4, **Delete**) |
+| **Delete…** (asks first) | deleting one character (section 11, **Delete**) |
 | **Change HP…**, **Change stamina…** (at once) | the HP / stamina popup (see **Without typing**) |
 | Owner (**Players…**: a list of the players and **Nobody (GM)**; empty = nobody) | `:c owner` |
 | Party (**Parties…**: the existing parties and **No party**; empty = no party) | `:c party` |
@@ -266,7 +447,7 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
   - The log shows e.g. `Mao: stamina 9/9 -> 6/9`.
   - A character at full stamina stays full when you change its max stamina.
   - Players can also give `maxstamina` in a request for a new character; the GM's question shows " ST n".
-- **HUD** at the bottom centre of the window (see [section 16](#16-display-and-comfort)). It shows one character:
+- **HUD** at the bottom centre of the window (see [section 17](#17-display-and-settings)). It shows one character:
   - the selected one; if several are selected, the oldest, and the tab says `+N` for the others;
   - with nothing selected, a player sees their own oldest character; you see none (the bars stay empty).
   - A player's HUD shows characters they own and characters in a party with one of theirs (see **Parties**); if
@@ -323,21 +504,7 @@ open and closes with ✕, Esc or **Close**.
 characters?"; greyed out without characters: "No characters"). Deleting changes the selection, initiative and
 declarations the same way `:c delete` does; `:c delete` itself still doesn't ask.
 
-## 5. Walls
-
-1. Select the tiles (Ctrl + click / Ctrl + drag).
-2. `:w` and choose an image in the file dialog.
-
-`:w delete` (also `:e delete`) deletes **every wall on the table**.
-
-**One wall:** right click it (Drag tool): **Delete the wall…** asks "Delete the wall on [3|4]?" (greyed out
-without a wall: "No wall here"). **All of them:** ☰ → **Table** → **Delete all walls…** ("Delete all 40 walls?";
-greyed out without walls: "No walls"). `:w delete` still doesn't ask.
-
-**Or paint them:** the Walls tool (Alt + W, section 10). The picture you last gave `:w` or **Change picture…** is the
-one it paints with; it isn't saved.
-
-## 6. Moving characters
+## 12. Moving characters and actions
 
 | Input | Action |
 |---|---|
@@ -349,7 +516,7 @@ one it paints with; it isn't saved.
 Or ☰ → **Table** → **Turn on GM mode (free moves)** (**Turn off GM mode (free moves)** while it is on). While it is
 on, a grey **GM MODE** label shows at the top of the map (only for you).
 
-The green range and the path only use tiles the character fits on (see **Sharing tiles** in section 4), so it can
+The green range and the path only use tiles the character fits on (see **Sharing tiles** in section 11), so it can
 walk through and stop on tiles other characters leave room on. You can still put characters anywhere: with `:gm`,
 or by creating them on a tile with `:c` or the tile menu's **Create character**, no bulk is checked.
 
@@ -359,8 +526,8 @@ then move with move actions (below).
 ### Move actions (during initiative)
 
 While initiative runs, a character moves with the move actions of Tales of Honor, declared on its turn and carried
-out in the resolution phase (see **Rounds** in section 8). **Right click** the
-character with the Drag tool: its action menu opens (see **The action menu** in section 10). Choose Major action
+out in the resolution phase (see **Rounds** in section 13). **Right click** the
+character with the Drag tool: its action menu opens (see **The action menu** in section 6). Choose Major action
 or Minor action, then the move:
 
 | Action | Type | Moves | Stamina | Needs |
@@ -447,7 +614,7 @@ closes the ring and goes back to choosing a tile; then Esc, a right click or a l
 `Mao declares Test attack on [4|7] up` and, when it resolves, `Mao: Test attack on [4|7] up` and one line per
 character hit: `  Bob: success, 3 damage, HP 7/10 (Injured)`.
 
-- Every character on the tile at some point of the round is hit, allies too (see **Rounds** in section 8; one that
+- Every character on the tile at some point of the round is hit, allies too (see **Rounds** in section 13; one that
   only passes the tile in the middle of a move gets at least a scrape). An empty tile gives `..., nobody there`. A
   character without max HP takes no damage (`3 damage (no HP)`). HP can go below 0, down to −max HP, as with
   `:c damage`.
@@ -530,6 +697,16 @@ goes to the new tile when the dodge resolves (`Mao: Dodge to [3|7]`).
   decides them).
 - A dodge counts as a move (Sprint can follow it) and follows the turn rules of the other actions.
 
+### The hotbar
+
+**The hotbar** holds your favourite actions for the character the HUD shows: by default 1 Walk, 2 Run, 3 Step,
+4 Rec (Recover), 5 Full (Full Recover), 6 Atk (Test attack), 7 Dodge, 8–0 empty. The border has the action's
+colour (Minor gold, Major blue). Press the slot's key or click it to start the action, as from the action menu: pick
+the tile or the target, or Recover at once. A greyed-out slot says why on hover ("Not your turn", "No character",
+"Finish or cancel the current action first (Esc)"); an available one gives the action's full name. Right-click a
+slot to choose its action, or **Empty slot**; Esc or a click outside closes the list without a change. The hotbar
+is saved in `settings.txt` (`hotbar = …`), for you, not per character.
+
 ### Test mode
 
 | Command | Short | Action |
@@ -565,16 +742,7 @@ dodge until it dodges again.
 - Players who join while it is on get it too. It is not saved, and it is off at every start. `:tm off` when it is
   already off says `Test mode is already off`.
 
-## 7. Copy and paste
-
-| Input | Action |
-|---|---|
-| Ctrl + C | Copy the selected entities |
-| Ctrl + V | Paste them at the tile under the mouse, in the same arrangement. Each paste is relative to the previous one, so pasting repeatedly makes a row. |
-
-Pasted characters keep their name, HP, attributes and party but have no owner.
-
-## 8. Initiative
+## 13. Initiative
 
 | Command | Short | Action |
 |---|---|---|
@@ -606,14 +774,14 @@ a move.
 The order is random; the characters' initiative stat doesn't change it. A marker above each entity shows its
 place in the order (counting from 0): green = current turn, yellow = next, red = later.
 
-While initiative runs, players move their characters only with move actions on their own turn (section 6).
+While initiative runs, players move their characters only with move actions on their own turn (section 12).
 
 ### Rounds: declaration and resolution
 
 A round of Tales of Honor has two phases, both in initiative order. A label at the top of the map shows the phase
 and whose turn it is: `DECLARATION · Mao`, `RESOLUTION · Mao`, or `RESOLUTION · done` when everyone resolved.
 
-1. **Declaration.** On its turn each character declares its actions through its action menu (section 10): moves,
+1. **Declaration.** On its turn each character declares its actions through its action menu (section 6): moves,
    Recover, attacks, blocks and dodges. Their requirements are checked now, and their slot (Major / Minor) and
    stamina are spent now; running out of stamina ends the declaring turn. Everything declared is public. `:i next`
    ends the turn; the owner of the current character can use it too. After the last character, `:i next` starts the
@@ -642,7 +810,7 @@ and whose turn it is: `DECLARATION · Mao`, `RESOLUTION · Mao`, or `RESOLUTION 
 - The phase is saved with the initiative; the declarations are not (a table loaded during a resolution resolves
   nothing more for that round).
 
-## 9. Dice
+## 14. Dice
 
 `:r <dice>`, e.g. `:r 1d20+3`, `:r 2d6`, `:r 4d8-2`. Up to 1000 dice. The dice are shown on screen; long rolls
 only show the total in the log. In a session your game rolls for everyone, and everyone sees each roll.
@@ -657,142 +825,7 @@ tray** opens it; Esc or ✕ closes it.
 
 Tray rolls are `:r` rolls: the same markers, log line and limit. Offline the log line says "You rolled …".
 
-## 10. Tools: measure, line, area, cone, drag, walls
-
-The toolbox is the strip on the left: **☰** (the menu, see section 16) at the top, then the tools, and the die
-button (section 9) and the log button (section 1) at the bottom.
-
-Choose a tool by clicking it in the toolbox on the left, or with these shortcuts. Tools use the **right** mouse
-button.
-
-| Shortcut | Tool | Use |
-|---|---|---|
-| Alt + X | Drag | Hold the right mouse button and drag to move the view; a right click without moving opens the tile menu, on a character the action menu (below) |
-| Alt + S | Measure | Right click to start, right click to finish; several measurements add up (5 ft per tile, total shown at the mouse). Finishing on the start point clears all measurements. |
-| Alt + V | Line attack | Right click the start; the line follows the mouse and highlights the tiles it hits |
-| Alt + A | Area attack | Right click the centre; the radius follows the mouse |
-| Alt + C | Cone attack | Right click the tip; the cone points to the mouse. Shift + mouse wheel changes its angle. |
-| Alt + W | Walls (only you) | Right click or right drag paints walls with the wall picture on every tile the mouse crosses (one change when you let go; tiles with a wall are skipped). Shift + right click / drag erases the walls instead. The faded picture (green outline) or a red outline shows the stroke. Esc or a left click cancels it; Esc without a stroke goes back to the Drag tool. A strip beside the toolbox shows the picture and **Change picture…** (a PNG, cut to a hexagon like `:w`). Without a picture the first right click asks for one. Players don't have this tool. |
-
-Hold Ctrl while aiming to aim at the exact mouse position instead of a tile's middle. Switching tools removes the
-current attack and any unfinished measurement. In a session everyone sees your selection, measurements and attacks
-in your color (the GM is gold).
-
-### The tile menu
-
-With the Drag tool (the tool selected at start), **right click** a tile without moving the mouse (moving more than
-a few pixels is a drag): a ring menu opens around that tile. It stays on the tile when the view moves, and moves
-inside the window near the edges.
-
-| Input | Action |
-|---|---|
-| Left click an entry | Use it. The menu closes. |
-| Left click an entry with a small triangle | Open its submenu: the ring shrinks into an inner ring, the submenu's ring opens around it, and the entry that opened it stays highlighted |
-| Left click a switch (a block's directions) | Switch it on (filled) or off; the menu stays open |
-| Left click the centre | On the first ring: the menu's main action. In a submenu: back one level |
-| Left click the highlighted entry in the inner ring | Back one level |
-| Left click another triangle entry in the inner ring | Switch the outer ring to that submenu |
-| Hover an entry | Its name; a greyed-out entry can't be used right now and says why |
-| Esc, a left click outside, or a right click on the menu or its tile | Close the menu |
-| Right click another tile | Close the menu and open it on that tile |
-
-On a character you control (you: every character; players: their own) the menu is the character's action menu
-(below). The menu of a tile without a character (an empty tile or a wall), clockwise from the top, has **Centre
-the view here**, **Roll dice…** (opens the dice tray, section 9), **Create character** (greyed out on a wall:
-"Needs an empty tile"; it starts the creation steps with that tile, section 4), **Delete the wall…** (greyed out
-without a wall: "No wall here"; it deletes the wall on that tile after asking, section 5) and **Make a waypoint
-here…** (names a waypoint on that tile, section 11). Players see only the first two. On a character they don't
-control, players get **Character sheet** (greyed out unless they share a party with it: "Not in a party with your
-characters"), **Claim (ask the GM)** (greyed out when it has an owner: "It already has an owner") and **Centre the
-view here**; you control every character, so you get its action menu instead. These two menus have no centre
-button. While the menu is open, a left click never reaches the map (outside
-the menu it only closes it), and the mouse wheel and the pointer over the menu don't either. Keyboard: Right Shift +
-Enter opens it on the cursor's tile (section 17).
-
-### The action menu
-
-Right click a character you control. If several share the tile, the menu is for the selected one, else the one
-whose turn it is, else the first. While a declared move waits, it opens both on the token and on the faded copy.
-Its five entries (six for you: **Delete…** comes last), clockwise from the top:
-
-| Entry | Color | What it holds |
-|---|---|---|
-| Minor action | gold (#84672B) | Step, Sprint, Recover |
-| Info | grey (#5E5E5E) | opens the character sheet (section 4) |
-| Mental action | violet (#80537E) | nothing yet: greyed out, "Nothing to choose here" |
-| Major action | blue (#355C85) | Walk, Run, Crawl, Full Recover, Attack (a submenu: Test attack), Block (a submenu: Test block, Test block range 1), Dodge |
-| Take back | grey (#5E5E5E) | takes back the character's last declaration (see **Rounds** in section 8) |
-| Delete… | red | only for you: deletes the character after asking (section 4) |
-
-The move and recover actions, attacks, blocks and their rules are in section 6. The centre button closes the menu.
-
-## 11. Waypoints and teleport
-
-| Command | Action |
-|---|---|
-| `tp <row> <col>` | Centre the view on a tile. Also accepts `row,col`, `row|col` and `[row|col]` (as debug mode shows). |
-| `tp <name>` | Centre the view on a waypoint |
-| `tp waypoint` | List the waypoints (`wp` works instead of `waypoint`) |
-| `tp waypoint create <name> [row col]` | Create a waypoint, or move an existing one. Without coordinates it uses the last selected tile, else the middle of the screen. |
-| `tp waypoint delete <name>` | Delete a waypoint |
-
-**Without typing:** ☰ → View → **Waypoints…** lists them (`Camp [3|7]`, 8 per page, `<` / `>`). Click one to
-centre the view on it; **Delete** beside it asks "Delete the waypoint Camp?". **Go to** takes a row and a column
-(Enter = Go). To make one, right click a tile without a character and choose **Make a waypoint here…**: type a name
-and **Create**; an existing name says **Move** and moves that waypoint there. "waypoint" and "wp" can't be names.
-
-Players can jump to waypoints (also with the Waypoints panel and Go to) but not create or delete them.
-
-## 12. Background and grid
-
-| Command | Action |
-|---|---|
-| `:b` | Choose a background image (file dialog) |
-| `:b <file.png>` | Use that file as the background |
-| `:g` | Switch between flat and pointy hexagons (unstable) |
-
-**Without typing:** ☰ → **Table** → **Background picture…** (as `:b`), **Remove the background** (for everyone;
-greyed out without one: "No background"), and **Switch to pointy hexes (unstable)** / **Switch to flat hexes
-(unstable)** (as `:g`).
-
-## 13. Hosting a session
-
-**The start screen.** The game opens on a start screen: **Play** (or Enter / Esc) goes to the map, **Host a table…**
-and **Join a table…** open the dialogs below, **Load a table…** opens the load dialog, **Settings…** the Settings dialog (section 16). There is no Quit button:
-type `:q` in the console (`:` opens it). Scripts (`--exec`) start on the map unless `--start-screen` is given.
-
-**The Host dialog** (start screen, or ☰ → Session → Host a table…): your name (default `GM`), **Players join**:
-**Relay** (through the relay server, no router setup) or **Direct** (`--direct`: straight to this computer), then
-**Host** (Enter). While it connects it says "Connecting…", then shows the join code (also copied to the clipboard)
-with **Copy code** and **Close**; for direct hosting it also shows the port and router result the log shows. If
-hosting fails, the form stays and the messages say why. Host is greyed out without a name; ☰ → Session → Host is
-greyed out while you host ("You are already hosting") or are at a table.
-
-**The session chip.** While you host, a small button in the top right corner shows "Hosting · connecting…", then
-"Hosting · 3 players" (players: "At the table as Bob · 3 players"; while joining "Joining…"). Click it for **Players…** (section 14), **Show
-the join code** (the Host dialog with the code, Copy, and for direct hosting the router result) and **Stop
-hosting…**, which asks "Stop hosting? Everyone leaves the table; they keep a copy of it." before `:unhost`. The same
-entries are in ☰ → Session (greyed out with "You are not hosting" / "No join code yet" when they can't be used).
-A question card opens under the chip.
-
-**The Join dialog** (start screen, or ☰ → Session → Join a table…) is the players' `:join`: the join code and their
-name, then **Join**. It closes once they have joined; if joining fails it says why ("Could not join: …", the same
-text as the log). Cancel while joining stops it. A player leaves with the chip's **Leave the table…** (or ☰ →
-Session), which asks "Leave the table? Your table becomes an unsaved copy of the GM's." before `:leave`. ☰ → Session → Join is greyed out
-while you host ("Stop hosting first (:unhost)") or are at a table ("You are already at a table").
-
-| Command | Action |
-|---|---|
-| `:host [name]` | Host this table through the relay. The join code is copied to the clipboard and shown in the log. Your name defaults to `GM`. |
-| `:host --direct [name]` | Host without the relay: players connect straight to this computer (TCP port 41234). The game tries to open the router port; the log says if that failed (then forward the port by hand or use a VPN such as Tailscale). |
-| `:unhost` | End the session. Players keep a copy of the table. |
-
-Every `:host` makes a new code, so old codes stop working. Players need the same version of the game as you;
-otherwise they get "The host runs a different version of ToH". Up to 32 players can join. A joining player's table
-is replaced by yours. Your table changes are sent to everyone right away, and `:load` sends the new table to all
-players.
-
-## 14. Managing players
+## 15. Managing players
 
 **The Players panel.** ☰ → Session → **Players…** (or the session chip's **Players…**) lists everyone at the table,
 you first: `anna (GM, you) · gold`, `bob · blue`. It doesn't block the map. Each player has:
@@ -824,7 +857,7 @@ needed.
 
 **Player-created characters:**
 - Players can create their own character through the bar's **+ Create character** (while they have none of their
-  own; the same steps as yours, see section 4) or with `:c [stats]` on an empty tile, and a picture (at most
+  own; the same steps as yours, see section 11) or with `:c [stats]` on an empty tile, and a picture (at most
   512×512). Their attributes go from −2 to 3 ("Attributes go from -2 to 3").
 - Your log says "<player> asks for a new character.", and a question card asks, for example,
   `Bob: new character Mao [2|7] size 1 HP 15 speed 5 init 0 ST 10 STR 1 AGI 2 COG 0 SPI 0. Allow?` (the name
@@ -846,7 +879,7 @@ needed.
 - Each player sees the rings of their own characters thicker.
 - Characters without a ring are yours.
 
-## 15. Saving and loading
+## 16. Saving and loading
 
 | Command | Action |
 |---|---|
@@ -874,7 +907,7 @@ camera and theme. It does not hold the console, selections, clipboard or measure
 still load; an armor class stored in them is ignored. Loading a save shows its theme, but the game keeps remembering
 the theme you chose with `:t` for the next start.
 
-## 16. Display and comfort
+## 17. Display and settings
 
 | Input | Action |
 |---|---|
@@ -886,50 +919,16 @@ the theme you chose with `:t` for the next start.
 | `:cl` | Clear the log and command history |
 | `:d` | Debug mode on / off (tile coordinates at the mouse) |
 | Log button (bottom of the toolbox) | Open / close the log view (see section 1) |
-| Die button (above the log button) | Open / close the dice tray (see section 9) |
+| Die button (above the log button) | Open / close the dice tray (see section 14) |
 | ☰ (top of the toolbox) | Open / close the menu (below) |
 | F1 | The Controls help (below) |
 
 The HUD at the bottom centre holds the character's tab, its HP and stamina bars, its STR and AGI beside the HP bar
 (they show "—" while no character is shown) and a hotbar of ten slots (keys 1–9 and 0). While you create a
-character the steps replace this content (section 4). The HUD is shown at every start; `:hud off`
+character the steps replace this content (section 11). The HUD is shown at every start; `:hud off`
 hides it until the next start. The map does not react to the pointer over the HUD: no tile is highlighted under it,
 and clicks, the mouse wheel and the right button there don't reach the map (a camera drag can cross it). The keyboard
 cursor scrolls the view when it would move under the HUD.
-
-**The hotbar** holds your favourite actions for the character the HUD shows: by default 1 Walk, 2 Run, 3 Step,
-4 Rec (Recover), 5 Full (Full Recover), 6 Atk (Test attack), 7 Dodge, 8–0 empty. The border has the action's
-colour (Minor gold, Major blue). Press the slot's key or click it to start the action, as from the action menu: pick
-the tile or the target, or Recover at once. A greyed-out slot says why on hover ("Not your turn", "No character",
-"Finish or cancel the current action first (Esc)"); an available one gives the action's full name. Right-click a
-slot to choose its action, or **Empty slot**; Esc or a click outside closes the list without a change. The hotbar
-is saved in `settings.txt` (`hotbar = …`), for you, not per character.
-
-### The ☰ menu
-
-The top square of the toolbox (☰) opens the menu; clicking ☰ again closes it. Click a group to see its entries
-beside it, then click an entry: it runs and the menu closes. A press outside the menu or a right click closes it
-without running anything. Esc closes the open entries, a second Esc the menu. A greyed-out entry says why when
-hovered.
-
-| Group | Entry | Does the same as |
-|---|---|---|
-| File | Save / Save as… / Load… | `:save` / the save dialog / `:load` (section 15) |
-| Session | Host a table… / Join a table… | `:host` / `:join` (dialogs, section 13) |
-| Session | Players… | the Players panel (section 14) |
-| Session | Show the join code / Stop hosting… / Leave the table… | the Host dialog / `:unhost` / `:leave` (they ask first) |
-| Table (only for you) | Delete all characters… / Delete all walls… | `:c delete` / `:w delete`, but they ask first (sections 4 and 5) |
-| Table (only for you) | Background picture… / Remove the background / Switch to pointy (flat) hexes (unstable) | `:b` / no background for everyone (no command) / `:g` (section 12) |
-| Table (only for you) | Turn on / off GM mode (free moves) / Turn on / off test mode | `:gm` (section 6) / `:tm` (section 6, **Test mode**) |
-| Table (only for you) | Initiative: add everyone / Initiative: add the selection | `:i` / `:i add` (section 8; then the initiative strip) |
-| View | Show / Hide the log | the log button (section 1) |
-| View | Dice tray / Close the dice tray | the die button, `:r` (section 9) |
-| View | Hide / Show the HUD | `:hud` |
-| View | Show / Hide tile coordinates | `:d` |
-| View | Parties… | the Parties panel, `:party` (section 4, **Parties**) |
-| View | Waypoints… | the Waypoints panel with Go to, `tp` (section 11) |
-| View | Settings… | the Settings dialog (below) |
-| Help | Controls… | the Controls help (F1, below) |
 
 ### The Settings dialog
 
@@ -944,12 +943,6 @@ hovered.
 | Tile coordinates | Off / On | `:d` |
 
 **Clear log** clears the log and the command history like `:cl`. **Close**, Esc, Enter or ✕ close the dialog.
-
-### The Controls help
-
-**F1** (console closed, no dialog open) or ☰ → Help → **Controls…** opens a short summary of the controls with the
-pages Map, Characters, Actions, Tools and Console. Click a page name to switch. **Close**, Esc, Enter or ✕ close it;
-it opens on the page shown last. This guide and playercontrols.md have the full lists.
 
 ### Settings file
 
@@ -968,7 +961,7 @@ can edit it while the game is closed. A missing file or an unknown theme in it m
 `ui_scale` that isn't a whole number from −24 to 64 means the normal size. The
 file is in `.gitignore`, so it never ends up in the repository.
 
-## 17. Keyboard-only play
+## 18. Keyboard-only play
 
 | Input | Action |
 |---|---|
@@ -986,14 +979,39 @@ file is in `.gitignore`, so it never ends up in the repository.
 | While focused: Enter | Press the focused button |
 | While focused: Esc | Drop the focus (the next Esc does what it did before) |
 
-While placing a new character (section 4), Enter places it on the cursor's tile and Right Shift + Enter goes back to
+While placing a new character (section 11), Enter places it on the cursor's tile and Right Shift + Enter goes back to
 the summary. The creation steps work by keyboard: in the name field Enter is **Next >**, and on the other steps
 Shift + Tab focuses **Next >** (Tab focuses the first control). A greyed-out focused button shows why, and Enter on
 it does nothing; Enter on a greyed-out menu entry leaves it highlighted. A mouse click drops the keyboard focus. The
-Walls tool (section 10) needs the mouse: Right Shift + Enter doesn't paint (`:w` places walls on the selected
+Walls tool (section 7) needs the mouse: Right Shift + Enter doesn't paint (`:w` places walls on the selected
 tiles).
 
-## 18. Command-line options and environment variables
+## 19. The console
+
+The console at the bottom of the window takes all commands. It is hidden when the game starts: press `:` or Ctrl + Enter to open it.
+
+| Input | Action |
+|---|---|
+| `:` (German keyboard: Shift + `.`) | Open the console with `:` typed |
+| Ctrl + Enter | Open / close the console |
+| Alt + Enter | Show / hide the log |
+| Enter | Run the command |
+| Up / Down | Earlier commands |
+| Tab | Complete a command or argument, long or short (`:c` offers `:c`, `:cl`, `:claim`; `:c ms` becomes `:c maxstamina`). After a command and a space it lists the arguments. Tab again cycles. |
+| Left / Right, Home / End, Backspace / Delete | Edit the line |
+| Ctrl + V | Paste text (line breaks become spaces) |
+| Mouse wheel over the console | Scroll the log (long lines wrap to the console's width; a new message scrolls back to the newest line) |
+| `:h` / `:h <command>` | List the commands / help for one command |
+
+Most commands have a long and a short form (`character` / `:c`). Double quotes keep spaces inside one argument:
+`:c name "Mao Clausewitz"`.
+
+The question is also in the console's input line: there you
+can type `y` or `n` (or `yes` / `no`) and press Enter; Enter alone also means yes, and anything else is not taken
+as an answer (the log says "Please answer y or n" and the question is asked again). The console doesn't open by
+itself for a question.
+
+## 20. Command-line options and environment variables
 
 ```
 ./toh [--port N] [--size WxH] [--exec <line>]... [--auto-file <png>] [--start-screen]
@@ -1014,7 +1032,7 @@ tiles).
 | `TOH_VK_VALIDATION=1` | Vulkan validation layer (debugging) |
 | `TOH_SETTINGS=<file>` | Read and write the settings there instead of `settings.txt` next to the program; `TOH_SETTINGS=` (empty) uses no settings file, so nothing is remembered (the tests do that) |
 
-## 19. What players can and cannot do
+## 21. What players can and cannot do
 
 Players can:
 - move their own characters (freely outside initiative; while it runs, with move actions on their turn),
