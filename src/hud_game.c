@@ -3,6 +3,7 @@
 #include "hud_game.h"
 
 #include "hotbar.h"
+#include "hotbar_ui.h"
 #include "radial_game.h"
 #include "charcreate.h"
 #include "hud_create.h"
@@ -256,7 +257,21 @@ bool hud_game_mouse_down(Vec2 p) {
     return hud_mouse_down((float)p.x, (float)p.y);
 }
 
-void hud_game_right_down(void) { hud_blur(); }
+bool hud_game_right_down(Vec2 p) {
+    hud_blur();
+    if (!hud_visible()) return false;
+    hud_game_refresh_screen();
+    for (int i = 0; i < HOTBAR_SLOTS; i++) {
+        char part[16];
+        HudRect r;
+        snprintf(part, sizeof(part), "hotbar.%d", i + 1); /* hud_part_rect's slots are 1-based */
+        if (hud_part_rect(part, &r) && hud_rect_contains(r, (float)p.x, (float)p.y)) {
+            hotbar_ui_open(i, r.x, r.y);
+            return true;
+        }
+    }
+    return false;
+}
 
 bool hud_game_mouse_move(Vec2 p) {
     hud_game_refresh_screen();

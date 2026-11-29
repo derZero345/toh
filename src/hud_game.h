@@ -22,7 +22,8 @@ Entity *hud_pick_character(int *others, bool *from_selection);
 bool hud_game_mouse_down(Vec2 p);
 /* A right press anywhere (map, menu, HUD) takes the focus from the text field, like a left press elsewhere: Esc
  * then closes the tile menu and typing doesn't go into a field the menu hides. */
-void hud_game_right_down(void);
+/* A right press: the name field loses the focus; over a hotbar slot it opens the slot picker (true). */
+bool hud_game_right_down(Vec2 p);
 bool hud_game_mouse_move(Vec2 p);
 bool hud_game_mouse_up(Vec2 p);
 bool hud_game_contains(Vec2 p);

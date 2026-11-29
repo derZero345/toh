@@ -50,6 +50,7 @@
 #include "init_ui.h"
 #include "dice_ui.h"
 #include "hotbar.h"
+#include "hotbar_ui.h"
 
 #include <limits.h>
 #include <math.h>
@@ -4240,7 +4241,7 @@ static void test_hud_create(void) {
     hud_game_update(0);
     hud_text_input("Mao");
     hud_game_update(0);
-    hud_game_right_down();
+    CHECK(!hud_game_right_down((Vec2){ 5, 5 })); /* not on a slot */
     CHECK(!hud_focused());
     int logs = stub_log_count;
     cc_start(&(Hex){ 4, 4 });
@@ -6140,6 +6141,38 @@ static void test_hotbar_use(void) {
     reset_table();
 }
 
+static bool t_picker_labels(const void *arg) {
+    (void)arg;
+    const HudValue *dv = hud_value("hb.10"), *wv = hud_value("hb.3");
+    return dv && !strcmp(dv->button.label, "Dodge: step to an adjacent tile; attacks on...") &&
+           !strcmp(dv->button.tip, hotbar_action("dodge")->name) && wv &&
+           !strcmp(wv->button.label, "Walk: half your speed") && !wv->button.tip[0];
+}
+
+static void test_hotbar_picker(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    settings_init(NULL);
+    hotbar_load();
+    hotbar_ui_open(7, 500, 600);
+    panel_update(false);
+    CHECK(panel_find(HOTBAR_PANEL));
+    HudRect r;
+    CHECK(panel_part_rect(HOTBAR_PANEL, "hb.0", &r) && panel_part_rect(HOTBAR_PANEL, "hb.empty", &r));
+    /* a name too long for a button is cut at a word; the hover text has all of it */
+    CHECK(panel_run_on_top(t_picker_labels, NULL));
+    /* hb.N is hotbar_actions()[N]: block.test is the 9th */
+    CHECK(t_click(HOTBAR_PANEL, "hb.8") && !strcmp(hotbar_get(7), "block.test"));
+    panel_flush();
+    CHECK(!panel_find(HOTBAR_PANEL));
+    hotbar_ui_open(0, 500, 600);
+    panel_update(false);
+    CHECK(t_click(HOTBAR_PANEL, "hb.empty") && !hotbar_get(0));
+    panel_flush();
+    settings_free();
+    hotbar_load();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6191,6 +6224,7 @@ int main(void) {
     test_start_action();
     test_hotbar_slots();
     test_hotbar_use();
+    test_hotbar_picker();
     test_attack_directions();
     test_attack_contests();
     test_attack_actions();
