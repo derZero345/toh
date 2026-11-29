@@ -276,6 +276,14 @@ void hud_blur(void);
 /* Tab: focuses the next text field in row order (the first if none has the focus), wrapping around. False if the
  * surface has no text field. */
 bool hud_focus_next(void);
+/* The keyboard focus over buttons, text fields, steppers and choices, in row order (G2). True = used. */
+typedef enum { HUD_NAV_NEXT, HUD_NAV_PREV, HUD_NAV_LEFT, HUD_NAV_RIGHT, HUD_NAV_PRESS } HudNav;
+/* NEXT / PREV: the next / previous control, wrapping (from nothing: the first / last); a text field gets the text
+ * focus. LEFT / RIGHT: a focused stepper steps, a choice changes its option, others move like PREV / NEXT; false
+ * with nothing focused. PRESS: a focused enabled button sends HUD_EV_BUTTON; false otherwise. */
+bool hud_nav(HudNav n);
+const char *hud_nav_key(void); /* the focused control's key, NULL = none */
+void hud_nav_clear(void);
 bool hud_focused(void);
 bool hud_text_input(const char *utf8); /* true = used (the field has the focus); NULL: false */
 bool hud_text_key(HudEditKey k);       /* true = used */
@@ -289,6 +297,7 @@ typedef struct {
     int hoverSub, pressSub;      /* inside it, e.g. the hotbar slot; -1 = none */
     bool hoverClose, pressClose; /* the tab's close button */
     int focus;                   /* the focused text field's flat index, -1 = none */
+    int keyFocus;                /* the keyboard focus (hud_nav): a flat index, -1 = none; a focused text field also has focus */
     const char *editText;        /* its text while focused */
     int caret;                   /* in editText, a byte offset */
     bool hoverTab, hoverPlus, pressPlus, pressTab; /* the tab itself and the "+" box */
@@ -329,6 +338,7 @@ bool hud_slot_usable(const HudSlot *s);
 /* a stepper's - or + button, shared by drawing, input and hud_part_rect */
 HudRect hud_stepper_button(HudRect stepper, bool plus, float scale);
 void hud_draw_tooltip(HudRect r, float scale, const char *text); /* a small panel with the text */
+void hud_draw_focus(HudRect r, float scale); /* the keyboard focus ring */
 
 /* ---- icons (hud_icons.c) ---- */
 

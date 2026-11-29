@@ -27,9 +27,10 @@ typedef struct {
 } Layout;
 
 static const HudUiState UI_NONE = { .hover = -1, .press = -1, .hoverSub = -1, .pressSub = -1, .focus = -1,
-                                    .editText = "" };
+                                    .keyFocus = -1, .editText = "" };
 
-#define UI_NONE_INIT { .hover = -1, .press = -1, .hoverSub = -1, .pressSub = -1, .focus = -1, .editText = "" }
+#define UI_NONE_INIT                                                                                              \
+    { .hover = -1, .press = -1, .hoverSub = -1, .pressSub = -1, .focus = -1, .keyFocus = -1, .editText = "" }
 
 struct HudSurface {
     const HudRow *rows;
@@ -637,6 +638,84 @@ bool hud_focus_next(void) {
 
 bool hud_focused(void) { return S->edit.idx >= 0 && active(); }
 
+/* ---- the keyboard focus (G2) ---- */
+
+static bool navigable(const HudElement *e) {
+    return e->type == HUD_BUTTON || e->type == HUD_TEXTFIELD || e->type == HUD_STEPPER || e->type == HUD_CHOICE;
+}
+
+/* the flat indexes of the navigable controls in row order; *at = the focused one's place or -1 */
+static int nav_list(int *out, int *at) {
+    int n = 0;
+    *at = -1;
+    for (int i = 0; i < row_count(); i++)
+        for (int k = 0; k < S->rows[i].count; k++) {
+            if (!navigable(&S->rows[i].elements[k])) continue;
+            int idx = i * HUD_MAX_ROW_ELEMENTS + k;
+            if (idx == S->ui.keyFocus) *at = n;
+            out[n++] = idx;
+        }
+    return n;
+}
+
+static void nav_to(int idx) {
+    S->ui.keyFocus = idx;
+    if (element(idx)->type == HUD_TEXTFIELD) focus_index(idx);
+    else hud_blur();
+}
+
+bool hud_nav(HudNav nav) {
+    if (!active()) return false;
+    ensure_layout();
+    int list[HUD_MAX_ROWS * HUD_MAX_ROW_ELEMENTS], at;
+    int n = nav_list(list, &at);
+    if (n == 0) return false;
+    const HudElement *e = at >= 0 ? element(S->ui.keyFocus) : NULL;
+    HudValue *v = e ? element_value(e) : NULL;
+    switch (nav) {
+    case HUD_NAV_LEFT: case HUD_NAV_RIGHT: {
+        if (!e) return false;
+        int d = nav == HUD_NAV_RIGHT ? 1 : -1;
+        if (e->type == HUD_STEPPER) {
+            send(&(HudEvent){ .type = HUD_EV_STEP, .key = e->key, .value = d });
+            return true;
+        }
+        if (e->type == HUD_CHOICE && v) {
+            int to = v->choice.selected + d;
+            if (to >= 0 && to < v->choice.count) send(&(HudEvent){ .type = HUD_EV_CHOICE, .key = e->key, .value = to });
+            return true;
+        }
+        nav_to(list[(at + (d > 0 ? 1 : n - 1)) % n]);
+        return true;
+    }
+    case HUD_NAV_NEXT:
+        nav_to(list[at < 0 ? 0 : (at + 1) % n]);
+        return true;
+    case HUD_NAV_PREV:
+        nav_to(list[at < 0 ? n - 1 : (at + n - 1) % n]);
+        return true;
+    case HUD_NAV_PRESS:
+        if (!e || e->type != HUD_BUTTON || !v || !v->button.enabled) return false;
+        send(&(HudEvent){ .type = HUD_EV_BUTTON, .key = e->key });
+        return true;
+    }
+    return false;
+}
+
+const char *hud_nav_key(void) {
+    if (!active() || S->ui.keyFocus < 0) return NULL;
+    ensure_layout();
+    int list[HUD_MAX_ROWS * HUD_MAX_ROW_ELEMENTS], at;
+    nav_list(list, &at);
+    return at >= 0 ? element(S->ui.keyFocus)->key : NULL; /* the rows may have changed under it */
+}
+
+void hud_nav_clear(void) {
+    if (!active()) return;
+    if (S->ui.keyFocus >= 0 && S->ui.focus == S->ui.keyFocus) hud_blur();
+    S->ui.keyFocus = -1;
+}
+
 static int field_max(const HudElement *e) { return e->max_len > 0 ? e->max_len : HUD_TEXT_MAX - 1; }
 
 static void text_changed(void) {
@@ -733,6 +812,7 @@ void hud_cancel_press(void) {
 bool hud_mouse_down(float x, float y) {
     hud_cancel_press(); /* a press whose release was lost must not stay captured */
     if (!active()) return false;
+    S->ui.keyFocus = -1; /* a mouse press drops the keyboard focus */
     ensure_layout();
     refresh_hover(x, y); /* the pressed element is the hovered one, so its hoverSub follows the held press */
     if (S->plus && hud_rect_contains(S->layout.plusRect, x, y)) {
@@ -817,10 +897,11 @@ const char *hud_tooltip(void) {
     if (!active()) return NULL;
     ensure_layout();
     if (S->ui.hoverTab && S->target.shown && S->target.tip[0]) return S->target.tip;
-    if (S->ui.hover < 0) return NULL;
-    const HudElement *e = element(S->ui.hover);
+    int at = S->ui.hover >= 0 ? S->ui.hover : S->ui.keyFocus; /* the keyboard focus when nothing is hovered */
+    if (at < 0) return NULL;
+    const HudElement *e = element(at);
     const HudComponent *c = component(e);
-    return c->tooltip ? c->tooltip(e, element_value(e), &S->ui, S->ui.hover) : NULL;
+    return c->tooltip ? c->tooltip(e, element_value(e), &S->ui, at) : NULL;
 }
 
 void hud_draw(void) {
@@ -833,6 +914,7 @@ void hud_draw(void) {
             const HudElement *e = &S->rows[i].elements[k];
             component(e)->draw(e, S->layout.elems[i][k], element_value(e), &S->ui, i * HUD_MAX_ROW_ELEMENTS + k, s);
         }
+    if (S->ui.keyFocus >= 0 && hud_nav_key()) hud_draw_focus(element_rect(S->ui.keyFocus), s);
     hud_draw_tab(S->layout.tab, S->layout.close, &S->target, &S->ui, s);
     if (S->plus) {
         HudRect p = S->layout.plusRect;
@@ -847,7 +929,9 @@ void hud_draw(void) {
         float fs = HUD_THEME.font * s, pad = HUD_THEME.tipPad * s;
         float w = dr_text_width(FONT_PLAIN, fs, tip) + 2 * pad, h = fs + 2 * pad;
         float gap = HUD_THEME.tipGap * s;
-        HudRect over = S->ui.hover >= 0 ? element_rect(S->ui.hover) : S->layout.tab;
+        HudRect over = S->ui.hover >= 0      ? element_rect(S->ui.hover)
+                       : S->ui.keyFocus >= 0 ? element_rect(S->ui.keyFocus)
+                                             : S->layout.tab;
         float x = over.x + over.w / 2 - w / 2;
         /* above the panel, and above the tab when it is shown */
         float top = S->target.shown && S->layout.tab.y < S->layout.panel.y ? S->layout.tab.y : S->layout.panel.y;

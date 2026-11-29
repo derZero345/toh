@@ -6257,6 +6257,59 @@ static void test_hotbar_picker(void) {
     hotbar_load();
 }
 
+/* ---- keyboard reachability (G2) ---- */
+
+static const HudElement T_NAV_FIELD[] = { { .type = HUD_TEXTFIELD, .key = "n.a", .width = 100 } };
+static const HudElement T_NAV_BTNS[] = {
+    { .type = HUD_BUTTON, .key = "n.b", .label = "B", .width = 60 },
+    { .type = HUD_BUTTON, .key = "n.c", .label = "C", .width = 60 },
+    { .type = HUD_STEPPER, .key = "n.d", .width = 112 },
+};
+static const HudRow T_NAV_ROWS[] = { { T_NAV_FIELD, 1 }, { T_NAV_BTNS, 3 } };
+static HudEvent t_nav_ev[8];
+static int t_nav_n;
+static void t_nav_events(const HudEvent *ev) {
+    if (t_nav_n < 8) t_nav_ev[t_nav_n++] = *ev;
+}
+
+static void test_hud_nav(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    HudSurface *s = hud_surface_new(T_NAV_ROWS, 2);
+    HudSurface *prev = hud_select(s);
+    hud_set_screen(&scr);
+    hud_set_event_handler(t_nav_events);
+    hud_begin_frame();
+    hud_set_textfield("n.a", "");
+    hud_set_button("n.b", "B", true, NULL);
+    hud_set_button("n.c", "C", false, "Not now");
+    hud_set_stepper("n.d", "D", 1, 0, 5);
+    t_nav_n = 0;
+    CHECK(!hud_nav_key() && !hud_nav(HUD_NAV_PRESS)); /* nothing focused */
+    CHECK(hud_nav(HUD_NAV_NEXT) && hud_focused() && !strcmp(hud_nav_key(), "n.a")); /* the field: text focus */
+    CHECK(hud_nav(HUD_NAV_NEXT) && !hud_focused() && !strcmp(hud_nav_key(), "n.b"));
+    CHECK(hud_nav(HUD_NAV_PRESS) && t_nav_n == 1 && t_nav_ev[0].type == HUD_EV_BUTTON && !strcmp(t_nav_ev[0].key, "n.b"));
+    CHECK(hud_nav(HUD_NAV_RIGHT) && !strcmp(hud_nav_key(), "n.c")); /* a button: Right moves on */
+    CHECK(!strcmp(hud_tooltip(), "Not now"));                        /* its tooltip shows */
+    CHECK(!hud_nav(HUD_NAV_PRESS) && t_nav_n == 1);                  /* greyed out: nothing */
+    CHECK(hud_nav(HUD_NAV_NEXT) && !strcmp(hud_nav_key(), "n.d"));
+    CHECK(hud_nav(HUD_NAV_LEFT) && t_nav_n == 2 && t_nav_ev[1].type == HUD_EV_STEP && t_nav_ev[1].value == -1);
+    CHECK(!strcmp(hud_nav_key(), "n.d")); /* a stepper: Left steps, the focus stays */
+    CHECK(hud_nav(HUD_NAV_NEXT) && !strcmp(hud_nav_key(), "n.a")); /* wraps */
+    CHECK(hud_nav(HUD_NAV_PREV) && !strcmp(hud_nav_key(), "n.d") && !hud_focused());
+    hud_nav_clear();
+    CHECK(!hud_nav_key());
+    CHECK(hud_nav(HUD_NAV_PREV) && !strcmp(hud_nav_key(), "n.d")); /* from nothing: the last */
+    /* a mouse press clears it */
+    HudRect r;
+    CHECK(hud_part_rect("n.b", &r));
+    hud_mouse_down(r.x + 2, r.y + 2);
+    hud_mouse_up(r.x + 2, r.y + 2);
+    CHECK(!hud_nav_key());
+    hud_set_event_handler(NULL);
+    hud_select(prev);
+    hud_surface_free(s);
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6326,6 +6379,7 @@ int main(void) {
     test_hud_surfaces();
     test_hud_placement();
     test_hud_focus_next();
+    test_hud_nav();
     test_hud_label_lines();
     test_panels();
     test_panel_input();

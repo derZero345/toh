@@ -491,6 +491,12 @@ static void image_draw(const HudElement *e, HudRect r, const HudValue *v, const 
     else control_frame(r, s, T->slotBg, T->emptyLine);
 }
 
+void hud_draw_focus(HudRect r, float s) {
+    float g = 3 * s;
+    stroke_round_rect((HudRect){ r.x - g, r.y - g, r.w + 2 * g, r.h + 2 * g }, (T->slotRadius + 3) * s, 2 * s,
+                      T->hover);
+}
+
 void hud_draw_tooltip(HudRect r, float s, const char *text) {
     hud_draw_panel(r, s * 0.6f);
     text_centered(FONT_PLAIN, T->font * s, r, T->text, text);
