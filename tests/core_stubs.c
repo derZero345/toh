@@ -361,3 +361,14 @@ void console_show_dice(const int *rolls, int n, int total) {
 Rect toolbox_dice_rect(const Toolbox *tb, int strip_h) {
     return (Rect){ 1, strip_h - 2 * tb->size + 1, tb->size - 2, tb->size - 2 };
 }
+
+/* the measuring and attack tools (tools.c) for presence.c; the tests use none of them */
+bool measure_line(Measure *m, Vec2 *a, Vec2 *b) { (void)m; (void)a; (void)b; return false; }
+int measure_length(const Measure *m) { (void)m; return 0; }
+bool line_get(LineAttack *l, Vec2 *a, Vec2 *b) { (void)l; (void)a; (void)b; return false; }
+int line_length(const LineAttack *l) { (void)l; return 0; }
+double area_radius(AreaAttack *a) { (void)a; return 0; }
+double area_radius_in_tiles(AreaAttack *a) { (void)a; return 0; }
+double cone_radius(ConeAttack *c) { (void)c; return 0; }
+double cone_radius_in_tiles(ConeAttack *c) { (void)c; return 0; }
+double cone_start_angle(ConeAttack *c) { (void)c; return 0; }

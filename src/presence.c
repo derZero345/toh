@@ -89,8 +89,20 @@ void presence_collect(NetPresence *out) {
         }
     }
 
-    /* movement preview (while Shift is held) */
-    if (gh->entityPreviewTiles.count > 0) {
+    /* movement preview: a move action's chosen way (move_ui.h), with the footprint where it ends */
+    if (gh->moveMode.active && gh->moveMode.path.count > 1) {
+        const Entity *e = entity_by_id(gh->moveMode.id);
+        Hex end = gh->moveMode.path.items[gh->moveMode.path.count - 1];
+        Hex foot[MAX_OCCUPIED];
+        int nfoot = e ? character_occupied_tiles(end, e->size, foot) : 0;
+        bool fits = nfoot > 0;
+        for (int i = 0; i < nfoot; i++) fits &= coord_fits(foot[i]);
+        for (int i = 0; i < gh->moveMode.path.count; i++) fits &= coord_fits(gh->moveMode.path.items[i]);
+        if (fits) {
+            out->footprint = hexes_from(foot, nfoot, NETMSG_MAX_FOOTPRINT, &out->nfootprint);
+            out->path = hexes_from(gh->moveMode.path.items, gh->moveMode.path.count, NETMSG_MAX_PATH, &out->npath);
+        }
+    } else if (gh->entityPreviewTiles.count > 0) { /* ...or the Shift preview */
         bool fits = true;
         for (int i = 0; i < gh->entityPreviewTiles.count; i++) fits &= coord_fits(gh->entityPreviewTiles.items[i]);
         for (int i = 0; i < gh->path.count; i++) fits &= coord_fits(gh->path.items[i]);

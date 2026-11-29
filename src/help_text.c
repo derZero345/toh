@@ -22,7 +22,7 @@ static const char *const TEXTS[HELP_PAGES] = {
     "character.",
     /* Actions */
     "During initiative, right click your character on its turn for the action menu: Minor action at the top, "
-    "Major action and Take back on the left.\n"
+    "Take back on the right, Major action on the left.\n"
     "Major: Walk, Run, Crawl, Full Recover, Attack, Block, Dodge. Minor: Step, Sprint, Recover.\n"
     "The tiles an action can reach light up: left click one (an attack or a block then asks for the direction). "
     "Esc cancels, or goes back one step.\n"
@@ -34,6 +34,7 @@ static const char *const TEXTS[HELP_PAGES] = {
     "Alt + S Measure: right click to start and to finish (5 ft per tile).\n"
     "Alt + V Line, Alt + A Area, Alt + C Cone: aim an attack. Shift + mouse wheel changes the cone's angle.\n"
     "Alt + W Walls (GM): right drag paints walls, Shift + right drag erases.\n"
+    "Alt + D Delete (GM): right click to delete.\n"
     "Hold Ctrl to aim at the exact mouse position.",
     /* Console */
     ": opens the console with a : typed; Ctrl + Enter opens and closes it, Alt + Enter hides its log. Enter runs "

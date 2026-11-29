@@ -41,16 +41,16 @@ in the Java version.
 |---|---|
 | Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…, Settings…; quit with :q |
 | ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes, GM mode, test mode, initiative), View (log, dice tray, HUD, tile coordinates, Parties…, Waypoints…, Settings…), Help (Controls…) |
-| ☰ → Table (GM) | delete all characters / walls (asks first), background picture or none, flat / pointy hexes, GM mode and test mode on / off, start initiative; Delete… in the action and tile menus for one |
+| ☰ → Table (GM) | delete all characters / walls (asks first), background picture or none, flat / pointy hexes, GM mode and test mode on / off, start initiative; the Delete tool (Alt + D) or the tile menu's Delete the wall… for one |
 | ☰ → View → Waypoints… | jump to a waypoint or a tile; GM: delete; tile menu: make one |
 | Session chip (top right) | while hosting or at a table: the state; click for Players…, the join code, Stop hosting… or Leave the table… |
 | Question card (top right) | yes/no questions (claims, players' new characters, creating on several tiles): No / Yes, or the Y / N keys; typing y / n in the console still works |
-| Click the HUD's tab / Info in the action menu | character sheet: GM edits everything :c sets, then Apply; players rename their own |
+| Click the HUD's tab | character sheet: GM edits everything :c sets, then Apply; players rename their own |
 | Click the HUD's HP / stamina bar | popup: Damage / Heal / Set HP, Spend / Recover / Set stamina |
 | + Create character (bar, when you have no character) / + box left of the bar (GM) | create a character in steps: name, size, attributes (STR / AGI shown beside the HP bar), picture, then place it (left click a green tile; Esc / right click back; Enter / Right-Shift + Enter in keyboard mode; Tab / Shift + Tab and Enter press the steps' buttons) |
 | Right click without moving (Drag tool) | your character: its actions; another character: sheet, claim, centre; a tile: centre, dice (GM: create character, delete the wall, waypoint); Esc / click outside closes |
 | Right click an unowned character → Claim (ask the GM) | ask the GM for it (players) |
-| Right click your character (Drag tool) | action menu: Minor / Info / Mental / Major / Take back; during initiative actions are declared on the character's turn and happen in the resolution phase (Take back undoes the last declaration); its move actions (Walk, Run, Crawl, Step, Sprint) move it on its turn, Recover (1d4) / Full Recover restore its stamina, Major action -> Attack attacks a tile in range in a direction (up / left / right / neutral), and Major action -> Block blocks directions on a tile (switch Up / Right / Left on, confirm in the centre; so far only placeholder attacks and blocks), and Major action -> Dodge steps to an adjacent tile; attacks on the tile left meet the dodge (DV 1d8 + AGI against AV + ET) |
+| Right click your character (Drag tool) | action menu: Minor (top) / Take back (right) / Mental / Major (left); during initiative actions are declared on the character's turn and happen in the resolution phase (Take back undoes the last declaration); its move actions (Walk, Run, Crawl, Step, Sprint) move it on its turn, Recover (1d4) / Full Recover restore its stamina, Major action -> Attack attacks a tile in range in a direction (up / left / right / neutral), and Major action -> Block blocks directions on a tile (switch Up / Right / Left on, confirm in the centre; so far only placeholder attacks and blocks), and Major action -> Dodge steps to an adjacent tile; attacks on the tile left meet the dodge (DV 1d8 + AGI against AV + ET) |
 | The strip at the top | initiative order (current green, next gold); GM: Start / Next, Add, Remove, Markers, End; players: End my turn |
 | Die button (bottom of the toolbox) | the dice tray: dice with count and modifier, a typed spec, the last rolls |
 | Log button (bottom of the toolbox) | log view: the last messages without the console; while the log is hidden, new messages pop up above the HUD |
@@ -68,6 +68,7 @@ in the Java version.
 | Ctrl + `+` / `-` | console, toolbox, HUD and radial menu size (remembered in `settings.txt`) |
 | 1 … 9, 0 / click a slot | start that hotbar action (console closed); right-click a slot to choose it |
 | Alt + X / S / A / C / V | drag / measure / area / cone / line tool |
+| Alt + D (GM) | delete tool: right click a character or a wall, then confirm |
 | Alt + W (GM) | wall tool: right drag paints walls, Shift + right drag erases |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
@@ -121,7 +122,7 @@ During a session every owned character has a ring in its owner's color. A player
 
 Everyone sees what the others are pointing at, in their color (the GM is gold, players get blue, red, green,
 ...; ☰ → Session → Players… lists the colors): selected tiles and characters with a name label, the movement
-preview while Shift is held, and measurements and line / area / cone attacks. Your own selection and tools look as before.
+preview while Shift is held or while they choose a move action's tile, and measurements and line / area / cone attacks. Your own selection and tools look as before.
 
 The connection is encrypted (libsodium) with a key from the join code; each `:host` makes a new code, so old codes
 stop working. The relay address is built in (`make RELAY=host:port`); `TOH_RELAY=host:port` overrides it and

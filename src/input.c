@@ -13,6 +13,7 @@
 #include "session.h"
 #include "wall_tool.h"
 #include "dice_ui.h"
+#include "commands.h"
 
 #include <stdio.h>
 
@@ -124,14 +125,14 @@ static void move_tile_under_mouse(int dir) {
 
 /* The entity on the current tile nearest to the pointer. Characters sharing a tile are drawn side by side,
  * so they are told apart by where their picture was drawn; walls count from the tile's centre. */
-static Entity *entity_under_cursor(void) {
-    Vec2 p = gh->mouseActive ? gh->mousePos : hex_center(gh->currentHexagon);
+/* The entity on tile h whose picture is nearest to p (characters sharing a tile stand side by side). */
+static Entity *entity_near(Hex h, Vec2 p) {
     Entity *best = NULL;
     double best_d = 0;
     for (int i = 0; i < gh->entities.count; i++) {
         Entity *e = gh->entities.items[i];
         /* where it will be, or where its token stands until its declared moves resolve (phases.h) */
-        if (!entity_occupies(e, gh->currentHexagon) && !phases_shown_on(e, gh->currentHexagon)) continue;
+        if (!entity_occupies(e, h) && !phases_shown_on(e, h)) continue;
         Vec2 c = e->type == ENTITY_CHARACTER && e->drawSize > 0
                      ? (Vec2){ e->location.x + e->drawSize / 2, e->location.y + e->drawSize / 2 }
                      : hex_center(e->tile);
@@ -142,6 +143,10 @@ static Entity *entity_under_cursor(void) {
         }
     }
     return best;
+}
+
+static Entity *entity_under_cursor(void) {
+    return entity_near(gh->currentHexagon, gh->mouseActive ? gh->mousePos : hex_center(gh->currentHexagon));
 }
 
 /* Adds e (may be NULL) to the selection and shows the first selected character's movement range. */
@@ -302,6 +307,15 @@ static void rmb_pressed(void) {
         wall_tool_add(h);
         break;
     }
+    case DELETE_MODE: { /* the GM: the character or wall under the mouse, after asking (commands.h) */
+        Hex h;
+        if (session_is_client() || !hex_find_closest(gh->mousePos, &h)) return;
+        Entity *e = entity_near(h, gh->mousePos);
+        if (!e) console_log("Nothing to delete here");
+        else if (e->type == ENTITY_CHARACTER) cmd_confirm_delete_character(e->id);
+        else cmd_confirm_delete_wall(h);
+        break;
+    }
     }
 }
 
@@ -455,7 +469,7 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
         case SDLK_W: if (!gh->isAltDown) gh->WDown = true; break;
         case SDLK_A: gh->ADown = true; break;
         case SDLK_S: gh->SDown = true; break;
-        case SDLK_D: gh->DDown = true; break;
+        case SDLK_D: if (!gh->isAltDown) gh->DDown = true; break;
         case SDLK_TAB: /* the bar's keyboard focus (G2) */
             hud_game_nav(gh->isShiftDown || gh->isRShiftDown ? HUD_NAV_PREV : HUD_NAV_NEXT);
             break;
@@ -558,6 +572,7 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
     case SDLK_S: if (gh->isAltDown) select_tool_mode(LENGTH_MODE); break;
     case SDLK_X: if (gh->isAltDown) select_tool_mode(DRAG_MODE); break;
     case SDLK_W: if (gh->isAltDown && !session_is_client()) select_tool_mode(WALL_MODE); break;
+    case SDLK_D: if (gh->isAltDown && !session_is_client()) select_tool_mode(DELETE_MODE); break;
     case SDLK_PERIOD: case SDLK_COLON: case SDLK_SEMICOLON:
         /* ':' opens the console with ":" typed (Shift+. on German layouts) */
         if (!CON->active && (key == SDLK_COLON || (gh->isShiftDown || gh->isRShiftDown))) {

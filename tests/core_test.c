@@ -38,6 +38,7 @@
 #include "phases.h"
 #include "target_ui.h"
 #include "move_ui.h"
+#include "presence.h"
 #include "party.h"
 #include "session.h"
 #include "textwrap.h"
@@ -2418,6 +2419,50 @@ static void test_move_actions(void) {
 }
 
 /* :tm lifts the requirements of move actions for the whole table; the effects stay */
+/* netmsg.c isn't in the core tests: the arrays presence_collect fills */
+static void presence_free(NetPresence *p) {
+    free(p->tiles);
+    free(p->entities);
+    free(p->path);
+    free(p->footprint);
+    free(p->lines);
+    memset(p, 0, sizeof(*p));
+}
+
+/* The others see a move action's chosen way like the Shift preview (presence.h): the path and the footprint */
+static void test_presence_move_action(void) {
+    reset_table();
+    stub_client = false;
+    gh->testMode = true; /* move actions outside initiative */
+    Entity *hero = add_character((Hex){ 4, 4 }, 4, "Alice");
+    NetPresence p;
+    CHECK(move_ui_start(hero->id, MOVE_WALK));
+    gh->tileUnderMouse = (Hex){ 4, 6 };
+    gh->hasTileUnderMouse = true;
+    move_ui_update();
+    CHECK(gh->moveMode.path.count == 3);
+    presence_collect(&p);
+    CHECK(p.npath == 3 && p.path[0].row == 4 && p.path[0].col == 4 && p.path[2].row == 4 && p.path[2].col == 6);
+    CHECK(p.nfootprint == 1 && p.footprint[0].row == 4 && p.footprint[0].col == 6);
+    presence_free(&p);
+    /* outside the range: no way, nothing shown */
+    gh->tileUnderMouse = (Hex){ 4, 20 };
+    move_ui_update();
+    presence_collect(&p);
+    CHECK(p.npath == 0 && p.nfootprint == 0);
+    presence_free(&p);
+    /* cancelled: nothing either */
+    gh->tileUnderMouse = (Hex){ 4, 6 };
+    move_ui_update();
+    move_ui_cancel();
+    presence_collect(&p);
+    CHECK(p.npath == 0 && p.nfootprint == 0);
+    presence_free(&p);
+    gh->testMode = false;
+    gh->hasTileUnderMouse = false;
+    reset_table();
+}
+
 static void test_test_mode(void) {
     reset_table();
     stub_client = false;
@@ -2597,7 +2642,8 @@ static void test_action_menu(void) {
     /* outside initiative the move entries are disabled */
     CHECK(radial_game_open(hex_center(hero->tile)) && !strcmp(radial_menu_id(), "actions"));
     CHECK(radial_game_actor() == hero->id);
-    CHECK(radial_part_point("ring.6", &x, &y) && !radial_part_point("ring.7", &x, &y)); /* six entries: the GM also has Delete */
+    /* four entries, clockwise from the top: Minor, Take back, Mental, Major (no Info, no Delete) */
+    CHECK(radial_part_point("ring.4", &x, &y) && !radial_part_point("ring.5", &x, &y));
     CHECK(rad_click("ring.4") && radial_depth() == 1 && !strcmp(radial_submenu_id(), "major"));
     CHECK(rad_click("ring.1") && radial_is_open() && !move_ui_active()); /* Walk is disabled: nothing happens */
     radial_close();
@@ -2607,14 +2653,10 @@ static void test_action_menu(void) {
     double values[1] = { 1 };
     game_initiative_list(order, values, 1);
     game_next_turn();
-    /* the Mental action has nothing in it yet; Info opens the character sheet */
+    /* the Mental action has nothing in it yet */
     CHECK(radial_game_open(hex_center(hero->tile)));
     CHECK(rad_click("ring.3") && radial_depth() == 0 && radial_is_open());
-    int logs = stub_log_count;
-    CHECK(rad_click("ring.2") && !radial_is_open() && stub_log_count == logs && !move_ui_active());
-    CHECK(sheet_ui_character() == hero->id);
-    panel_close_all();
-    panel_flush();
+    radial_close();
     rad_settle();
     /* Major -> Walk: choosing a tile starts */
     CHECK(radial_game_open(hex_center(hero->tile)));
@@ -2627,9 +2669,9 @@ static void test_action_menu(void) {
     CHECK(move_ui_active() && gh->moveMode.action == MOVE_STEP);
     move_ui_cancel();
     rad_settle();
-    /* Take back: nothing declared yet, disabled */
+    /* Take back (on the right): nothing declared yet, disabled */
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.5") && radial_is_open());
+    CHECK(rad_click("ring.2") && radial_is_open());
     radial_close();
     rad_settle();
     /* Major -> Full Recover: at full stamina it is disabled; below, it is declared at once (phases.h) */
@@ -2644,7 +2686,7 @@ static void test_action_menu(void) {
     rad_settle();
     /* ...and taken back again from the menu */
     CHECK(radial_game_open(hex_center(hero->tile)));
-    CHECK(rad_click("ring.5") && !radial_is_open() && hero->turnUsed == 0 && gh->declared.count == 0);
+    CHECK(rad_click("ring.2") && !radial_is_open() && hero->turnUsed == 0 && gh->declared.count == 0);
     CHECK(strstr(stub_last_log, "takes back Full Recover"));
     rad_settle();
 
@@ -2750,12 +2792,11 @@ static void test_delete_entries(void) {
     radial_use_config(NULL, 0);
     Entity *hero = add_character((Hex){ 4, 4 }, 3, "");
     add_wall((Hex){ 6, 6 });
-    const RadialEntry *del = menu_entry("actions", "delete.actor"), *wall = menu_entry("tile", "delete.wall");
-    CHECK(del && !strcmp(del->visible_if, "gm") && wall && !strcmp(wall->enabled_if, "wall"));
-    /* the character */
-    CHECK(radial_game_open(hex_center(hero->tile)) && !strcmp(radial_menu_id(), "actions"));
-    rad_settle();
-    radial_emit_action(del);
+    const RadialEntry *wall = menu_entry("tile", "delete.wall");
+    CHECK(!menu_entry("actions", "delete.actor") && !menu_entry("actions", "info")); /* the Delete tool does that */
+    CHECK(wall && !strcmp(wall->enabled_if, "wall"));
+    /* the character: the Delete tool's question (input.c) */
+    cmd_confirm_delete_character(hero->id);
     panel_flush();
     CHECK(dialog_is_open());
     panel_update(false);
@@ -6448,6 +6489,7 @@ int main(void) {
     test_radial_toggle();
     test_action_menu();
     test_delete_entries();
+    test_presence_move_action();
     test_waypoint_entry();
     test_claim_entry();
     test_settings();

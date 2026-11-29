@@ -460,7 +460,7 @@ int main(int argc, char **argv) {
             continue;
         }
         toolbox_layout(&gh->toolbox, !session_is_client());
-        if (gh->mode == WALL_MODE && session_is_client()) io_select_tool_mode(DRAG_MODE);
+        if ((gh->mode == WALL_MODE || gh->mode == DELETE_MODE) && session_is_client()) io_select_tool_mode(DRAG_MODE);
         const Tool *wt = &gh->toolbox.tools[5];
         wall_ui_update(gh->mode == WALL_MODE && !session_is_client(), gh->toolbox.size + 4, wt->hitbox.y);
         init_ui_update();

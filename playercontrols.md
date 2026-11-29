@@ -32,8 +32,8 @@ you declare start from there.
 You move with move actions, on your character's turn:
 
 1. **Right click** your character (with the Drag tool, selected at start). Its action menu opens: **Minor action**
-   at the top, **Info** (the character sheet) and **Mental action** on the right, **Major action** and **Take
-   back** on the left. Mental action has nothing in it yet.
+   at the top, **Take back** on the right, **Mental action** at the bottom and **Major action** on the left. Mental
+   action has nothing in it yet.
 2. Left click Major action or Minor action, then the move:
 
    | Action | Type | Moves | Stamina |
@@ -44,8 +44,9 @@ You move with move actions, on your character's turn:
    | Step | Minor | 1 tile | 1 |
    | Sprint | Minor | your speed; only after another move action this turn | 3 |
 
-3. The tiles it can reach light up in the action's color, with the way to the tile under the mouse. **Left click**
-   one of them to declare the move there. **Esc**, a right click or a click outside the lit tiles cancels.
+3. The tiles it can reach light up in the action's color, with the way to the tile under the mouse (the others at
+   the table see that way too, dashed in your color). **Left click** one of them to declare the move there. **Esc**,
+   a right click or a click outside the lit tiles cancels.
 
 Each round your character has one Major and one Minor action. When the Minor one is used, a Minor action (Step,
 Sprint) can take the Major one instead. Stamina is paid when you declare. An action that can't be used right now is
@@ -113,7 +114,7 @@ leaves the number field).
 If the GM put your character into a party, select another party member's character to see its HP and stamina
 too. ☰ → View → **Parties…** lists your parties and who is in them.
 
-Click the HUD's tab (or **Info** in your character's action menu) for its **character sheet**: your character's
+Click the HUD's tab for its **character sheet**: your character's
 picture and stats; you can rename it there (type the name, then **Apply**), and its **Change HP…** / **Change
 stamina…** open the same popup. A party member's sheet (Character sheet in its tile menu) is read-only.
 
@@ -177,7 +178,7 @@ Pick a tool in the toolbox on the left, or with these shortcuts:
 | Alt + X | Drag | Hold the right mouse button to move the view; a right click opens the tile menu (section 9), on your character its action menu (section 2) |
 
 Hold Ctrl while aiming to aim at the exact mouse position instead of the middle of a tile. Everyone at the
-table sees your selection, measurements and attacks in your color.
+table sees your selection, measurements and attacks in your color, and the way you plan to move.
 
 ## 9. The tile menu
 

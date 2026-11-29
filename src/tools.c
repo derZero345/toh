@@ -42,6 +42,31 @@ static Texture *wall_icon(void) {
     return t;
 }
 
+/* The delete tool's icon: a red X on a transparent square, drawn here (no PNG). */
+static Texture *delete_icon(void) {
+    enum { S = 64 };
+    Image img = { .w = S, .h = S, .px = malloc(S * S * 4) };
+    if (!img.px) abort();
+    const double half_w = 5.5, lo = 12, hi = S - 12; /* the strokes' half width and their ends */
+    for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++) {
+            double px = x + 0.5, py = y + 0.5;
+            double d1 = fabs(px - py) / sqrt(2.0), d2 = fabs(px + py - S) / sqrt(2.0); /* distance to each diagonal */
+            double d = d1 < d2 ? d1 : d2;
+            bool inside = px >= lo && px <= hi && py >= lo && py <= hi;
+            double a = inside ? half_w + 0.5 - d : 0; /* 1 px of anti-aliasing at the edge */
+            a = a < 0 ? 0 : a > 1 ? 1 : a;
+            uint8_t *p = img.px + (y * S + x) * 4;
+            p[0] = 0xC0;
+            p[1] = 0x39;
+            p[2] = 0x2B;
+            p[3] = (uint8_t)(a * 255);
+        }
+    Texture *t = vkr_texture_create(S, S, img.px, false);
+    image_free(&img);
+    return t;
+}
+
 void toolbox_init(Toolbox *tb, const char *resource_dir) {
     static const struct { const char *file; int mode; } defs[] = {
         { "move.png",   DRAG_MODE },
@@ -58,7 +83,8 @@ void toolbox_init(Toolbox *tb, const char *resource_dir) {
     }
     Tool *w = &tb->tools[5];
     *w = (Tool){ .icon = wall_icon(), .mode = WALL_MODE, .sort = 5, .gmOnly = true };
-    tb->ntools = 6;
+    tb->tools[6] = (Tool){ .icon = delete_icon(), .mode = DELETE_MODE, .sort = 6, .gmOnly = true };
+    tb->ntools = 7;
     toolbox_layout(tb, true);
 }
 

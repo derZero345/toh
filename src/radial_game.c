@@ -266,14 +266,10 @@ static void on_event(const RadialEvent *ev) {
             gfx_center_on((Hex){ ev->target.row, ev->target.col });
         } else if (strcmp(ev->id, "dice.tray") == 0) {
             if (!dice_ui_open()) dice_ui_toggle();
-        } else if (strcmp(ev->id, "info") == 0) {
-            sheet_ui_open(actor);
         } else if (strcmp(ev->id, "char.sheet") == 0) {
             RadialTarget t = ev->target;
             Entity *e = visible_character(&t);
             if (e) sheet_ui_open(e->id);
-        } else if (strcmp(ev->id, "delete.actor") == 0) {
-            cmd_confirm_delete_character(actor);
         } else if (strcmp(ev->id, "delete.wall") == 0) {
             cmd_confirm_delete_wall((Hex){ ev->target.row, ev->target.col });
         } else if (strcmp(ev->id, "waypoint.create") == 0) {

@@ -50,13 +50,13 @@ dark "$out/sub.png" $s1 || fail "the submenu's ring is not drawn"
 blue "$out/sub.png" $p4 || fail "the segment that opened the submenu is not highlighted"
 ! dark "$out/closed.png" $s1 || fail "Esc did not close the menu"
 ! dark "$out/closed.png" $r2 || fail "Esc did not close the menu"
-! dark "$out/dragged.png" $r2 || fail "a right drag opened the menu"
+! dark "$out/dragged.png" $r1 || fail "a right drag opened the menu" # r2 (right) is under the dragged character
 [ -s "$out/c2" ] || fail "a right click on another tile did not reopen the menu there"
 read -r c2x c2y < "$out/c2"
 [ $((c2x > 400)) = 1 ] || fail "the menu did not move to the other tile ($c2x $c2y)"
 m2=$(beside $(cat "$out/m2") $c2x $c2y 16)
 dark "$out/moved.png" $m2 || fail "the reopened menu is not drawn"
-! dark "$out/moved.png" $r2 || fail "the first menu stayed open"
+! dark "$out/moved.png" $r1 || fail "the first menu stayed open"
 ! dark "$out/rclosed.png" $m2 || fail "a right click on the menu did not close it"
 grep -q "no radial menu part" "$out/toh.log" && fail "a script asked for a part that isn't there (see $out/toh.log)"
 

@@ -4,7 +4,7 @@
  * "actions" is the menu of a character you control, "direction" the one that picks an attack's direction on the
  * attacked tile and "block" the toggle ring of a block's directions on the blocked tile (target_ui.h). "tile" is the
  * menu of a hex without a character (an empty tile or a wall), "character" the one of a character you don't control.
- * The actions menu's "Info" opens the character sheet (sheet_ui.h). */
+ * The character sheet (sheet_ui.h) opens from the HUD's tab; the GM deletes with the Delete tool (Alt + D). */
 #include "radial.h"
 
 #define ACTION(id_, label_, accent_, ...) \
@@ -68,12 +68,10 @@ static const RadialEntry MAJOR[] = {
 /* clockwise from the top */
 static const RadialEntry ACTIONS[] = {
     SUBMENU("minor", "Minor action", HUD_ACCENT_MINOR, MINOR),
-    ACTION("info", "Info: character sheet", HUD_ACCENT_INFO),
+    ACTION("take_back", "Take back the last declaration", HUD_ACCENT_INFO, .enabled_if = "take_back"),
     { .id = "mental", .icon = "placeholder", .label = "Mental action", .accent = HUD_ACCENT_MENTAL,
       .kind = RADIAL_SUBMENU }, /* no mental actions yet */
     SUBMENU("major", "Major action", HUD_ACCENT_MAJOR, MAJOR),
-    ACTION("take_back", "Take back the last declaration", HUD_ACCENT_INFO, .enabled_if = "take_back"),
-    ACTION("delete.actor", "Delete…", HUD_ACCENT_RED, .visible_if = "gm"),
 };
 
 /* an attack's direction (attacks.h), opened on the attacked tile; clockwise from the top. The ids are

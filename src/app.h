@@ -235,19 +235,19 @@ void dice_history_clear(void);           /* a new table */
 
 /* ==== tools ===================================================================== */
 
-enum { DRAG_MODE = 0, LENGTH_MODE = 1, AREA_MODE = 2, LINE_MODE = 3, CONE_MODE = 4, WALL_MODE = 5 };
+enum { DRAG_MODE = 0, LENGTH_MODE = 1, AREA_MODE = 2, LINE_MODE = 3, CONE_MODE = 4, WALL_MODE = 5, DELETE_MODE = 6 };
 
 typedef struct {
     Texture *icon;
     int mode;
     int sort;
     Rect hitbox;
-    bool gmOnly; /* the wall tool */
+    bool gmOnly; /* the wall and delete tools */
     bool hidden; /* gmOnly for a player: not drawn, no hitbox */
 } Tool;
 
 typedef struct {
-    Tool tools[6];
+    Tool tools[7];
     int ntools;
     int selected; /* index into tools, -1 = none */
     int size;

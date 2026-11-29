@@ -10,7 +10,7 @@ Contents:
 4. [Selecting](#4-selecting)
 5. [Copy and paste](#5-copy-and-paste)
 6. [The tile menu and the action menu](#6-the-tile-menu-and-the-action-menu)
-7. [Tools: measure, line, area, cone, drag, walls](#7-tools-measure-line-area-cone-drag-walls)
+7. [Tools: measure, line, area, cone, drag, walls, delete](#7-tools-measure-line-area-cone-drag-walls-delete)
 8. [Background and grid](#8-background-and-grid)
 9. [Walls](#9-walls)
 10. [Waypoints and going to a tile](#10-waypoints-and-going-to-a-tile)
@@ -199,20 +199,20 @@ Enter opens it on the cursor's tile (section 18).
 
 Right click a character you control. If several share the tile, the menu is for the selected one, else the one
 whose turn it is, else the first. While a declared move waits, it opens both on the token and on the faded copy.
-Its five entries (six for you: **Delete…** comes last), clockwise from the top:
+Its four entries, clockwise from the top (Minor action at the top, Take back on the right, Mental action at the
+bottom, Major action on the left):
 
 | Entry | Color | What it holds |
 |---|---|---|
 | Minor action | gold (#84672B) | Step, Sprint, Recover |
-| Info | grey (#5E5E5E) | opens the character sheet (section 11) |
+| Take back | grey (#5E5E5E) | takes back the character's last declaration (see **Rounds** in section 13) |
 | Mental action | violet (#80537E) | nothing yet: greyed out, "Nothing to choose here" |
 | Major action | blue (#355C85) | Walk, Run, Crawl, Full Recover, Attack (a submenu: Test attack), Block (a submenu: Test block, Test block range 1), Dodge |
-| Take back | grey (#5E5E5E) | takes back the character's last declaration (see **Rounds** in section 13) |
-| Delete… | red | only for you: deletes the character after asking (section 11) |
 
 The move and recover actions, attacks, blocks and their rules are in section 12. The centre button closes the menu.
+The character sheet opens from the HUD's tab (section 11); you delete a character with the Delete tool (section 7).
 
-## 7. Tools: measure, line, area, cone, drag, walls
+## 7. Tools: measure, line, area, cone, drag, walls, delete
 
 Choose a tool by clicking it in the toolbox on the left, or with these shortcuts. Tools use the **right** mouse
 button.
@@ -224,11 +224,13 @@ button.
 | Alt + V | Line attack | Right click the start; the line follows the mouse and highlights the tiles it hits |
 | Alt + A | Area attack | Right click the centre; the radius follows the mouse |
 | Alt + C | Cone attack | Right click the tip; the cone points to the mouse. Shift + mouse wheel changes its angle. |
+| Alt + D | Delete (only you) | Right click a character or a wall: asks "Delete Mao?" or "Delete the wall on [3\|4]?" (**Delete** / **Cancel**) first. On a tile several characters share, right click the picture you mean. On an empty tile the log says "Nothing to delete here". Players don't have this tool. |
 | Alt + W | Walls (only you) | Right click or right drag paints walls with the wall picture on every tile the mouse crosses (one change when you let go; tiles with a wall are skipped). Shift + right click / drag erases the walls instead. The faded picture (green outline) or a red outline shows the stroke. Esc or a left click cancels it; Esc without a stroke goes back to the Drag tool. A strip beside the toolbox shows the picture and **Change picture…** (a PNG, cut to a hexagon like `:w`). Without a picture the first right click asks for one. Players don't have this tool. |
 
 Hold Ctrl while aiming to aim at the exact mouse position instead of a tile's middle. Switching tools removes the
 current attack and any unfinished measurement. In a session everyone sees your selection, measurements and attacks
-in your color (the GM is gold).
+in your color (the GM is gold), and where you plan to move: the dashed way and the footprint while you hold Shift
+(section 12) or choose a move action's tile.
 
 ## 8. Background and grid
 
@@ -248,8 +250,9 @@ in your color (the GM is gold).
 Paint them with the Walls tool (Alt + W, section 7). The picture you last gave `:w` or **Change picture…** is the
 one it paints with; it isn't saved.
 
-**One wall:** right click it (Drag tool): **Delete the wall…** asks "Delete the wall on [3|4]?" (greyed out
-without a wall: "No wall here"). **All of them:** ☰ → **Table** → **Delete all walls…** ("Delete all 40 walls?";
+**One wall:** right click it with the Delete tool (Alt + D, section 7), or right click it with the Drag tool and
+choose **Delete the wall…**; both ask "Delete the wall on [3|4]?" (the menu entry is greyed out without a wall: "No
+wall here"). **All of them:** ☰ → **Table** → **Delete all walls…** ("Delete all 40 walls?";
 greyed out without walls: "No walls").
 
 **Or type:**
@@ -325,8 +328,8 @@ those too. Without `size` a character is Normal (1).
 
 ### The character sheet
 
-Click the HUD's tab (the character's name; its hover text ends in "Click: character sheet"), or choose **Info:
-character sheet** in a character's action menu, or **Character sheet** in the tile menu of a character. A card
+Click the HUD's tab (the character's name; its hover text ends in "Click: character sheet"), or choose **Character
+sheet** in the tile menu of a character you don't control (players). A card
 opens at the right edge of the map (it doesn't block it) with the picture, `Mao · Normal`,
 `Owner: anna · Party: Heroes` (or `· No party`) and `HP 14/20 (Injured) · Stamina 6/9`, and:
 
@@ -516,8 +519,8 @@ what `:party` lists, 5 parties per page (`<` / `>`); it follows changes while it
 
 ### Delete
 
-**One character:** **Delete…** in its action menu (or its character sheet) asks "Delete Mao?" (**Delete** /
-**Cancel**); the sheet then closes. **All of them:** ☰ → **Table** → **Delete all characters…** ("Delete all 12
+**One character:** right click it with the Delete tool (Alt + D, section 7), or **Delete…** in its character
+sheet: both ask "Delete Mao?" (**Delete** / **Cancel**); the sheet then closes. **All of them:** ☰ → **Table** → **Delete all characters…** ("Delete all 12
 characters?"; greyed out without characters: "No characters"). Deleting changes the selection, initiative and
 declarations the same way `:c delete` does; `:c delete` itself still doesn't ask.
 
@@ -563,7 +566,8 @@ The tiles the action can reach light up in its color (Major blue, Minor gold) an
 mouse is drawn in white. Left click a lit tile to declare the move there; Esc, a right click or a left click
 elsewhere cancels ("Move cancelled"). Starting to create a character, or placing one, also ends it (without a log
 line). The log shows e.g. `Mao: Walk up to 3 tiles; click where to go (Esc cancels)`, then `Mao declares Run to
-[3|7], stamina 6/8` and, when it resolves, `Mao: Run to [3|7]`.
+[3|7], stamina 6/8` and, when it resolves, `Mao: Run to [3|7]`. In a session the others see the way to the tile under
+the mouse dashed in your color, with the footprint at its end, as with the Shift preview.
 
 - Each round a character has one Major and one Minor action; both are free again when its declaring turn starts.
   When the Minor one is used, a Minor action uses the Major one instead.
