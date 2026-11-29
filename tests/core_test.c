@@ -5831,6 +5831,32 @@ static void test_top_labels(void) {
     reset_table();
 }
 
+/* ---- initiative without the console (F1) ---- */
+
+static void test_init_commands(void) {
+    reset_table();
+    stub_client = false;
+    Entity *a = add_character((Hex){ 0, 0 }, 3, "");
+    Entity *b = add_character((Hex){ 0, 1 }, 3, "");
+    add_wall((Hex){ 3, 3 });
+    da_push(&gh->selectedEntities, a->id);
+    cmd_init_add_selected();
+    CHECK(gh->init.count == 1 && game_is_in_initiative(a));
+    cmd_init_add_selected(); /* already in: nothing */
+    CHECK(gh->init.count == 1);
+    cmd_init_add_all(); /* every entity, walls too, as :i */
+    CHECK(gh->init.count == 3 && game_is_in_initiative(b));
+    CHECK(!gh->currentTurn);
+    cmd_init_next(); /* starts the round */
+    CHECK(gh->currentTurn == gh->init.items[0].entity);
+    cmd_init_remove_selected();
+    CHECK(gh->init.count == 2 && !game_is_in_initiative(a));
+    cmd_init_clear();
+    CHECK(gh->init.count == 0 && !gh->currentTurn);
+    da_clear(&gh->selectedEntities);
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5901,6 +5927,7 @@ int main(void) {
     test_dialogs();
     test_commands();
     test_waypoint_commands();
+    test_init_commands();
     test_waypoints_panel();
     test_give_selected();
     test_delete_commands();

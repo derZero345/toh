@@ -432,11 +432,6 @@ static bool op_has_id(const Op *op, uint32_t id) {
     return false;
 }
 
-static void submit_simple(OpType type) {
-    Op op = { .type = type };
-    ops_submit(&op);
-}
-
 /* :c / :w / :e delete remove every entity of a kind (cmd_delete_all: characters, or walls), like the Java version. */
 static void cmd_wall(Args *a) {
     if (a->argc > 1 && is_delete(a->argv[1])) cmd_delete_all(false);
@@ -819,58 +814,19 @@ static void cmd_roll(Args *a) {
     free(rolls);
 }
 
-static void collect_selected_entities(EntityList *out) {
-    for (int i = 0; i < gh->selectedEntities.count; i++) {
-        Entity *e = entity_by_id(gh->selectedEntities.items[i]);
-        if (!e) continue;
-        bool dup = false;
-        for (int k = 0; k < out->count; k++) if (out->items[k] == e) dup = true;
-        if (!dup) da_push(out, e);
-    }
-}
-
-/* Adds the entities that are not in the initiative yet, each with a fresh roll. */
-static void roll_initiative(Entity **entities, int n) {
-    Op op = { .type = OP_INIT_ADD };
-    for (int i = 0; i < n; i++) {
-        if (game_is_in_initiative(entities[i]) || op_has_id(&op, entities[i]->id)) continue;
-        da_push(&op.ids, entities[i]->id);
-        da_push(&op.values, rand_unit());
-    }
-    if (op.ids.count > 0) ops_submit(&op);
-    op_free(&op);
-}
-
 static void cmd_init(Args *a) {
     if (a->argc < 2) {
-        roll_initiative(gh->entities.items, gh->entities.count);
+        cmd_init_add_all();
         return;
     }
     char sub[32];
     snprintf(sub, sizeof(sub), "%s", a->argv[1]);
     lower(sub);
-    EntityList sel = { 0 };
-    if (!strcmp(sub, "add") || !strcmp(sub, "a")) {
-        collect_selected_entities(&sel);
-        roll_initiative(sel.items, sel.count);
-    } else if (!strcmp(sub, "remove") || !strcmp(sub, "r")) {
-        collect_selected_entities(&sel);
-        Op op = { .type = OP_INIT_REMOVE };
-        for (int i = 0; i < sel.count; i++)
-            if (game_is_in_initiative(sel.items[i])) da_push(&op.ids, sel.items[i]->id);
-        if (op.ids.count > 0) ops_submit(&op);
-        op_free(&op);
-    } else if (!strcmp(sub, "clear") || !strcmp(sub, "c")) {
-        submit_simple(OP_INIT_CLEAR);
-    } else if (!strcmp(sub, "show") || !strcmp(sub, "s")) {
-        submit_simple(OP_INIT_SHOW);
-    } else if (!strcmp(sub, "next") || !strcmp(sub, "n")) {
-        /* names the current turn, so a repeated or crossing "next" can't skip a turn */
-        Op op = { .type = OP_INIT_NEXT, .id = gh->currentTurn ? gh->currentTurn->id : 0 };
-        ops_submit(&op);
-        op_free(&op); /* the host's resolution results (phases.h) */
-    }
-    da_free(&sel);
+    if (!strcmp(sub, "add") || !strcmp(sub, "a")) cmd_init_add_selected();
+    else if (!strcmp(sub, "remove") || !strcmp(sub, "r")) cmd_init_remove_selected();
+    else if (!strcmp(sub, "clear") || !strcmp(sub, "c")) cmd_init_clear();
+    else if (!strcmp(sub, "show") || !strcmp(sub, "s")) cmd_init_show();
+    else if (!strcmp(sub, "next") || !strcmp(sub, "n")) cmd_init_next();
 }
 
 /* ---- teleport & waypoints ------------------------------------------------------------- */

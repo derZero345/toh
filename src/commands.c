@@ -7,6 +7,7 @@
 #include "ops.h"
 #include "session.h"
 #include "settings.h"
+#include "util.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -205,4 +206,79 @@ bool cmd_waypoint_delete(const char *name) {
     if (ops_submit(&op) != OPR_OK) return false;
     console_log("Deleted waypoint %s", op.name);
     return true;
+}
+
+/* ---- initiative ---- */
+
+static bool op_has_id(const Op *op, uint32_t id) {
+    for (int i = 0; i < op->ids.count; i++)
+        if (op->ids.items[i] == id) return true;
+    return false;
+}
+
+static void collect_selected_entities(EntityList *out) {
+    for (int i = 0; i < gh->selectedEntities.count; i++) {
+        Entity *e = entity_by_id(gh->selectedEntities.items[i]);
+        if (!e) continue;
+        bool dup = false;
+        for (int k = 0; k < out->count; k++) if (out->items[k] == e) dup = true;
+        if (!dup) da_push(out, e);
+    }
+}
+
+/* Adds the entities that are not in the initiative yet, each with a fresh roll. */
+static void roll_initiative(Entity **entities, int n) {
+    Op op = { .type = OP_INIT_ADD };
+    for (int i = 0; i < n; i++) {
+        if (game_is_in_initiative(entities[i]) || op_has_id(&op, entities[i]->id)) continue;
+        da_push(&op.ids, entities[i]->id);
+        da_push(&op.values, rand_unit());
+    }
+    if (op.ids.count > 0) ops_submit(&op);
+    op_free(&op);
+}
+
+void cmd_init_add_all(void) { roll_initiative(gh->entities.items, gh->entities.count); }
+
+void cmd_init_add_selected(void) {
+    EntityList sel = { 0 };
+    collect_selected_entities(&sel);
+    roll_initiative(sel.items, sel.count);
+    da_free(&sel);
+}
+
+int cmd_init_selected_in(void) {
+    EntityList sel = { 0 };
+    collect_selected_entities(&sel);
+    int n = 0;
+    for (int i = 0; i < sel.count; i++) n += game_is_in_initiative(sel.items[i]);
+    da_free(&sel);
+    return n;
+}
+
+void cmd_init_remove_selected(void) {
+    EntityList sel = { 0 };
+    collect_selected_entities(&sel);
+    Op op = { .type = OP_INIT_REMOVE };
+    for (int i = 0; i < sel.count; i++)
+        if (game_is_in_initiative(sel.items[i])) da_push(&op.ids, sel.items[i]->id);
+    if (op.ids.count > 0) ops_submit(&op);
+    op_free(&op);
+    da_free(&sel);
+}
+
+void cmd_init_next(void) {
+    Op op = { .type = OP_INIT_NEXT, .id = gh->currentTurn ? gh->currentTurn->id : 0 };
+    ops_submit(&op);
+    op_free(&op); /* the host's resolution results (phases.h) */
+}
+
+void cmd_init_show(void) {
+    Op op = { .type = OP_INIT_SHOW };
+    ops_submit(&op);
+}
+
+void cmd_init_clear(void) {
+    Op op = { .type = OP_INIT_CLEAR };
+    ops_submit(&op);
 }
