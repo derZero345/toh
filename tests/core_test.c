@@ -31,6 +31,7 @@
 #include "netmsg.h"
 #include "ops.h"
 #include "level_tool.h"
+#include "level_ui.h"
 #include "moves.h"
 #include "recover.h"
 #include "attacks.h"
@@ -6652,6 +6653,50 @@ static void test_level_tool(void) {
     levels_clear();
 }
 
+static void test_level_strip(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    level_ui_update(true, 36, 222);
+    panel_update(false);
+    CHECK(panel_find(LEVEL_STRIP_PANEL) && !panel_any_modal());
+    HudRect r;
+    CHECK(panel_part_rect(LEVEL_STRIP_PANEL, "panel", &r) && r.x >= 36 && r.x < 60);
+    CHECK(panel_part_rect(LEVEL_STRIP_PANEL, "lt.level", &r) && panel_part_rect(LEVEL_STRIP_PANEL, "lt.mode", &r));
+    /* the mode and the brush */
+    level_tool_set_mode(LEVEL_TOOL_SET);
+    level_tool_set_brush(1);
+    HudEvent ev = { .type = HUD_EV_CHOICE, .key = "lt.mode", .value = 1 };
+    level_ui_event(&ev);
+    CHECK(level_tool_mode() == LEVEL_TOOL_RAISE);
+    ev = (HudEvent){ .type = HUD_EV_CHOICE, .key = "lt.mode", .value = 0 };
+    level_ui_event(&ev);
+    CHECK(level_tool_mode() == LEVEL_TOOL_SET);
+    ev = (HudEvent){ .type = HUD_EV_STEP, .key = "lt.level", .value = 1 };
+    level_ui_event(&ev);
+    level_ui_event(&ev);
+    CHECK(level_tool_brush() == 3);
+    ev.value = -1;
+    level_ui_event(&ev);
+    CHECK(level_tool_brush() == 2);
+    level_ui_update(true, 36, 222); /* stays open, not opened twice */
+    panel_flush();
+    CHECK(panel_find(LEVEL_STRIP_PANEL));
+    /* Esc: a stroke is cancelled first, then the tool goes back to Drag */
+    level_tool_begin(false);
+    CHECK(panel_key(PANEL_KEY_ESCAPE));
+    panel_flush();
+    CHECK(!level_tool_active());
+    stub_tool_mode = -1;
+    CHECK(panel_key(PANEL_KEY_ESCAPE));
+    panel_flush();
+    CHECK(stub_tool_mode == DRAG_MODE);
+    level_ui_update(false, 0, 0);
+    panel_flush();
+    CHECK(!panel_find(LEVEL_STRIP_PANEL));
+    level_tool_set_brush(1);
+}
+
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6669,6 +6714,7 @@ int main(void) {
     test_level_regions();
     test_level_ops();
     test_level_tool();
+    test_level_strip();
     test_apply_initiative();
     test_host_ids();
     test_remote_view_state();
