@@ -5960,6 +5960,26 @@ static void test_dice_format(void) {
     dice_history_clear();
 }
 
+extern bool stub_in_session;
+extern char stub_session_roll[64];
+extern int stub_dice_shown;
+
+static void test_cmd_roll(void) {
+    dice_history_clear();
+    stub_in_session = false;
+    stub_dice_shown = -1;
+    CHECK(!cmd_roll("2x6") && strstr(stub_last_log, "Wrong dice syntax") && stub_dice_shown == -1);
+    CHECK(cmd_roll("2d6+1") && stub_dice_shown == 2);
+    CHECK(!strncmp(stub_last_log, "You rolled 2d6+1: ", 18) && dice_history_count() == 1);
+    /* in a session the host rolls: nothing here until its answer */
+    stub_in_session = true;
+    stub_dice_shown = -1;
+    CHECK(cmd_roll("1d20") && !strcmp(stub_session_roll, "1d20") && stub_dice_shown == -1);
+    CHECK(dice_history_count() == 1);
+    stub_in_session = false;
+    dice_history_clear();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6034,6 +6054,7 @@ int main(void) {
     test_init_view();
     test_init_strip();
     test_dice_format();
+    test_cmd_roll();
     test_waypoints_panel();
     test_give_selected();
     test_delete_commands();

@@ -42,6 +42,11 @@ void cmd_init_show(void);            /* :i show: the turn markers */
 void cmd_init_clear(void);           /* :i clear */
 int cmd_init_selected_in(void);      /* how many selected entities are in the order (Remove selected) */
 
+/* ---- dice ---- */
+/* :r: rolls spec (dice_parse) and shows it; in a session the host rolls. false = wrong syntax (logged). */
+bool cmd_roll(const char *spec);
+#define CMD_ROLL_SYNTAX "Wrong dice syntax - use e.g. 2d6 or 1d20+3"
+
 /* ---- the table (the GM) ---- */
 void cmd_background_remove(void); /* no background, for everyone */
 void cmd_grid_toggle(void);       /* :g: flat / pointy hexes, for everyone (unstable) */

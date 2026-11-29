@@ -11,6 +11,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 
@@ -281,4 +282,25 @@ void cmd_init_show(void) {
 void cmd_init_clear(void) {
     Op op = { .type = OP_INIT_CLEAR };
     ops_submit(&op);
+}
+
+/* ---- dice ---- */
+
+bool cmd_roll(const char *spec) {
+    int num, sides, mod;
+    if (!spec || !dice_parse(spec, &num, &sides, &mod)) {
+        console_log("%s", CMD_ROLL_SYNTAX);
+        return false;
+    }
+    if (session_roll(spec)) return true; /* in a session the host rolls */
+    int *rolls = calloc((size_t)(num > 0 ? num : 1), sizeof(int));
+    if (!rolls) abort();
+    int total = dice_roll(num, sides, mod, rolls);
+    console_show_dice(rolls, num, total);
+    char line[256];
+    dice_format(line, sizeof(line), "You", spec, rolls, num, mod, total);
+    console_log("%s", line);
+    dice_history_add(line);
+    free(rolls);
+    return true;
 }

@@ -342,3 +342,17 @@ void gfx_center_on(Hex h) {
     stub_centered++;
     stub_center_tile = h;
 }
+
+/* :r (commands.c): in a "session" the host rolls; offline the markers show. */
+bool stub_in_session;
+char stub_session_roll[64];
+int stub_dice_shown = -1; /* the number of dice console_show_dice got; -1 = not called */
+bool session_roll(const char *spec) {
+    if (!stub_in_session) return false;
+    snprintf(stub_session_roll, sizeof(stub_session_roll), "%s", spec);
+    return true;
+}
+void console_show_dice(const int *rolls, int n, int total) {
+    (void)rolls, (void)total;
+    stub_dice_shown = n;
+}

@@ -801,18 +801,7 @@ void console_show_dice(const int *rolls, int num, int total) {
     da_push(&C->diceMarkers, m);
 }
 
-static void cmd_roll(Args *a) {
-    int num, sides, mod;
-    if (a->argc < 2 || !dice_parse(a->argv[1], &num, &sides, &mod)) {
-        console_log("Wrong dice syntax - use e.g. roll 2d6 or roll 1d20+3");
-        return;
-    }
-    if (session_roll(a->argv[1])) return; /* in a session the host rolls */
-    int *rolls = calloc((size_t)(num > 0 ? num : 1), sizeof(int));
-    int total = dice_roll(num, sides, mod, rolls);
-    console_show_dice(rolls, num, total);
-    free(rolls);
-}
+static void cmd_roll_console(Args *a) { cmd_roll(a->argc < 2 ? NULL : a->argv[1]); }
 
 static void cmd_init(Args *a) {
     if (a->argc < 2) {
@@ -1004,7 +993,7 @@ void console_command(const char *raw) {
     else if (!strcmp(cmd, "wall") || !strcmp(cmd, ":w"))        cmd_wall(&a);
     else if (!strcmp(cmd, "entity") || !strcmp(cmd, ":e"))      cmd_entity(&a);
     else if (!strcmp(cmd, "help") || !strcmp(cmd, ":h"))        cmd_help(&a);
-    else if (!strcmp(cmd, "roll") || !strcmp(cmd, ":r"))        cmd_roll(&a);
+    else if (!strcmp(cmd, "roll") || !strcmp(cmd, ":r"))        cmd_roll_console(&a);
     else if (!strcmp(cmd, "grid") || !strcmp(cmd, ":g"))        cmd_grid_toggle();
     else if (!strcmp(cmd, "gamemaster") || !strcmp(cmd, ":gm")) cmd_game_master_toggle();
     else if (!strcmp(cmd, "host") || !strcmp(cmd, ":host")) {
