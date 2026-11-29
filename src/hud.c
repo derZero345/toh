@@ -667,6 +667,8 @@ static void nav_to(int idx) {
 bool hud_nav(HudNav nav) {
     if (!active()) return false;
     ensure_layout();
+    if ((nav == HUD_NAV_NEXT || nav == HUD_NAV_PREV) && S->ui.keyFocus < 0 && S->edit.idx >= 0)
+        S->ui.keyFocus = S->edit.idx; /* Tab from a field the mouse (or the panel) focused: the control after it */
     int list[HUD_MAX_ROWS * HUD_MAX_ROW_ELEMENTS], at;
     int n = nav_list(list, &at);
     if (n == 0) return false;
@@ -776,6 +778,7 @@ bool hud_text_key(HudEditKey k) {
         send(&(HudEvent){ .type = HUD_EV_SUBMIT, .key = element(S->edit.idx)->key });
         return true;
     case HUD_EDIT_ESCAPE:
+        if (S->ui.keyFocus == S->edit.idx) S->ui.keyFocus = -1; /* one Esc drops both focuses */
         hud_blur();
         return true;
     }

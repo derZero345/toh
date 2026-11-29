@@ -300,6 +300,13 @@ bool hud_game_key(SDL_Keycode key) {
 
 bool hud_game_text(const char *utf8) { return hud_text_input(utf8); }
 
+bool hud_game_nav(HudNav n) {
+    hud_game_refresh_screen();
+    return hud_nav(n);
+}
+bool hud_game_nav_active(void) { return hud_nav_key() != NULL; }
+void hud_game_nav_clear(void) { hud_nav_clear(); }
+
 bool hud_game_text_key(SDL_Keycode key) {
     if (!hud_focused()) return false;
     switch (key) {
@@ -326,6 +333,8 @@ bool hud_game_text_key(SDL_Keycode key) {
     case SDLK_BACKSPACE: return hud_text_key(HUD_EDIT_BACKSPACE);
     case SDLK_DELETE: return hud_text_key(HUD_EDIT_DELETE);
     case SDLK_ESCAPE: return hud_text_key(HUD_EDIT_ESCAPE);
+    case SDLK_TAB: /* leaves the field for the next control (G2) */
+        return hud_nav(gh->isShiftDown || gh->isRShiftDown ? HUD_NAV_PREV : HUD_NAV_NEXT);
     default:
         return true; /* every other key belongs to the field while it has the focus */
     }

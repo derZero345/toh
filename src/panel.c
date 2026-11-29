@@ -343,22 +343,54 @@ bool panel_key(PanelKey k) {
     if (!p) return false; /* none, or only status strips: the key is the game's */
     bool used = true;
     switch (k) {
-    case PANEL_KEY_TAB: {
+    case PANEL_KEY_TAB: case PANEL_KEY_BACKTAB: {
         Sel s = enter(p);
-        used = hud_focus_next() || p->def.modal;
+        used = hud_nav(k == PANEL_KEY_TAB ? HUD_NAV_NEXT : HUD_NAV_PREV) || p->def.modal;
         leave(s);
         break;
     }
-    case PANEL_KEY_ENTER:
+    case PANEL_KEY_UP: case PANEL_KEY_DOWN: case PANEL_KEY_LEFT: case PANEL_KEY_RIGHT: {
+        static const HudNav NAV[] = { [PANEL_KEY_UP] = HUD_NAV_PREV, [PANEL_KEY_DOWN] = HUD_NAV_NEXT,
+                                      [PANEL_KEY_LEFT] = HUD_NAV_LEFT, [PANEL_KEY_RIGHT] = HUD_NAV_RIGHT };
+        Sel s = enter(p);
+        used = hud_nav_key() != NULL && hud_nav(NAV[k]);
+        leave(s);
+        break;
+    }
+    case PANEL_KEY_ENTER: {
+        Sel s = enter(p);
+        bool pressed = hud_nav(HUD_NAV_PRESS);
+        bool on_control = hud_nav_key() != NULL;
+        leave(s);
+        if (pressed) break;
+        if (on_control) { /* a greyed-out button, a stepper, …: Enter does nothing there */
+            used = true;
+            break;
+        }
         if (p->def.defaultKey && button_enabled(p, p->def.defaultKey)) press(p, p->def.defaultKey);
         else used = p->def.modal || p->def.defaultKey != NULL;
         break;
-    case PANEL_KEY_ESCAPE:
-        cancel(p);
+    }
+    case PANEL_KEY_ESCAPE: {
+        Sel s = enter(p);
+        bool had = hud_nav_key() != NULL;
+        if (had) hud_nav_clear();
+        leave(s);
+        if (!had) cancel(p);
         break;
+    }
     }
     panel_flush();
     return used;
+}
+
+bool panel_nav_active(void) {
+    Panel *p = top();
+    if (!p) return false;
+    Sel s = enter(p);
+    bool a = hud_nav_key() != NULL;
+    leave(s);
+    return a;
 }
 
 bool panel_text_focused(void) {

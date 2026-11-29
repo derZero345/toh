@@ -80,10 +80,16 @@ bool panel_contains(float x, float y); /* over a panel, or anywhere while a moda
 void panel_clear_hover(void);
 void panel_cancel_press(void);
 
-typedef enum { PANEL_KEY_ENTER, PANEL_KEY_ESCAPE, PANEL_KEY_TAB } PanelKey;
-/* For the top panel that isn't passive. True = used: Enter presses its default button (or is swallowed by a modal
- * one), Esc its cancel button or closes it, Tab focuses its next text field. False with only passive panels open. */
+typedef enum {
+    PANEL_KEY_ENTER, PANEL_KEY_ESCAPE, PANEL_KEY_TAB, PANEL_KEY_BACKTAB,
+    PANEL_KEY_UP, PANEL_KEY_DOWN, PANEL_KEY_LEFT, PANEL_KEY_RIGHT
+} PanelKey;
+/* For the top panel that isn't passive. True = used: Enter presses the focused button, else the default one (or is
+ * swallowed by a modal panel); Esc drops the keyboard focus, else presses the cancel button or closes the panel;
+ * Tab / Shift + Tab move the keyboard focus (hud_nav); the arrows move it too, but only while something is focused.
+ * False with only passive panels open. */
 bool panel_key(PanelKey k);
+bool panel_nav_active(void); /* does the top panel have a keyboard focus? */
 /* Does the top panel have a focused text field? */
 bool panel_text_focused(void);
 /* Runs fn(arg) with the top panel's surface selected (the HUD's text-field key and text functions work on it), and

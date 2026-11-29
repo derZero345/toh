@@ -6305,9 +6305,34 @@ static void test_hud_nav(void) {
     hud_mouse_down(r.x + 2, r.y + 2);
     hud_mouse_up(r.x + 2, r.y + 2);
     CHECK(!hud_nav_key());
+    /* Tab from a field the mouse focused goes on from it; Esc in a field drops both focuses at once */
+    CHECK(hud_focus("n.a") && !hud_nav_key() && hud_nav(HUD_NAV_NEXT) && !strcmp(hud_nav_key(), "n.b"));
+    CHECK(hud_nav(HUD_NAV_PREV) && hud_focused() && hud_text_key(HUD_EDIT_ESCAPE) && !hud_focused() && !hud_nav_key());
     hud_set_event_handler(NULL);
     hud_select(prev);
     hud_surface_free(s);
+}
+
+static void test_panel_nav(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    panel_open(&T_FORM);
+    panel_update(false);
+    CHECK(!panel_nav_active());
+    CHECK(!panel_key(PANEL_KEY_DOWN)); /* nothing focused: the arrows go on to the map */
+    CHECK(panel_key(PANEL_KEY_TAB) && panel_text_focused());     /* the first field */
+    CHECK(panel_key(PANEL_KEY_BACKTAB) && panel_nav_active() && !panel_text_focused()); /* back: wraps to OK */
+    t_last[0] = '\0';
+    CHECK(panel_key(PANEL_KEY_ENTER) && !strcmp(t_last, "t.ok")); /* Enter presses the focused button */
+    panel_close_all();
+    panel_flush();
+    /* Esc drops the focus before it closes */
+    panel_open(&T_FORM);
+    panel_update(false);
+    CHECK(panel_key(PANEL_KEY_BACKTAB) && panel_nav_active());
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !panel_nav_active() && panel_find("t.form"));
+    CHECK(panel_key(PANEL_KEY_ESCAPE) && !panel_find("t.form"));
+    panel_flush();
 }
 
 int main(void) {
@@ -6383,6 +6408,7 @@ int main(void) {
     test_hud_label_lines();
     test_panels();
     test_panel_input();
+    test_panel_nav();
     test_dialogs();
     test_commands();
     test_waypoint_commands();
