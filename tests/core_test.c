@@ -73,7 +73,7 @@ _Static_assert((int)NOP_MOVE == (int)OP_MOVE && (int)NOP_SPAWN == (int)OP_SPAWN 
                (int)NOP_ATTACK_ACTION == (int)OP_ATTACK_ACTION && (int)NETMSG_ATTACK_DIRS == (int)DIR_COUNT &&
                (int)NOP_BLOCK_ACTION == (int)OP_BLOCK_ACTION && (int)NETMSG_BLOCK_DIRS == (int)BLOCK_DIRS &&
                (int)NOP_DODGE_ACTION == (int)OP_DODGE_ACTION && (int)NSTAT_EVASION == (int)STAT_EVASION &&
-               (int)NOP_TAKE_BACK == (int)OP_TAKE_BACK && (int)NETMSG_MAX_RESULTS == (int)PHASES_MAX_RESULTS &&
+               (int)NOP_TAKE_BACK == (int)OP_TAKE_BACK && (int)NOP_SET_LEVELS == (int)OP_SET_LEVELS && (int)NETMSG_MAX_RESULTS == (int)PHASES_MAX_RESULTS &&
                (int)NETMSG_ATTACK_ROLLS == (int)OUTCOME_COUNT && (int)NETMSG_MAX_DAMAGE == (int)ATTACK_MAX_DAMAGE &&
                (int)NOP_ROLL == (int)OP_COUNT,
                "NetOpType must match OpType");
@@ -88,6 +88,7 @@ _Static_assert((int)OPR_LAST <= (int)NETMSG_MAX_REASON, "OpResult must fit OP_RE
 _Static_assert(PLAYER_NAME_MAX == SAVEFMT_OWNER_MAX && WAYPOINT_NAME_MAX == SAVEFMT_NAME_MAX, "name sizes");
 _Static_assert(CHAR_NAME_MAX == SAVEFMT_CHAR_NAME_MAX, "character name sizes");
 _Static_assert(LEVEL_MIN == SAVEFMT_MIN_LEVEL && LEVEL_MAX == SAVEFMT_MAX_LEVEL, "level limits must match");
+_Static_assert(NETMSG_MAX_LEVEL_TILES == LEVELS_OP_MAX, "tiles per level op");
 
 extern char stub_last_log[1024];
 extern int stub_clip_sets;
@@ -6557,6 +6558,39 @@ static void test_level_regions(void) {
     levels_clear();
 }
 
+static void test_level_ops(void) {
+    reset_table();
+    OpAuthor alice = player("Alice");
+    Op op = { .type = OP_SET_LEVELS };
+    da_push(&op.tiles, ((Hex){ 1, 1 }));
+    da_push(&op.values, 2.0);
+    da_push(&op.tiles, ((Hex){ 1, 2 }));
+    da_push(&op.values, -1.0);
+    CHECK_R(ops_check(&op, &alice), OPR_GM_ONLY); /* only the GM sets levels */
+    CHECK_R(ops_submit(&op), OPR_OK);
+    CHECK(level_at((Hex){ 1, 1 }) == 2 && level_at((Hex){ 1, 2 }) == -1 && levels_count() == 2);
+    op.values.items[0] = 0; /* back to the ground */
+    CHECK_R(ops_submit(&op), OPR_OK);
+    CHECK(level_at((Hex){ 1, 1 }) == 0 && levels_count() == 1);
+    /* refused: a fraction, out of range, not a number, a tile out of range, counts that don't match, no tiles */
+    op.values.items[0] = 2.5;
+    CHECK_R(ops_check(&op, &GM), OPR_INVALID);
+    op.values.items[0] = LEVEL_MAX + 1;
+    CHECK_R(ops_check(&op, &GM), OPR_INVALID);
+    op.values.items[0] = NAN;
+    CHECK_R(ops_check(&op, &GM), OPR_INVALID);
+    op.values.items[0] = 1;
+    op.tiles.items[0].row = SAVEFMT_MAX_COORD + 1;
+    CHECK_R(ops_check(&op, &GM), OPR_INVALID);
+    op.tiles.items[0].row = 1;
+    da_push(&op.values, 3.0);
+    CHECK_R(ops_check(&op, &GM), OPR_INVALID);
+    op_free(&op);
+    Op empty = { .type = OP_SET_LEVELS };
+    CHECK_R(ops_check(&empty, &GM), OPR_INVALID);
+    levels_clear();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6572,6 +6606,7 @@ int main(void) {
     test_level_lines();
     test_level_tint();
     test_level_regions();
+    test_level_ops();
     test_apply_initiative();
     test_host_ids();
     test_remote_view_state();

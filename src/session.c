@@ -302,6 +302,7 @@ static void netop_free(NetOp *o) {
     free(o->ids);
     free(o->values);
     free(o->specs);
+    free(o->tiles);
     memset(o, 0, sizeof(*o));
 }
 
@@ -318,6 +319,10 @@ static bool net_from_op(const Op *op, NetOp *o) {
     o->nspecs = (uint32_t)op->specs.count;
     o->specs = calloc(o->nspecs ? o->nspecs : 1, sizeof(NetSpec));
     if (!o->ids || !o->values || !o->specs) abort();
+    o->ntiles = (uint32_t)op->tiles.count;
+    o->tiles = malloc(sizeof(NetHex) * (o->ntiles ? o->ntiles : 1));
+    if (!o->tiles) abort();
+    for (uint32_t i = 0; i < o->ntiles; i++) o->tiles[i] = (NetHex){ op->tiles.items[i].row, op->tiles.items[i].col };
     if (o->nids) memcpy(o->ids, op->ids.items, sizeof(uint32_t) * o->nids);
     if (o->nvalues) memcpy(o->values, op->values.items, sizeof(double) * o->nvalues);
     o->stat_mask = (uint16_t)op->statMask;
@@ -371,6 +376,7 @@ static bool op_from_net(const NetOp *o, Op *op) {
     op->tile = (Hex){ o->row, o->col };
     for (uint32_t i = 0; i < o->nids; i++) da_push(&op->ids, o->ids[i]);
     for (uint32_t i = 0; i < o->nvalues; i++) da_push(&op->values, o->values[i]);
+    for (uint32_t i = 0; i < o->ntiles; i++) da_push(&op->tiles, ((Hex){ o->tiles[i].row, o->tiles[i].col }));
     op->statMask = o->stat_mask;
     op->size = o->size;
     op->maxHealth = o->max_health;

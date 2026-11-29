@@ -42,6 +42,7 @@ typedef enum {
     OP_DODGE_ACTION,     /* id, action (DodgeAction), tile: where to; value: 0 from a client, the host's roll (dodges.h) */
     OP_TAKE_BACK,        /* id: takes back the character's last declaration (phases.h); from the host also what the
                           * character goes back to: tile, value: stamina, action: turnUsed */
+    OP_SET_LEVELS,       /* tiles, values: one level per tile (LEVEL_MIN..LEVEL_MAX, 0 = ground); GM only (levels.h) */
     OP_COUNT
 } OpType;
 
@@ -70,7 +71,9 @@ typedef struct Op {
     uint32_t id; /* OP_MOVE */
     Hex tile;    /* OP_MOVE, OP_WAYPOINT_SET */
     DA(uint32_t) ids;
-    DoubleList values;    /* OP_INIT_ADD; OP_ATTACK_ACTION: damage rolls and outcomes; OP_INIT_NEXT: results */
+    HexList tiles;        /* OP_SET_LEVELS */
+    DoubleList values;    /* OP_INIT_ADD; OP_ATTACK_ACTION: damage rolls and outcomes; OP_INIT_NEXT: results;
+                           * OP_SET_LEVELS: the levels */
     DA(EntitySpec) specs; /* OP_SPAWN */
     Texture *image;       /* OP_SET_ICON, OP_SET_BACKGROUND; borrowed */
     int statMask;         /* OP_SET_STATS */

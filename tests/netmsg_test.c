@@ -22,6 +22,8 @@ static int failures, checks;
 
 static uint32_t ids3[3] = { 7, 300, 70000 };
 static double values3[3] = { 0.5, -2.25, 19.0 };
+static NetHex level_tiles[2] = { { 3, -4 }, { -1000000, 9 } };
+static double level_values[2] = { 2, -99 };
 static double rolls3[5] = { 4, 1, 0, 0, 2 }; /* NOP_ATTACK_ACTION: success, scrape, miss; then 2 outcomes */
 static uint32_t entity_ids[4] = { 1, 2, 5, 1u << 31 };
 static NetPlayer players[2] = {
@@ -148,6 +150,9 @@ static NetOp sample_op(int type) {
         break;
     case NOP_TAKE_BACK:
         o.id = 14; o.row = 3; o.col = -4; o.action = 5; o.value = -2; /* as the host sends it */
+        break;
+    case NOP_SET_LEVELS:
+        o.tiles = level_tiles; o.ntiles = 2; o.values = level_values; o.nvalues = 2;
         break;
     default: /* NOP_GRID_ORIENTATION, NOP_INIT_CLEAR, NOP_INIT_SHOW: no body */
         break;
@@ -378,6 +383,10 @@ static void test_fields_survive(void) {
     memset(m.op.image, 0, NET_HASH_SIZE);
     CHECK(round_trip(&m, &d) && !d.op.has_image);
     netmsg_free(&d);
+    m = sample_msg(NM_OP, NOP_SET_LEVELS);
+    CHECK(round_trip(&m, &d) && d.op.ntiles == 2 && d.op.nvalues == 2 && d.op.tiles[1].row == -1000000 &&
+          d.op.tiles[1].col == 9 && d.op.values[0] == 2 && d.op.values[1] == -99);
+    netmsg_free(&d);
 }
 
 static void test_truncated_and_trailing(void) {
@@ -452,6 +461,17 @@ static void test_encoder_refuses_invalid(void) {
     m = sample_msg(NM_OP, NOP_TAKE_BACK); m.op.id = 0; check_invalid(m, "take back without a character");
     m = sample_msg(NM_OP, NOP_TAKE_BACK); m.op.action = 8; check_invalid(m, "take back to unknown used bits");
     m = sample_msg(NM_OP, NOP_TAKE_BACK); m.op.value = SAVEFMT_MAX_HP + 1; check_invalid(m, "take back stamina too high");
+    m = sample_msg(NM_OP, NOP_SET_LEVELS); m.op.ntiles = 0; m.op.nvalues = 0; check_invalid(m, "levels without tiles");
+    m = sample_msg(NM_OP, NOP_SET_LEVELS); m.op.nvalues = 1; check_invalid(m, "a level missing");
+    {
+        double bad[2] = { 2.5, 0 };
+        m = sample_msg(NM_OP, NOP_SET_LEVELS); m.op.values = bad; check_invalid(m, "a fractional level");
+        bad[0] = SAVEFMT_MAX_LEVEL + 1;
+        m = sample_msg(NM_OP, NOP_SET_LEVELS); m.op.values = bad; check_invalid(m, "a level too high");
+    }
+    m = sample_msg(NM_OP, NOP_SET_LEVELS); level_tiles[0].row = SAVEFMT_MAX_COORD + 1;
+    check_invalid(m, "a level tile out of range");
+    level_tiles[0].row = 3;
     {
         double inf_results[] = { 1, INFINITY };
         m = sample_msg(NM_OP, NOP_INIT_NEXT); m.op.values = inf_results; m.op.nvalues = 2;

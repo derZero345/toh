@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define NET_PROTOCOL_VERSION 15
+#define NET_PROTOCOL_VERSION 16
 #define NETMSG_ATTRS 4 /* = ATTR_COUNT: STR, AGI, COG, SPI */
 #define NET_DEFAULT_PORT     41234
 #define NET_MAX_FRAME        (64u << 20)            /* one encrypted frame */
@@ -44,6 +44,7 @@
 #define NET_MAX_ADDRS        8
 #define NET_COLOR_MAX        0xFFFFFFu              /* colors are 0xRRGGBB */
 #define NETMSG_MAX_SEL_TILES    4096 /* presence: selected tiles (longer selections are cut off) */
+#define NETMSG_MAX_LEVEL_TILES  100000 /* SET_LEVELS: tiles in one op (LEVELS_OP_MAX) */
 #define NETMSG_MAX_SEL_ENTITIES 256
 #define NETMSG_MAX_PATH         4096
 #define NETMSG_MAX_FOOTPRINT    64
@@ -111,6 +112,7 @@ typedef enum {
                            * host's roll (0..NETMSG_MAX_DIE) */
     NOP_TAKE_BACK,        /* id; from the host what the character goes back to: row, col, value: stamina,
                            * action: what it used this turn (bits 0..7) */
+    NOP_SET_LEVELS,       /* tiles, then one level per tile in values (SAVEFMT_MIN_LEVEL..SAVEFMT_MAX_LEVEL) */
     NOP_ROLL,             /* dice: "NdM[+K|-K]" (characters 0-9 d D + -); values: none (client) or
                            * the host's result, every die then the total (at most NETMSG_MAX_ROLLS) */
     NOP_CLAIM,            /* id */
@@ -120,6 +122,10 @@ typedef enum {
 /* NetOp.stat_mask bits, the same values as STAT_* in ops.h. Values follow in this order. */
 enum { NSTAT_SIZE = 1, NSTAT_MAXHEALTH = 2, NSTAT_SPEED = 4, NSTAT_INITIATIVE = 8, NSTAT_MAXSTAMINA = 16,
        NSTAT_STR = 32, NSTAT_AGI = 64, NSTAT_COG = 128, NSTAT_SPI = 256, NSTAT_EVASION = 512, NSTAT_ALL = 1023 };
+
+typedef struct {
+    int32_t row, col;
+} NetHex;
 
 /* An entity created by NOP_SPAWN. Walls carry only type, image and tile. */
 typedef struct {
@@ -142,6 +148,8 @@ typedef struct {
     uint32_t nids;
     double *values;
     uint32_t nvalues;
+    NetHex *tiles; /* SET_LEVELS */
+    uint32_t ntiles;
     NetSpec *specs;
     uint32_t nspecs;
     bool has_image;
@@ -165,10 +173,6 @@ typedef struct {
     uint32_t color;
     char name[SAVEFMT_OWNER_MAX];
 } NetPlayer;
-
-typedef struct {
-    int32_t row, col;
-} NetHex;
 
 /* A point or line end in world coordinates: (pixel - grid offset) / hex size * NET_WORLD_SCALE.
  * Every screen converts them with its own zoom and pan. */

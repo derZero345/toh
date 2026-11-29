@@ -3,6 +3,7 @@
 #include "attacks.h"
 #include "blocks.h"
 #include "dodges.h"
+#include "levels.h"
 #include "phases.h"
 #include "moves.h"
 #include "recover.h"
@@ -19,6 +20,7 @@ _Static_assert(PLAYER_NAME_MAX <= WAYPOINT_NAME_MAX, "Op.name must hold player n
 
 void op_free(Op *op) {
     da_free(&op->ids);
+    da_free(&op->tiles);
     da_free(&op->values);
     da_free(&op->specs);
 }
@@ -206,6 +208,15 @@ static OpResult check_structure(const Op *op) {
         if (!tile_ok(op->tile) || op->action < 0 || op->action >= DODGE_COUNT) return OPR_INVALID;
         if (op->value != 0 && !dodge_roll_ok((DodgeAction)op->action, op->value)) return OPR_INVALID;
         return dodge_check_to(entity_by_id(op->id), (DodgeAction)op->action, op->tile);
+    case OP_SET_LEVELS:
+        if (op->tiles.count == 0 || op->tiles.count > LEVELS_OP_MAX || op->values.count != op->tiles.count)
+            return OPR_INVALID;
+        for (int i = 0; i < op->tiles.count; i++) {
+            double v = op->values.items[i];
+            if (!tile_ok(op->tiles.items[i]) || !isfinite(v) || v != floor(v) || v < LEVEL_MIN || v > LEVEL_MAX)
+                return OPR_INVALID;
+        }
+        return OPR_OK;
     case OP_SET_BACKGROUND:
     case OP_GRID_ORIENTATION:
     case OP_INIT_CLEAR:
@@ -556,6 +567,9 @@ void ops_apply(Op *op) {
         if (was_selected) entities_clear_highlights(); /* the range shown belonged to the planned tile */
         break;
     }
+    case OP_SET_LEVELS:
+        for (int i = 0; i < op->tiles.count; i++) level_set(op->tiles.items[i], (int)op->values.items[i]);
+        break;
     case OP_SET_OWNER:
         for (int i = 0; i < op->ids.count; i++) {
             Entity *e = character_at(op, i);

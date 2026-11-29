@@ -102,6 +102,15 @@ static bool op_ok(const NetOp *o) {
         for (uint32_t i = 0; i < o->nvalues; i++)
             if (!isfinite(o->values[i])) return false;
         return true;
+    case NOP_SET_LEVELS:
+        if (o->ntiles == 0 || o->ntiles > NETMSG_MAX_LEVEL_TILES || !o->tiles) return false;
+        if (o->nvalues != o->ntiles || !o->values) return false;
+        for (uint32_t i = 0; i < o->ntiles; i++) {
+            double v = o->values[i];
+            if (!coord_ok(o->tiles[i].row) || !coord_ok(o->tiles[i].col)) return false;
+            if (!isfinite(v) || v != floor(v) || v < SAVEFMT_MIN_LEVEL || v > SAVEFMT_MAX_LEVEL) return false;
+        }
+        return true;
     case NOP_SET_TEST_MODE:
         return o->value == 0 || o->value == 1;
     case NOP_RECOVER_ACTION: /* ops_check checks the action and the roll's range */
@@ -358,6 +367,14 @@ static void put_op(Buf *b, const NetOp *o) {
         break;
     case NOP_SET_TEST_MODE:
         put_u8(b, (uint8_t)o->value);
+        break;
+    case NOP_SET_LEVELS:
+        put_uv(b, o->ntiles);
+        for (uint32_t i = 0; i < o->ntiles; i++) {
+            put_sv(b, o->tiles[i].row);
+            put_sv(b, o->tiles[i].col);
+            put_sv(b, (int32_t)o->values[i]);
+        }
         break;
     case NOP_RECOVER_ACTION:
         put_uv(b, o->id);
@@ -709,6 +726,19 @@ static void get_op(Rd *r, NetOp *o) {
     case NOP_SET_TEST_MODE:
         o->value = get_u8(r);
         break;
+    case NOP_SET_LEVELS: {
+        uint32_t n = get_count(r, NETMSG_MAX_LEVEL_TILES, 3);
+        o->tiles = get_array(r, n, sizeof(NetHex));
+        o->values = get_array(r, n, sizeof(double));
+        o->ntiles = o->tiles ? n : 0;
+        o->nvalues = o->values ? n : 0;
+        for (uint32_t i = 0; i < n && o->tiles && o->values && !r->bad; i++) {
+            o->tiles[i].row = get_sv(r);
+            o->tiles[i].col = get_sv(r);
+            o->values[i] = get_sv(r);
+        }
+        break;
+    }
     case NOP_RECOVER_ACTION:
         o->id = get_uv(r);
         o->action = get_u8(r);
@@ -887,6 +917,7 @@ void netmsg_free(NetMsg *m) {
     free(m->op.ids);
     free(m->op.values);
     free(m->op.specs);
+    free(m->op.tiles);
     free(m->entity_ids);
     free(m->players);
     memset(m, 0, sizeof(*m));
