@@ -6615,6 +6615,18 @@ static void test_level_tool(void) {
     level_tool_end();
     CHECK(!level_tool_active() && level_at((Hex){ 0, 0 }) == 2 && level_at((Hex){ 0, 1 }) == 2);
     CHECK(level_shown((Hex){ 0, 0 }) == 2);
+    /* tiles out of order: the stroke stays sorted (row, then column) and the preview finds each one */
+    level_tool_begin(false);
+    level_tool_add((Hex){ 2, 5 });
+    level_tool_add((Hex){ 0, 1 });
+    level_tool_add((Hex){ 2, -3 });
+    level_tool_add((Hex){ 0, 1 });
+    const HexList *st = level_tool_stroke();
+    CHECK(st->count == 3 && level_shown((Hex){ 2, 5 }) == 2 && level_shown((Hex){ 0, 1 }) == 2 &&
+          level_shown((Hex){ 2, -3 }) == 2 && level_shown((Hex){ 1, 1 }) == 0);
+    CHECK(hex_eq(st->items[0], (Hex){ 0, 1 }) && hex_eq(st->items[1], (Hex){ 2, -3 }) &&
+          hex_eq(st->items[2], (Hex){ 2, 5 }));
+    level_tool_cancel();
     /* Shift: back to 0 */
     level_tool_begin(true);
     level_tool_add((Hex){ 0, 1 });

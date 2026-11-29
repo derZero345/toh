@@ -4,13 +4,29 @@
 #include "levels.h"
 #include "ops.h"
 
+#include <string.h>
+
 static LevelToolMode mode = LEVEL_TOOL_SET;
 static int brush = 1;
-static HexList stroke;
-static DA(int) target; /* the level each stroke tile gets */
+static HexList stroke; /* sorted by row, then column, so level_shown can search it */
+static DA(int) target;  /* the level each stroke tile gets, in step with stroke */
 static bool active, shifted;
 
 static int clamp_level(int l) { return l < LEVEL_MIN ? LEVEL_MIN : l > LEVEL_MAX ? LEVEL_MAX : l; }
+
+/* h's index in stroke, or -(where it would go) - 1 */
+static int find(Hex h) {
+    int lo = 0, hi = stroke.count - 1;
+    while (lo <= hi) {
+        int mid = (lo + hi) / 2;
+        Hex m = stroke.items[mid];
+        int c = m.row != h.row ? (m.row < h.row ? -1 : 1) : m.col != h.col ? (m.col < h.col ? -1 : 1) : 0;
+        if (c == 0) return mid;
+        if (c < 0) lo = mid + 1;
+        else hi = mid - 1;
+    }
+    return -lo - 1;
+}
 
 void level_tool_set_mode(LevelToolMode m) { mode = m == LEVEL_TOOL_RAISE ? LEVEL_TOOL_RAISE : LEVEL_TOOL_SET; }
 LevelToolMode level_tool_mode(void) { return mode; }
@@ -34,15 +50,22 @@ bool level_tool_active(void) { return active; }
 const HexList *level_tool_stroke(void) { return &stroke; }
 
 void level_tool_add(Hex h) {
-    if (!active || hl_contains(&stroke, h)) return;
+    if (!active) return;
+    int i = find(h);
+    if (i >= 0) return;
+    int at = -i - 1;
     int to = mode == LEVEL_TOOL_SET ? (shifted ? 0 : brush) : clamp_level(level_at(h) + (shifted ? -1 : 1));
-    da_push(&stroke, h);
+    da_push(&stroke, h); /* makes room; then shift it into its place */
+    memmove(&stroke.items[at + 1], &stroke.items[at], sizeof(Hex) * (size_t)(stroke.count - 1 - at));
+    stroke.items[at] = h;
     da_push(&target, to);
+    memmove(&target.items[at + 1], &target.items[at], sizeof(int) * (size_t)(target.count - 1 - at));
+    target.items[at] = to;
 }
 
 int level_shown(Hex h) {
     if (active) {
-        int i = hl_index(&stroke, h);
+        int i = find(h);
         if (i >= 0) return target.items[i];
     }
     return level_at(h);
