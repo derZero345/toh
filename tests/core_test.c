@@ -42,6 +42,7 @@
 #include "session.h"
 #include "textwrap.h"
 #include "savefmt.h"
+#include "wall_tool.h"
 
 #include <limits.h>
 #include <math.h>
@@ -5534,6 +5535,60 @@ static void test_quick_change(void) {
     reset_table();
 }
 
+/* ---- the wall tool (E1) ---- */
+
+static int count_walls_on(Hex h) {
+    int n = 0;
+    for (int i = 0; i < gh->entities.count; i++)
+        n += gh->entities.items[i]->type != ENTITY_CHARACTER && entity_occupies(gh->entities.items[i], h);
+    return n;
+}
+
+static void test_wall_tool(void) {
+    reset_table();
+    stub_client = false;
+    wall_tool_set_brush(NULL);
+    CHECK(!wall_tool_begin(false)); /* no picture: no stroke */
+    CHECK(!wall_tool_active());
+    Texture *pic = vkr_texture_create(4, 4, NULL, false);
+    wall_tool_set_brush(pic);
+    vkr_texture_release(pic); /* the tool keeps its own reference */
+    CHECK(wall_tool_brush() == pic);
+    add_wall((Hex){ 0, 1 });
+    /* paint: three tiles, one twice, one with a wall already */
+    CHECK(wall_tool_begin(false) && wall_tool_active() && !wall_tool_erasing());
+    wall_tool_add((Hex){ 0, 0 });
+    wall_tool_add((Hex){ 0, 1 });
+    wall_tool_add((Hex){ 0, 0 });
+    wall_tool_add((Hex){ 0, 2 });
+    CHECK(wall_tool_stroke()->count == 3);
+    CHECK(wall_tool_paints((Hex){ 0, 0 }) && !wall_tool_paints((Hex){ 0, 1 }));
+    int before = gh->entities.count;
+    wall_tool_end();
+    CHECK(!wall_tool_active() && gh->entities.count == before + 2);
+    CHECK(count_walls_on((Hex){ 0, 0 }) == 1 && count_walls_on((Hex){ 0, 1 }) == 1 && count_walls_on((Hex){ 0, 2 }) == 1);
+    /* erase: the walls on the stroke, nothing else */
+    add_character((Hex){ 0, 3 }, 3, "");
+    CHECK(wall_tool_begin(true) && wall_tool_erasing());
+    wall_tool_add((Hex){ 0, 0 });
+    wall_tool_add((Hex){ 0, 3 });
+    wall_tool_add((Hex){ 5, 5 });
+    wall_tool_end();
+    CHECK(count_walls_on((Hex){ 0, 0 }) == 0 && count_walls_on((Hex){ 0, 1 }) == 1 && cmd_count(true) == 1);
+    /* cancel: nothing */
+    before = gh->entities.count;
+    wall_tool_begin(false);
+    wall_tool_add((Hex){ 4, 4 });
+    wall_tool_cancel();
+    CHECK(!wall_tool_active() && gh->entities.count == before);
+    /* an empty stroke sends nothing */
+    wall_tool_begin(false);
+    wall_tool_end();
+    CHECK(gh->entities.count == before);
+    wall_tool_set_brush(NULL);
+    reset_table();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -5622,6 +5677,7 @@ int main(void) {
     test_start_screen();
     test_settings_dialog();
     test_help();
+    test_wall_tool();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
