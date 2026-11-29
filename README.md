@@ -40,7 +40,7 @@ in the Java version.
 | Input | Action |
 |---|---|
 | Start screen | Play, Host a table… (name, relay or direct, then the join code), Join a table… (code and name), Load a table…, Settings…; quit with :q |
-| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes, GM mode, test mode, initiative), View (log, dice tray, HUD, tile coordinates, Parties…, Waypoints…, Settings…), Help (Controls…) |
+| ☰ (top of the toolbox) | menu: File (save, save as, load), Session (host, join, players, join code, stop hosting, leave), Table (GM: delete all characters / walls, background, flat / pointy hexes, GM mode, test mode, initiative), View (log, dice tray, HUD, tile coordinates, levels, height tint, Parties…, Waypoints…, Settings…), Help (Controls…) |
 | ☰ → Table (GM) | delete all characters / walls (asks first), background picture or none, flat / pointy hexes, GM mode and test mode on / off, start initiative; the Delete tool (Alt + D) or the tile menu's Delete the wall… for one |
 | ☰ → View → Waypoints… | jump to a waypoint or a tile; GM: delete; tile menu: make one |
 | Session chip (top right) | while hosting or at a table: the state; click for Players…, the join code, Stop hosting… or Leave the table… |
@@ -70,6 +70,8 @@ in the Java version.
 | Alt + X / S / A / C / V | drag / measure / area / cone / line tool |
 | Alt + D (GM) | delete tool: right click a character or a wall, then confirm |
 | Alt + W (GM) | wall tool: right drag paints walls, Shift + right drag erases |
+| Alt + L (GM) | level tool: right drag sets tiles to the strip's level (or raises them by one), Shift: back to 0 / one down, Ctrl + right click picks a level; shows each area's level |
+| L | show / hide the level of every area; lines on the map mark levels (one per level, on the lower side) |
 | `:` (Shift + `.` on German layouts) | open the console with `:` typed |
 | Ctrl + Enter / Alt + Enter | toggle console (hidden at start) / toggle log |
 | Up / Down / Tab (console) | history / auto-complete |
@@ -80,7 +82,7 @@ in the Java version.
 (`delete`, `size n`, `maxhealth n`, `maxstamina n`, `stamina n`, `spend n`, `recover n`, `speed n`, `initiative n`, `icon`, `owner <player|none>`, `name <name>`, `party <name>` (GM), `evasion n` / `et n` (Evasion Threshold, default 3), `str / agi / cog / spi n` (attributes; they set max HP, max stamina, speed, initiative; GM only on a selection),
 `hp n`, `damage n`, `heal n`; the HUD at the bottom shows the selected (your own, or a party member's) character's HP and stamina),
 `:w [delete]` wall, `:e delete`, `:r 2d6+3` roll, `tp <waypoint | row col>` teleport, `:g` grid orientation, `:gm` gamemaster,
-`:i [add|remove|clear|show|next]` initiative (a round: everyone declares in order, `next` ends a declaring turn; then the GM resolves everyone in order with `next`), `:tm [on|off]` test mode (GM: move and recover actions, attacks, blocks and dodges without turn, action or stamina requirements, for the whole table; nothing is declared during the resolution phase), `:cl` clear, `:t [name]` theme (remembered in `settings.txt`), `:h [command]` help, `:hud [on|off]` HUD on/off,
+`:i [add|remove|clear|show|next]` initiative (a round: everyone declares in order, `next` ends a declaring turn; then the GM resolves everyone in order with `next`), `:tm [on|off]` test mode (GM: move and recover actions, attacks, blocks and dodges without turn, action or stamina requirements, for the whole table; nothing is declared during the resolution phase), `:lv [n | view | tint]` levels (the selected tiles' level; GM: set it; the numbers; the height tint), `:cl` clear, `:t [name]` theme (remembered in `settings.txt`), `:h [command]` help, `:hud [on|off]` HUD on/off,
 `:save [file]` / `:load[!] [file]` save files (see below), `:q!` quit without saving,
 `:host`, `:join`, `:leave`, `:unhost`, `:players`, `:kick`, `:ban`, `:unban`, `:claim`, `:party` multiplayer (see below).
 
@@ -139,7 +141,7 @@ Like nvim, `:q` and `:load` refuse to throw away unsaved changes: `No write sinc
 Use `:q!` / `:load!` to discard them. Camera, zoom and theme are saved but don't count as changes. The window's
 close button doesn't quit ("Type :q to quit").
 
-A save contains the background, characters (image, stats, attributes, current HP and stamina, name, owner and party), walls, the initiative order (and the round's phase; not the declarations), waypoints, grid
+A save contains the background, characters (image, stats, attributes, current HP and stamina, name, owner and party), walls, the initiative order (and the round's phase; not the declarations), waypoints, levels, grid
 orientation, camera and theme (loading shows it, but the theme remembered for the next start stays the one chosen in
 the Settings dialog or with `:t`); not the console, selections, clipboard or measurements. The character sheet's Owner
 (`:c owner <player>`) gives characters to a player; pasted copies have no owner (but keep their party).

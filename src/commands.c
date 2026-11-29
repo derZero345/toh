@@ -4,6 +4,7 @@
 #include "app.h"
 #include "dialog.h"
 #include "hud.h"
+#include "levels.h"
 #include "ops.h"
 #include "session.h"
 #include "settings.h"
@@ -58,6 +59,56 @@ void cmd_test_mode(int on) {
 void cmd_game_master_toggle(void) {
     if (session_is_client()) console_log("%s", ops_result_text(OPR_GM_ONLY));
     else io_toggle_game_master();
+}
+
+void cmd_level_view(int on) { gh->levelView = on < 0 ? !gh->levelView : on != 0; }
+
+void cmd_level_tint(int on) { gh->levelTint = on < 0 ? !gh->levelTint : on != 0; }
+
+bool cmd_level_set(int level) {
+    if (session_is_client()) {
+        console_log("%s", ops_result_text(OPR_GM_ONLY));
+        return false;
+    }
+    if (level < LEVEL_MIN || level > LEVEL_MAX) {
+        console_log("Levels go from %d to %d", LEVEL_MIN, LEVEL_MAX);
+        return false;
+    }
+    if (gh->selectedTiles.count == 0) {
+        console_log("Select tiles first");
+        return false;
+    }
+    Op op = { .type = OP_SET_LEVELS };
+    for (int i = 0; i < gh->selectedTiles.count && op.tiles.count < LEVELS_OP_MAX; i++) {
+        da_push(&op.tiles, gh->selectedTiles.items[i]);
+        da_push(&op.values, (double)level);
+    }
+    int n = op.tiles.count;
+    bool ok = ops_submit(&op) == OPR_OK;
+    op_free(&op);
+    if (ok && n == 1) console_log("1 tile is now on level %d", level);
+    else if (ok) console_log("%d tiles are now on level %d", n, level);
+    return ok;
+}
+
+void cmd_level_report(void) {
+    const HexList *s = &gh->selectedTiles;
+    if (s->count == 0) {
+        console_log("Select tiles first");
+        return;
+    }
+    if (s->count == 1) {
+        console_log("Level of [%d|%d]: %d", s->items[0].row, s->items[0].col, level_at(s->items[0]));
+        return;
+    }
+    int lo = level_at(s->items[0]), hi = lo;
+    for (int i = 1; i < s->count; i++) {
+        int l = level_at(s->items[i]);
+        if (l < lo) lo = l;
+        if (l > hi) hi = l;
+    }
+    if (lo == hi) console_log("The %d selected tiles are on level %d", s->count, lo);
+    else console_log("The %d selected tiles are on levels %d to %d", s->count, lo, hi);
 }
 
 int cmd_give_selected(const char *player) {

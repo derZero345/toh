@@ -6696,6 +6696,64 @@ static void test_level_strip(void) {
     level_tool_set_brush(1);
 }
 
+static void test_level_commands(void) {
+    reset_table();
+    stub_client = false;
+    da_clear(&app.selectedTiles);
+    CHECK(!cmd_level_set(2) && !strcmp(stub_last_log, "Select tiles first"));
+    cmd_level_report();
+    CHECK(!strcmp(stub_last_log, "Select tiles first"));
+    da_push(&app.selectedTiles, ((Hex){ 1, 1 }));
+    da_push(&app.selectedTiles, ((Hex){ 1, 2 }));
+    CHECK(cmd_level_set(2) && level_at((Hex){ 1, 1 }) == 2 && level_at((Hex){ 1, 2 }) == 2);
+    CHECK(!strcmp(stub_last_log, "2 tiles are now on level 2"));
+    CHECK(!cmd_level_set(LEVEL_MAX + 1) && !strcmp(stub_last_log, "Levels go from -99 to 99"));
+    cmd_level_report();
+    CHECK(!strcmp(stub_last_log, "The 2 selected tiles are on level 2"));
+    level_set((Hex){ 1, 2 }, -1);
+    cmd_level_report();
+    CHECK(!strcmp(stub_last_log, "The 2 selected tiles are on levels -1 to 2"));
+    da_clear(&app.selectedTiles);
+    da_push(&app.selectedTiles, ((Hex){ 1, 2 }));
+    cmd_level_report();
+    CHECK(!strcmp(stub_last_log, "Level of [1|2]: -1"));
+    CHECK(cmd_level_set(0) && !strcmp(stub_last_log, "1 tile is now on level 0") && levels_count() == 1);
+    /* players see levels but can't set them */
+    stub_client = true;
+    CHECK(!cmd_level_set(3) && !strcmp(stub_last_log, "Only the GM can do that") && level_at((Hex){ 1, 2 }) == 0);
+    cmd_level_report();
+    CHECK(!strcmp(stub_last_log, "Level of [1|2]: 0"));
+    stub_client = false;
+    /* the view and the tint: switch, on, off */
+    cmd_level_view(-1);
+    CHECK(app.levelView);
+    cmd_level_view(-1);
+    CHECK(!app.levelView);
+    cmd_level_view(1);
+    CHECK(app.levelView);
+    cmd_level_view(0);
+    CHECK(!app.levelView);
+    cmd_level_tint(-1);
+    CHECK(app.levelTint);
+    cmd_level_tint(0);
+    CHECK(!app.levelTint);
+    da_clear(&app.selectedTiles);
+    levels_clear();
+}
+
+static void test_level_menu(void) {
+    HudScreen scr = { 800, 600, 600, 32, 1 };
+    panel_set_screen(&scr);
+    app.levelView = app.levelTint = false;
+    open_group("menu.view");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.view.levels") && app.levelView);
+    open_group("menu.view");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.view.tint") && app.levelTint);
+    open_group("menu.view");
+    CHECK(t_click(MENU_SUB_PANEL, "menu.view.levels") && !app.levelView);
+    app.levelTint = false;
+}
+
 
 int main(void) {
     test_split_args();
@@ -6715,6 +6773,8 @@ int main(void) {
     test_level_ops();
     test_level_tool();
     test_level_strip();
+    test_level_commands();
+    test_level_menu();
     test_apply_initiative();
     test_host_ids();
     test_remote_view_state();

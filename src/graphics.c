@@ -25,6 +25,8 @@
 #include "top_labels.h"
 #include "dice_ui.h"
 #include "wall_tool.h"
+#include "levels.h"
+#include "level_tool.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -38,6 +40,8 @@
 
 static const Color DARK_SECONDARY = { 0x62, 0x69, 0x72, 255 };
 static const Color LIGHT_SECONDARY = { 0, 0, 0, 255 };
+static const Color LEVEL_LINE = { 0xC8, 0x87, 0x3A, 255 };  /* contour lines: ochre, readable on dark and light maps */
+static const Color LEVEL_BOX = { 0x1E, 0x1E, 0x1E, 220 };   /* behind an area's level number */
 
 /* recorded grid / debug-overlay vertices, see draw_grid_lines */
 static DrCache grid_cache, debug_cache;
@@ -165,6 +169,7 @@ void gfx_shutdown(void) {
     da_free(&gh->init);
     da_free(&gh->initMarkers);
     da_free(&gh->waypoints);
+    da_free(&gh->levels);
     da_free(&gh->dialog.tiles);
     da_free(&gh->dialog.ids);
     da_free(&gh->confirm.tiles);
@@ -873,6 +878,53 @@ static void draw_dodge_marks(void) {
     }
 }
 
+/* ---- levels (levels.h) ---- */
+
+/* The height tint (when on) and the contour lines over every visible tile, under the characters. Nothing while the
+ * table has no levels and the Level tool isn't painting. */
+static void draw_levels(void) {
+    if (levels_count() == 0 && !level_tool_active()) return;
+    int r0, r1, c0, c1;
+    grid_visible_range(&r0, &r1, &c0, &c1);
+    if (gh->levelTint)
+        for (int r = r0; r <= r1; r++)
+            for (int c = c0; c <= c1; c++) {
+                Hex h = { r, c };
+                Color t = level_tint(level_shown(h));
+                if (t.a == 0) continue;
+                Vec2 pts[6];
+                hex_corners(h, pts);
+                dr_fill_polygon(pts, 6, t);
+            }
+    float th = gh->hexSize / 20.0f < 1.5f ? 1.5f : gh->hexSize / 20.0f;
+    LevelLine lines[6 * LEVEL_LINES_MAX];
+    for (int r = r0; r <= r1; r++)
+        for (int c = c0; c <= c1; c++) {
+            int n = level_lines((Hex){ r, c }, level_shown, lines, 6 * LEVEL_LINES_MAX);
+            for (int i = 0; i < n; i++)
+                dr_line((float)lines[i].a.x, (float)lines[i].a.y, (float)lines[i].b.x, (float)lines[i].b.y, th,
+                        LEVEL_LINE);
+        }
+}
+
+/* The level of every area of tiles sharing one: while the GM has the Level tool, or with the levels view (L). */
+static void draw_level_labels(void) {
+    if (!gh->levelView && !(gh->mode == LEVEL_MODE && !session_is_client())) return;
+    static LevelRegionList regions;
+    int r0, r1, c0, c1;
+    grid_visible_range(&r0, &r1, &c0, &c1);
+    levels_regions(r0, r1, c0, c1, level_shown, &regions);
+    float size = gh->hexSize * 0.45f < 12 ? 12 : gh->hexSize * 0.45f;
+    for (int i = 0; i < regions.count; i++) {
+        char label[8];
+        snprintf(label, sizeof(label), "%d", regions.items[i].level);
+        Vec2 c = hex_center(regions.items[i].at);
+        float w = dr_text_width(FONT_BOLD, size, label), x = (float)c.x - w / 2, y = (float)c.y + size * 0.35f;
+        dr_fill_round_rect(x - 4, y - size * 0.9f, w + 8, size * 1.2f, 6, 6, LEVEL_BOX);
+        dr_text(FONT_BOLD, size, x, y, rgb_hex(0xFFFFFF), label);
+    }
+}
+
 static void draw_grid(void) {
     const Theme *t = gfx_theme();
     float th = (float)gh->thickness;
@@ -1348,10 +1400,12 @@ bool gfx_draw_frame(const char *screenshot_path) {
         update_background_size();
         dr_image(gh->backgroundImage, gh->gridOffsetX, gh->gridOffsetY, gh->drawWidth, gh->drawHeight);
     }
+    draw_levels(); /* on the ground: under the characters */
     draw_entities();
     draw_owner_rings();
     session_draw_request_preview();
     draw_grid();
+    draw_level_labels();
     draw_fx();
     draw_toolbox();
     draw_hud();

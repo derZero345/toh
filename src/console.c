@@ -9,6 +9,7 @@
 #include "session.h"
 #include "commands.h"
 #include "toast.h"
+#include "levels.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -48,12 +49,14 @@ static const ArgDef ARGS_HELP[]   = {
     { "host", ":host" },     { "unhost", ":unhost" }, { "join", ":join" },   { "leave", ":leave" },
     { "players", ":players" }, { "kick", ":kick" },  { "ban", ":ban" },      { "unban", ":unban" },
     { "claim", ":claim" },   { "hud", ":hud" },   { "party", ":party" },   { "testmode", ":tm" },
+    { "level", ":lv" },
     { NULL, NULL },
 };
 static const ArgDef ARGS_INIT[]  = { { "add", "a" }, { "remove", "r" }, { "clear", "c" }, { "show", "s" },
                                      { "next", "n" }, { NULL, NULL } };
 static const ArgDef ARGS_THEME[] = { { "purple", NULL }, { "red", NULL }, { "green", NULL }, { "yellow", NULL },
                                      { "light", NULL },  { "dark", NULL }, { "black", NULL }, { NULL, NULL } };
+static const ArgDef ARGS_LEVEL[] = { { "view", NULL }, { "tint", NULL }, { NULL, NULL } };
 
 static const CommandDef COMMANDS[] = {
     { "quit", ":q", NULL },               { "background", ":b", NULL }, { "debug", ":d", NULL },
@@ -67,7 +70,7 @@ static const CommandDef COMMANDS[] = {
     { "host", ":host", NULL },            { "unhost", ":unhost", NULL }, { "join", ":join", NULL },
     { "leave", ":leave", NULL },          { "players", ":players", NULL }, { "kick", ":kick", NULL },
     { "ban", ":ban", NULL },              { "unban", ":unban", NULL },  { "claim", ":claim", NULL },  { "hud", ":hud", ARGS_ON_OFF },
-    { "party", ":party", NULL },          { "testmode", ":tm", ARGS_ON_OFF },
+    { "party", ":party", NULL },          { "testmode", ":tm", ARGS_ON_OFF }, { "level", ":lv", ARGS_LEVEL },
 };
 #define NCOMMANDS ((int)(sizeof(COMMANDS) / sizeof(COMMANDS[0])))
 
@@ -438,6 +441,28 @@ static void cmd_wall(Args *a) {
     else gfx_summon_wall();
 }
 
+/* :lv [<level> | view [on|off] | tint [on|off]] */
+static void cmd_level(Args *a) {
+    int n;
+    if (a->argc == 1) {
+        cmd_level_report();
+    } else if (a->argc <= 3 && (!strcmp(a->argv[1], "view") || !strcmp(a->argv[1], "tint"))) {
+        int on = -1;
+        if (a->argc == 3 && !strcmp(a->argv[2], "on")) on = 1;
+        else if (a->argc == 3 && !strcmp(a->argv[2], "off")) on = 0;
+        else if (a->argc == 3) {
+            console_log("Usage: :lv %s [on|off]", a->argv[1]);
+            return;
+        }
+        if (a->argv[1][0] == 'v') cmd_level_view(on);
+        else cmd_level_tint(on);
+    } else if (a->argc == 2 && parse_int_arg(a->argv[1], &n)) {
+        cmd_level_set(n);
+    } else {
+        console_log("Usage: :lv [<level> | view [on|off] | tint [on|off]]");
+    }
+}
+
 static void cmd_entity(Args *a) {
     /* The original passes the wall type here as well. */
     if (a->argc > 1 && is_delete(a->argv[1])) cmd_delete_all(false);
@@ -758,6 +783,11 @@ static void cmd_help(Args *a) {
         console_log("  move and recover actions, attacks, blocks and dodges work outside initiative and off-turn,");
         console_log("  and used actions or too little stamina don't stop them; they still use the action and");
         console_log("  spend stamina (not below 0). Nothing can be declared during the resolution phase");
+    } else if (!strcmp(arg, "level") || !strcmp(arg, ":lv")) {
+        console_log(":lv or level # The level of the selected tiles");
+        console_log(":lv <n> # GM: put the selected tiles on level n (%d to %d, 0 = the ground)", LEVEL_MIN, LEVEL_MAX);
+        console_log(":lv view [on|off] # Show the level of every area (the L key)");
+        console_log(":lv tint [on|off] # Shade tiles by level: higher lighter, lower darker");
     } else {
         console_log("Available commands:");
         console_log(":q  or quit       # Quit the application");
@@ -784,6 +814,7 @@ static void cmd_help(Args *a) {
         console_log(":party            # List the parties");
         console_log(":hud [on|off]     # Show or hide the HUD");
         console_log(":tm or testmode   # GM: test actions without their requirements");
+        console_log(":lv or level      # Levels: the selected tiles', the numbers, the tint; GM: set them");
     }
 }
 
@@ -1037,6 +1068,7 @@ void console_command(const char *raw) {
         else if (a.argc == 2 && !strcmp(a.argv[1], "off")) cmd_test_mode(0);
         else console_log("Usage: :tm [on|off]");
     }
+    else if (!strcmp(cmd, "level") || !strcmp(cmd, ":lv"))      cmd_level(&a);
     else if (!strcmp(cmd, "init") || !strcmp(cmd, ":i"))        cmd_init(&a);
     else if (!strcmp(cmd, "teleport") || !strcmp(cmd, "tp"))    cmd_teleport(&a);
     else if (!strcmp(cmd, "clear") || !strcmp(cmd, ":cl"))      cmd_clear();

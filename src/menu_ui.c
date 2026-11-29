@@ -120,12 +120,20 @@ static void run_log(void) { console_toggle_log_view(); }
 static void dice_label(char *o, size_t c) { snprintf(o, c, "%s", dice_ui_open() ? "Close the dice tray" : "Dice tray"); }
 static void run_hud(void) { cmd_hud(-1); }
 static void run_coords(void) { cmd_debug_toggle(); }
+static void levels_label(char *o, size_t c) { snprintf(o, c, "%s", gh->levelView ? "Hide levels" : "Show levels"); }
+static void tint_label(char *o, size_t c) {
+    snprintf(o, c, "%s", gh->levelTint ? "Hide the height tint" : "Show the height tint");
+}
+static void run_levels(void) { cmd_level_view(-1); }
+static void run_tint(void) { cmd_level_tint(-1); }
 
 static const MenuItem VIEW[] = {
     { "menu.view.log", NULL, log_label, run_log, NULL },
     { "menu.view.dice", NULL, dice_label, dice_ui_toggle, NULL },
     { "menu.view.hud", NULL, hud_label, run_hud, NULL },
     { "menu.view.coords", NULL, coords_label, run_coords, NULL },
+    { "menu.view.levels", NULL, levels_label, run_levels, NULL },
+    { "menu.view.tint", NULL, tint_label, run_tint, NULL },
     { "menu.view.parties", "Parties…", NULL, parties_ui_open, NULL },
     { "menu.view.waypoints", "Waypoints…", NULL, waypoints_ui_open, NULL },
     { "menu.view.settings", "Settings…", NULL, settings_ui_open, NULL },

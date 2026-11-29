@@ -51,4 +51,10 @@ bool cmd_roll(const char *spec);
 void cmd_background_remove(void); /* no background, for everyone */
 void cmd_grid_toggle(void);       /* :g: flat / pointy hexes, for everyone (unstable) */
 
+/* ---- levels (levels.h; setting them: the GM, ops refuse it for players) ---- */
+void cmd_level_view(int on); /* :lv view: 1 on, 0 off, -1 switch (the L key) */
+void cmd_level_tint(int on);   /* :lv tint: 1 on, 0 off, -1 switch (the height tint) */
+bool cmd_level_set(int level); /* :lv <n>: the selected tiles get that level; logs what it did or why not */
+void cmd_level_report(void);   /* :lv: logs the selected tiles' levels */
+
 #endif

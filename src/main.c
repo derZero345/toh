@@ -48,6 +48,7 @@
 #include "settings.h"
 #include "vk_renderer.h"
 #include "wall_ui.h"
+#include "level_ui.h"
 #include "init_ui.h"
 #include "hotbar.h"
 
@@ -460,9 +461,11 @@ int main(int argc, char **argv) {
             continue;
         }
         toolbox_layout(&gh->toolbox, !session_is_client());
-        if ((gh->mode == WALL_MODE || gh->mode == DELETE_MODE) && session_is_client()) io_select_tool_mode(DRAG_MODE);
-        const Tool *wt = &gh->toolbox.tools[5];
+        if ((gh->mode == WALL_MODE || gh->mode == DELETE_MODE || gh->mode == LEVEL_MODE) && session_is_client())
+            io_select_tool_mode(DRAG_MODE);
+        const Tool *wt = &gh->toolbox.tools[5], *lt = &gh->toolbox.tools[7];
         wall_ui_update(gh->mode == WALL_MODE && !session_is_client(), gh->toolbox.size + 4, wt->hitbox.y);
+        level_ui_update(gh->mode == LEVEL_MODE && !session_is_client(), gh->toolbox.size + 4, lt->hitbox.y);
         init_ui_update();
         gfx_update_tools();
         animating = gfx_draw_frame(screenshot);

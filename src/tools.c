@@ -67,6 +67,32 @@ static Texture *delete_icon(void) {
     return t;
 }
 
+/* The level tool's icon: three ochre contour rings on a transparent square, drawn here (no PNG). */
+static Texture *level_icon(void) {
+    enum { S = 64 };
+    Image img = { .w = S, .h = S, .px = malloc(S * S * 4) };
+    if (!img.px) abort();
+    static const double radii[] = { 27, 19, 11 };
+    const double half_w = 2.2;
+    for (int y = 0; y < S; y++)
+        for (int x = 0; x < S; x++) {
+            double d = hypot(x + 0.5 - S / 2.0, y + 0.5 - S / 2.0), a = 0;
+            for (int i = 0; i < 3; i++) {
+                double ai = half_w + 0.5 - fabs(d - radii[i]); /* 1 px of anti-aliasing at the edges */
+                if (ai > a) a = ai;
+            }
+            a = a < 0 ? 0 : a > 1 ? 1 : a;
+            uint8_t *p = img.px + (y * S + x) * 4;
+            p[0] = 0xC8;
+            p[1] = 0x87;
+            p[2] = 0x3A;
+            p[3] = (uint8_t)(a * 255);
+        }
+    Texture *t = vkr_texture_create(S, S, img.px, false);
+    image_free(&img);
+    return t;
+}
+
 void toolbox_init(Toolbox *tb, const char *resource_dir) {
     static const struct { const char *file; int mode; } defs[] = {
         { "move.png",   DRAG_MODE },
@@ -84,7 +110,8 @@ void toolbox_init(Toolbox *tb, const char *resource_dir) {
     Tool *w = &tb->tools[5];
     *w = (Tool){ .icon = wall_icon(), .mode = WALL_MODE, .sort = 5, .gmOnly = true };
     tb->tools[6] = (Tool){ .icon = delete_icon(), .mode = DELETE_MODE, .sort = 6, .gmOnly = true };
-    tb->ntools = 7;
+    tb->tools[7] = (Tool){ .icon = level_icon(), .mode = LEVEL_MODE, .sort = 7, .gmOnly = true };
+    tb->ntools = 8;
     toolbox_layout(tb, true);
 }
 

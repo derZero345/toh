@@ -12,6 +12,7 @@
 #include "menu_ui.h"
 #include "session.h"
 #include "wall_tool.h"
+#include "level_tool.h"
 #include "dice_ui.h"
 #include "commands.h"
 
@@ -50,6 +51,7 @@ static void select_tool(int index) {
     if (gh->mode != CONE_MODE) gh->hasConeAttack = false;
     da_clear(&gh->attackTiles);
     if (gh->mode != WALL_MODE) wall_tool_cancel();
+    if (gh->mode != LEVEL_MODE) level_tool_cancel();
 }
 
 static void select_tool_mode(int mode) {
@@ -316,6 +318,17 @@ static void rmb_pressed(void) {
         else cmd_confirm_delete_wall(h);
         break;
     }
+    case LEVEL_MODE: { /* the GM: the mouse only (not Enter); the press's own tile, drags don't update tileUnderMouse */
+        Hex h;
+        if (!gh->RMBDown || session_is_client() || !hex_find_closest(gh->mousePos, &h)) return;
+        if (gh->isCtrlDown) { /* pick the tile's level */
+            level_tool_pick(h);
+            return;
+        }
+        level_tool_begin(gh->isShiftDown);
+        level_tool_add(h);
+        break;
+    }
     }
 }
 
@@ -343,6 +356,7 @@ static void mouse_dragged(Vec2 p) {
     }
     if (gh->mode == DRAG_MODE) gfx_drag(p);
     if (gh->mode == WALL_MODE && wall_tool_active() && hex_find_closest(p, &h)) wall_tool_add(h);
+    if (gh->mode == LEVEL_MODE && level_tool_active() && hex_find_closest(p, &h)) level_tool_add(h);
 }
 
 static void mouse_wheel(int notches) {
@@ -355,6 +369,8 @@ static void mouse_wheel(int notches) {
         /* reserved */
     } else if (gh->isShiftDown) {
         if (gh->mode == CONE_MODE && gh->hasConeAttack) cone_change_angle(&gh->coneAttack, notches);
+        else if (gh->mode == LEVEL_MODE && !session_is_client()) /* wheel up: one level up */
+            level_tool_set_brush(level_tool_brush() - notches);
     } else {
         gfx_zoom(notches, gh->mousePos, true);
     }
@@ -492,6 +508,9 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
             else if (gh->isRShiftDown) zoom_at_cursor(1);
             else move_tile_under_mouse(4);
             break;
+        case SDLK_L: /* the levels view (Alt + L: the Level tool, below) */
+            if (!gh->isAltDown && !gh->isCtrlDown && !k->repeat) cmd_level_view(-1);
+            break;
         default:
             if (!k->repeat) hud_game_key(key); /* holding a slot key fires it once */
             break; /* 1..9, 0: hotbar slots */
@@ -573,6 +592,7 @@ static void key_pressed(const SDL_KeyboardEvent *k) {
     case SDLK_X: if (gh->isAltDown) select_tool_mode(DRAG_MODE); break;
     case SDLK_W: if (gh->isAltDown && !session_is_client()) select_tool_mode(WALL_MODE); break;
     case SDLK_D: if (gh->isAltDown && !session_is_client()) select_tool_mode(DELETE_MODE); break;
+    case SDLK_L: if (gh->isAltDown && !session_is_client()) select_tool_mode(LEVEL_MODE); break;
     case SDLK_PERIOD: case SDLK_COLON: case SDLK_SEMICOLON:
         /* ':' opens the console with ":" typed (Shift+. on German layouts) */
         if (!CON->active && (key == SDLK_COLON || (gh->isShiftDown || gh->isRShiftDown))) {
@@ -627,6 +647,10 @@ void io_handle_event(const SDL_Event *e) {
                 wall_tool_cancel();
                 break;
             }
+            if (level_tool_active()) { /* the other button cancels the level tool's stroke */
+                level_tool_cancel();
+                break;
+            }
             if (panel_mouse_down(gh->mousePos.x, gh->mousePos.y)) break; /* a panel, or outside a modal one */
             if (log_button_pressed()) break;
             if (dice_button_pressed()) break;
@@ -678,6 +702,7 @@ void io_handle_event(const SDL_Event *e) {
         } else if (e->button.button == SDL_BUTTON_RIGHT) {
             gh->RMBDown = false;
             if (gh->mode == WALL_MODE) wall_tool_end();
+            if (gh->mode == LEVEL_MODE) level_tool_end();
             if (gh->mode == DRAG_MODE) gh->hasDragStart = false;
             if (rclick_pending && cc_placing()) cc_back();
             else if (rclick_pending && gh->mode == DRAG_MODE) radial_game_open(rclick_at);
@@ -755,6 +780,7 @@ void io_handle_event(const SDL_Event *e) {
         rclick_pending = false;
         gh->hasDragStart = false;
         wall_tool_cancel(); /* the right button's release won't come */
+        level_tool_cancel();
         da_clear(&gh->entityPreviewTiles);
         break;
     default:

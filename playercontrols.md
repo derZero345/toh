@@ -140,6 +140,9 @@ GM's game rolls, and everyone sees the result. You can roll at most 10 times in 
 | W A S D | Move the view (hold Shift for fast, Ctrl for medium) |
 | Drag tool (Alt + X), then hold the right mouse button and drag | Move the view with the mouse |
 | ☰ → View → Waypoints… | The waypoints the GM made: click one to jump there; Go to jumps to a row and column |
+| Lines on the map | Levels (heights): the lower tile gets one line per level along the edge, so close lines mean a steep drop |
+| L, or ☰ → View → Show levels | The level of every area that shares one |
+| ☰ → View → Show the height tint | Higher tiles lighter, lower tiles darker |
 
 ## 7. Get a character
 
@@ -215,6 +218,8 @@ Click ☰ at the top of the toolbox, then a group. What you can use there:
 | View → Dice tray | The dice tray (section 5) |
 | View → Hide / Show the HUD | The HUD at the bottom |
 | View → Show / Hide tile coordinates | The tile's row and column at the mouse |
+| View → Show / Hide levels | The level of every area (also L) |
+| View → Show / Hide the height tint | Higher tiles lighter, lower tiles darker |
 | View → Parties… | Your parties and who is in them |
 | View → Waypoints… | The waypoints and Go to (section 6) |
 | View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
@@ -226,7 +231,7 @@ Click ☰ at the top of the toolbox, then a group. What you can use there:
 |---|---|
 | Die button (above the log button) | Open / close the dice tray |
 | Log button (bottom square of the toolbox) | Show / hide the last messages; new messages also pop up above the HUD for a few seconds |
-| ☰ (top of the toolbox) | The menu: save a copy, join or leave a table, show the log, hide the HUD, tile coordinates, your parties, the controls help |
+| ☰ (top of the toolbox) | The menu: save a copy, join or leave a table, show the log, hide the HUD, tile coordinates, levels and the height tint, your parties, the controls help |
 | ☰ → View → Settings… | Theme, UI size, HUD, pop-up messages, tile coordinates, clear the log |
 | Ctrl + `+` / Ctrl + `-` | Bigger / smaller console text, toolbox, HUD and menus (remembered for the next start) |
 | Arrow keys, Enter | Play without a mouse: move a cursor, Enter = left click, Right Shift + Up / Down = zoom. While placing a new character, Enter places it on the cursor's tile and Right Shift + Enter goes back to the summary |
@@ -258,6 +263,8 @@ Everything else can be typed instead of clicked:
 | `:i next` | End my turn (section 4) |
 | `:r 1d20+3` | the dice tray (section 5): `<number>d<sides>`, optionally `+<n>` or `-<n>` |
 | `tp <waypoint>`, `tp <row> <col>`, `tp waypoint` | ☰ → View → Waypoints… (section 6); `tp waypoint` lists them |
+| `:lv` | the level of the selected tile (section 6) |
+| `:lv view`, `:lv tint` | L, ☰ → View → Show the height tint (section 6) |
 | `:claim` | Claim (ask the GM) on the selected character (section 7) |
 | `:c name Mao str 1 agi 2` on an empty, selected tile | + Create character (section 7): attributes −2 to 3, then a picture; without `agi` or `speed` it can't move; without room "No room on that tile" |
 | `:party` | ☰ → View → Parties… |

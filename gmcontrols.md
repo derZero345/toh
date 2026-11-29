@@ -10,9 +10,9 @@ Contents:
 4. [Selecting](#4-selecting)
 5. [Copy and paste](#5-copy-and-paste)
 6. [The tile menu and the action menu](#6-the-tile-menu-and-the-action-menu)
-7. [Tools: measure, line, area, cone, drag, walls, delete](#7-tools-measure-line-area-cone-drag-walls-delete)
+7. [Tools: measure, line, area, cone, drag, walls, delete, levels](#7-tools-measure-line-area-cone-drag-walls-delete-levels)
 8. [Background and grid](#8-background-and-grid)
-9. [Walls](#9-walls)
+9. [Walls and levels](#9-walls-and-levels)
 10. [Waypoints and going to a tile](#10-waypoints-and-going-to-a-tile)
 11. [Characters](#11-characters)
 12. [Moving characters and actions](#12-moving-characters-and-actions)
@@ -64,6 +64,8 @@ hovered.
 | View | Dice tray / Close the dice tray | the die button, `:r` (section 14) |
 | View | Hide / Show the HUD | `:hud` |
 | View | Show / Hide tile coordinates | `:d` |
+| View | Show / Hide levels | L, `:lv view` (section 9, **Levels**) |
+| View | Show / Hide the height tint | `:lv tint` (section 9, **Levels**) |
 | View | Parties… | the Parties panel, `:party` (section 11, **Parties**) |
 | View | Waypoints… | the Waypoints panel with Go to, `tp` (section 10) |
 | View | Settings… | the Settings dialog (section 17) |
@@ -138,6 +140,7 @@ table (☰ → File → Load… or `:load`) sends the new table to all players.
 | Drag tool (Alt + X), hold the right mouse button and drag | Move the view with the mouse |
 | `tp <row> <col>` | Centre the view on a tile (see [section 10](#10-waypoints-and-going-to-a-tile)) |
 | `:d` | Debug mode: shows the tile coordinates `[row|col]` at the mouse |
+| L | Show / hide the level of every area (section 9, **Levels**) |
 
 Camera, zoom and theme are stored in save files but don't count as unsaved changes.
 
@@ -218,7 +221,7 @@ Interact is Recover).
 The move and recover actions, attacks, blocks and their rules are in section 12. The centre button closes the menu.
 The character sheet opens from the HUD's tab (section 11); you delete a character with the Delete tool (section 7).
 
-## 7. Tools: measure, line, area, cone, drag, walls, delete
+## 7. Tools: measure, line, area, cone, drag, walls, delete, levels
 
 Choose a tool by clicking it in the toolbox on the left, or with these shortcuts. Tools use the **right** mouse
 button.
@@ -232,6 +235,7 @@ button.
 | Alt + C | Cone attack | Right click the tip; the cone points to the mouse. Shift + mouse wheel changes its angle. |
 | Alt + D | Delete (only you) | Right click a character or a wall: asks "Delete Mao?" or "Delete the wall on [3\|4]?" (**Delete** / **Cancel**) first. On a tile several characters share, right click the picture you mean. On an empty tile the log says "Nothing to delete here". Players don't have this tool. |
 | Alt + W | Walls (only you) | Right click or right drag paints walls with the wall picture on every tile the mouse crosses (one change when you let go; tiles with a wall are skipped). Shift + right click / drag erases the walls instead. The faded picture (green outline) or a red outline shows the stroke. Esc or a left click cancels it; Esc without a stroke goes back to the Drag tool. A strip beside the toolbox shows the picture and **Change picture…** (a PNG, cut to a hexagon like `:w`). Without a picture the first right click asks for one. Players don't have this tool. |
+| Alt + L | Levels (only you) | Right click or right drag sets every tile the mouse crosses to the strip's level (**Set**) or raises it by one (**Raise / lower**); Shift + right drag sets it back to 0 / lowers it by one. Ctrl + right click picks up a tile's level. While the tool is selected, every area that shares a level shows its number. The strip beside the toolbox has the mode, the level (**−** / **+**, or Shift + mouse wheel) and a short help. Esc or a left click cancels a stroke; Esc without one goes back to the Drag tool. Section 9, **Levels**. Players don't have this tool. |
 
 Hold Ctrl while aiming to aim at the exact mouse position instead of a tile's middle. Switching tools removes the
 current attack and any unfinished measurement. In a session everyone sees your selection, measurements and attacks
@@ -251,7 +255,9 @@ in your color (the GM is gold), and where you plan to move: the dashed way and t
 | `:b <file.png>` | Only in the console: use that file as the background |
 | `:g` | Switch between flat and pointy hexagons (unstable) |
 
-## 9. Walls
+## 9. Walls and levels
+
+### Walls
 
 Paint them with the Walls tool (Alt + W, section 7). The picture you last gave `:w` or **Change picture…** is the
 one it paints with; it isn't saved.
@@ -268,6 +274,40 @@ greyed out without walls: "No walls").
 
 `:w delete` (also `:e delete`) deletes **every wall on the table**. Unlike **Delete all walls…**, `:w delete` doesn't
 ask.
+
+### Levels
+
+A level is the height of the ground on a tile (the rulebook's level indicators: about 1–2 m per level). Every tile
+starts on level 0. Levels go from −99 to 99. They are saved with the table, everyone at the table sees them, and
+changing them counts as an unsaved change.
+
+**The lines:** where a tile is lower than its neighbour, the lower tile gets one line per level along their shared
+edge (at most six), each one further in. A one-level step shows one line, a cliff of three levels three lines close
+together. The lines are always on the lower side. Everyone sees them.
+
+**The Level tool** (Alt + L, only you, section 7):
+- **Set:** right click or right drag puts every tile the mouse crosses on the level in the strip (**−** / **+**, or
+  Shift + mouse wheel). Shift + right drag puts them back on level 0. Ctrl + right click a tile takes its level
+  (the log says "Level brush: 2") and switches to **Set**.
+- **Raise / lower:** right drag raises each tile it crosses by one level, Shift + right drag lowers it by one.
+- While you drag, the lines and numbers already show the new levels. When you let go, they change for everyone at
+  once.
+- While the tool is selected, every area of tiles sharing a level shows that level once, in a dark box.
+
+**Without the tool** (also for players):
+- **L**, or ☰ → View → **Show levels** / **Hide levels**: the same numbers, one per area.
+- ☰ → View → **Show the height tint** / **Hide the height tint**: higher tiles lighter, lower tiles darker.
+
+Levels mark the map; they don't change moving, ranges or attacks.
+
+**Or type:**
+
+| Command | Action |
+|---|---|
+| `:lv` | The level of the selected tile ("Level of [3\|4]: 2") or tiles ("The 5 selected tiles are on levels 0 to 2"); without a selection: "Select tiles first" |
+| `:lv <n>` | Only you: put the selected tiles on level n ("5 tiles are now on level 2"); −99 to 99, 0 = the ground. Outside that: "Levels go from -99 to 99" |
+| `:lv view [on\|off]` | Show / hide the level numbers (as L); no argument switches |
+| `:lv tint [on\|off]` | Show / hide the height tint; no argument switches |
 
 ## 10. Waypoints and going to a tile
 
@@ -932,7 +972,7 @@ changes it asks first ("Load another table? Your unsaved changes are lost.": **C
 `:load!`). Players see Load greyed out: "Only the GM can load a table". There is no Quit entry: quit with `:q`.
 
 A save holds the background, characters (image, stats, attributes, current HP and stamina, name, owner, party and
-the actions used this turn), walls, initiative (with the round's phase, but not the declarations), waypoints, grid
+the actions used this turn), walls, initiative (with the round's phase, but not the declarations), waypoints, levels, grid
 orientation, camera and theme. It does not hold the console, selections, clipboard or measurements. Saves from
 older versions still load; an armor class stored in them is ignored. Loading a save shows its theme, but the game
 keeps remembering the theme you chose (Settings dialog or `:t`) for the next start.
@@ -1029,8 +1069,8 @@ While placing a new character (section 11), Enter places it on the cursor's tile
 the summary. The creation steps work by keyboard: in the name field Enter is **Next >**, and on the other steps
 Shift + Tab focuses **Next >** (Tab focuses the first control). A greyed-out focused button shows why, and Enter on
 it does nothing; Enter on a greyed-out menu entry leaves it highlighted. A mouse click drops the keyboard focus. The
-Walls tool (section 7) needs the mouse: Right Shift + Enter doesn't paint (`:w` places walls on the selected
-tiles).
+Walls and Level tools (section 7) need the mouse: Right Shift + Enter doesn't paint (`:w` places walls and `:lv <n>`
+sets levels on the selected tiles).
 
 ## 19. The console
 
@@ -1068,7 +1108,7 @@ itself for a question.
 | `:cl` | `clear` | [17](#17-display-and-settings) |
 | `:claim` | `claim` | [15](#15-managing-players) (Claims) |
 | `:d` | `debug` | [17](#17-display-and-settings) |
-| `:e` | `entity` | [9](#9-walls) |
+| `:e` | `entity` | [9](#9-walls-and-levels) |
 | `:g` | `grid` | [8](#8-background-and-grid) |
 | `:gm` | `gamemaster` | [12](#12-moving-characters-and-actions) |
 | `:h` | `help` | this section |
@@ -1077,13 +1117,14 @@ itself for a question.
 | `:i` | `init` | [13](#13-initiative) |
 | `:join`, `:leave` | `join`, `leave` | [2](#2-hosting-a-session) |
 | `:load`, `:load!`, `:save` | `load`, `save` | [16](#16-saving-and-loading) |
+| `:lv` | `level` | [9](#9-walls-and-levels) (Levels) |
 | `:party` | `party` | [11](#11-characters) (Parties) |
 | `:players`, `:kick`, `:ban`, `:unban` | `players`, `kick`, `ban`, `unban` | [15](#15-managing-players) |
 | `:q`, `:q!` | `quit` | [16](#16-saving-and-loading) |
 | `:r` | `roll` | [14](#14-dice) |
 | `:t` | `theme` | [17](#17-display-and-settings) |
 | `:tm` | `testmode` | [12](#12-moving-characters-and-actions) (Test mode) |
-| `:w` | `wall` | [9](#9-walls) |
+| `:w` | `wall` | [9](#9-walls-and-levels) |
 | `tp` | `teleport` | [10](#10-waypoints-and-going-to-a-tile) |
 
 ## 20. Command-line options and environment variables
@@ -1118,6 +1159,7 @@ Players can:
 - ask for existing characters with **Claim (ask the GM)** in the tile menu or `:claim`, or for a new one of their own through the bar's **+ Create
   character** (while they have none) or `:c` (attributes −2 to 3; you answer yes or no);
 - jump to waypoints and coordinates (☰ → View → Waypoints… or `tp`);
+- see levels: the lines, the numbers (L or ☰ → View → Show levels), the height tint and `:lv`;
 - use the measure and attack tools, the tile menu (without the entries only you see) and their own characters' action menu;
 - save a copy of the table;
 - change the HP, stamina and name of their own characters (a click on the HUD's bars, the character sheet, or `:c hp`,
@@ -1133,7 +1175,7 @@ Everything else is yours, including:
   walls;
 - giving characters to players, and putting characters into parties (`:c party`);
 - the initiative order (apart from **End my turn** / `:i next`), and stepping the resolution phase;
-- waypoints, the background and the grid;
+- waypoints, levels, the background and the grid;
 - GM mode (`:gm`), test mode (`:tm`), loading a table (`:load`), kicking and banning.
 
 If a player tries any of these, they get "Only the GM can do that".
