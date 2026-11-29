@@ -5934,6 +5934,32 @@ static void test_init_strip(void) {
     reset_table();
 }
 
+/* ---- dice without the console (F2) ---- */
+
+static void test_dice_format(void) {
+    char b[256];
+    int r[] = { 3, 4 };
+    dice_format(b, sizeof(b), "anna", "2d6", r, 2, 0, 7);
+    CHECK(!strcmp(b, "anna rolled 2d6: 3 + 4 = 7"));
+    dice_format(b, sizeof(b), "You", "2d6-1", r, 2, -1, 6);
+    CHECK(!strcmp(b, "You rolled 2d6-1: 3 + 4 - 1 = 6"));
+    int many[DICE_LIST_MAX + 1];
+    for (int i = 0; i <= DICE_LIST_MAX; i++) many[i] = 1;
+    dice_format(b, sizeof(b), "bo", "21d4", many, DICE_LIST_MAX + 1, 0, 21);
+    CHECK(!strcmp(b, "bo rolled 21d4: 21"));
+    /* the history keeps the newest DICE_HISTORY_MAX, newest first */
+    dice_history_clear();
+    CHECK(dice_history_count() == 0 && !dice_history_get(0));
+    for (int i = 0; i < DICE_HISTORY_MAX + 2; i++) {
+        snprintf(b, sizeof(b), "roll %d", i);
+        dice_history_add(b);
+    }
+    CHECK(dice_history_count() == DICE_HISTORY_MAX);
+    CHECK(!strcmp(dice_history_get(0), "roll 6") && !strcmp(dice_history_get(DICE_HISTORY_MAX - 1), "roll 2"));
+    CHECK(!dice_history_get(DICE_HISTORY_MAX));
+    dice_history_clear();
+}
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6007,6 +6033,7 @@ int main(void) {
     test_init_commands();
     test_init_view();
     test_init_strip();
+    test_dice_format();
     test_waypoints_panel();
     test_give_selected();
     test_delete_commands();

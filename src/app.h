@@ -223,6 +223,15 @@ int  hex_distance(Hex a, Hex b);
 bool dice_parse(const char *spec, int *num, int *sides, int *modifier);
 /* Fills rolls[0..num-1]; returns the sum including the modifier. */
 int  dice_roll(int num, int sides, int modifier, int *rolls);
+#define DICE_LIST_MAX 20   /* longer rolls only show the total in the roll line */
+#define DICE_HISTORY_MAX 5 /* the dice tray's Recent */
+/* "anna rolled 2d6+1: 3 + 4 + 1 = 8"; with more than DICE_LIST_MAX dice only the total. */
+void dice_format(char *out, size_t cap, const char *who, const char *spec, const int *rolls, int n, int mod,
+                 int total);
+void dice_history_add(const char *line); /* a roll line, newest first; the oldest drops out */
+int dice_history_count(void);
+const char *dice_history_get(int i);     /* 0 = newest; NULL past the end */
+void dice_history_clear(void);           /* a new table */
 
 /* ==== tools ===================================================================== */
 

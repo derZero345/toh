@@ -17,7 +17,6 @@
 #include <strings.h>
 
 #define MAX_PLAYERS (NET_MAX_CONNS + 1) /* the GM and every connection */
-#define ROLL_LIST_MAX 20                /* longer rolls only show the total in the log */
 /* host: a player's requests (claims, new characters) waiting for the GM */
 #define CLAIMS_PER_PLAYER SESSION_REQUESTS_MAX
 #define ROLL_WINDOW_MS 10000            /* host: a player rolls at most ROLLS_PER_WINDOW times in this */
@@ -407,17 +406,9 @@ static bool op_from_net(const NetOp *o, Op *op) {
 
 static void log_roll(const char *who, const char *spec, const int *rolls, int n, int mod, int total) {
     char line[NETMSG_MAX_TEXT];
-    int len = snprintf(line, sizeof(line), "%s rolled %s: ", who, spec);
-    if (n <= ROLL_LIST_MAX) {
-        for (int i = 0; i < n && len < (int)sizeof(line); i++)
-            len += snprintf(line + len, sizeof(line) - (size_t)len, "%s%d", i ? " + " : "", rolls[i]);
-        if (mod && len < (int)sizeof(line))
-            len += snprintf(line + len, sizeof(line) - (size_t)len, " %c %d", mod > 0 ? '+' : '-', abs(mod));
-        if (len < (int)sizeof(line)) snprintf(line + len, sizeof(line) - (size_t)len, " = %d", total);
-    } else if (len < (int)sizeof(line)) {
-        snprintf(line + len, sizeof(line) - (size_t)len, "%d", total);
-    }
+    dice_format(line, sizeof(line), who, spec, rolls, n, mod, total);
     console_log("%s", line);
+    dice_history_add(line);
 }
 
 /* ---- host ----------------------------------------------------------------------------------------- */
@@ -992,6 +983,7 @@ static void end_client(void) {
     net_free(S.net);
     S.net = NULL;
     S.role = ROLE_OFFLINE;
+    dice_history_clear(); /* a new table starts with an empty Recent */
     gh->testMode = false; /* it was the host's */
     da_clear(&S.pending);
     players_clear();
@@ -1372,6 +1364,7 @@ static void end_host(void) {
     sodium_memzero(&S.code, sizeof(S.code));
     S.hostNote[0] = '\0';
     S.role = ROLE_OFFLINE;
+    dice_history_clear(); /* a new table starts with an empty Recent */
 }
 
 void session_cmd_unhost(void) {
