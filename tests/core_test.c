@@ -45,6 +45,7 @@
 #include "levels.h"
 #include "conditions.h"
 #include "cond_request.h"
+#include "cond_ui.h"
 #include "session.h"
 #include "textwrap.h"
 #include "savefmt.h"
@@ -7147,6 +7148,79 @@ static void test_condition_commands(void) {
 }
 
 
+static void test_condition_ui(void) {
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    reset_table();
+    stub_client = false;
+    Entity *mao = add_character((Hex){ 0, 0 }, 3, "alice");
+    Entity *bob = add_character((Hex){ 0, 2 }, 3, "");
+    snprintf(mao->name, sizeof(mao->name), "Mao");
+    snprintf(bob->name, sizeof(bob->name), "Bob");
+    /* the game's empty table: Add is greyed out */
+    cond_use_defs(NULL, 0);
+    cond_ui_open(mao->id, 100, 100);
+    panel_update(false);
+    CHECK(panel_find(COND_PANEL));
+    CHECK(t_click(COND_PANEL, "cd.add") && !panel_find(COND_ADD_PANEL));
+    panel_close_all();
+    panel_flush();
+    /* Hungry 2: Add…, Hungry, + once, Add */
+    cond_use_defs(TEST_CONDS, TC_N);
+    cond_ui_open(mao->id, 100, 100);
+    panel_update(false);
+    CHECK(t_click(COND_PANEL, "cd.add") && panel_find(COND_ADD_PANEL));
+    panel_update(false);
+    CHECK(t_click(COND_ADD_PANEL, "ca.7") && !panel_find(COND_ADD_PANEL) && panel_find(COND_GAIN_PANEL));
+    panel_update(false);
+    CHECK(t_click(COND_GAIN_PANEL, "cg.n.plus"));
+    panel_update(false);
+    CHECK(t_click(COND_GAIN_PANEL, "cg.ok") && !panel_find(COND_GAIN_PANEL));
+    CHECK(mao->conds.count == 1 && mao->conds.items[0].def == TC_HUNGRY && mao->conds.items[0].value == 2);
+    /* a pointed one: Mad, then Bob (the only other character) */
+    panel_update(false);
+    CHECK(t_click(COND_PANEL, "cd.add"));
+    panel_update(false);
+    CHECK(t_click(COND_ADD_PANEL, "ca.6"));
+    panel_update(false);
+    HudRect r;
+    CHECK(!panel_part_rect(COND_GAIN_PANEL, "cg.n", &r) && !panel_part_rect(COND_GAIN_PANEL, "cg.ok", &r));
+    CHECK(t_click(COND_GAIN_PANEL, "cg.t.0") && !panel_find(COND_GAIN_PANEL));
+    CHECK(mao->conds.count == 2 && mao->conds.items[1].def == TC_MAD && mao->conds.items[1].target == bob->id);
+    /* the rows follow: + on Hungry, then Remove Mad */
+    panel_update(false);
+    CHECK(t_click(COND_PANEL, "cd.s.0.plus") && mao->conds.items[0].value == 3);
+    panel_update(false);
+    CHECK(!panel_part_rect(COND_PANEL, "cd.s.1", &r)); /* Mad has no value */
+    CHECK(t_click(COND_PANEL, "cd.x.1") && mao->conds.count == 1);
+    panel_update(false);
+    CHECK(t_click(COND_PANEL, "cd.close") && !panel_find(COND_PANEL));
+    panel_flush();
+    /* a player and someone else's character: the list only */
+    stub_client = true;
+    cond_ui_open(bob->id, 100, 100);
+    panel_update(false);
+    CHECK(panel_find(COND_PANEL) && !panel_part_rect(COND_PANEL, "cd.add", &r));
+    panel_close_all();
+    panel_flush();
+    /* their own: Remove works (sent to the host: the stub doesn't apply it) */
+    cond_ui_open(mao->id, 100, 100);
+    panel_update(false);
+    CHECK(panel_part_rect(COND_PANEL, "cd.x.0", &r) && panel_part_rect(COND_PANEL, "cd.add", &r));
+    panel_close_all();
+    panel_flush();
+    stub_client = false;
+    /* the sheet's button opens it */
+    sheet_ui_open(mao->id);
+    panel_update(false);
+    CHECK(t_click(SHEET_PANEL, "sh.conds") && panel_find(COND_PANEL));
+    panel_close_all();
+    panel_flush();
+    cond_use_defs(NULL, 0);
+    reset_table();
+}
+
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -7169,6 +7243,7 @@ int main(void) {
     test_condition_ops();
     test_condition_questions();
     test_condition_commands();
+    test_condition_ui();
     test_level_tool();
     test_level_strip();
     test_level_commands();
