@@ -47,6 +47,7 @@ in the Java version.
 | Question card (top right) | yes/no questions (claims, players' new characters, creating on several tiles): No / Yes, or the Y / N keys; typing y / n in the console still works |
 | Click the HUD's tab | character sheet: GM edits everything :c sets, then Apply; players rename their own |
 | Click the HUD's HP / stamina bar | popup: Damage / Heal / Set HP, Spend / Recover / Set stamina |
+| Click a condition on the HUD, or the sheet's Conditions… | the Conditions card: − / +, Remove, Add… (the game's list of conditions is empty) |
 | + Create character (bar, when you have no character) / + box left of the bar (GM) | create a character in steps: name, size, attributes (STR / AGI shown beside the HP bar), picture, then place it (left click a green tile; Esc / right click back; Enter / Right-Shift + Enter in keyboard mode; Tab / Shift + Tab and Enter press the steps' buttons) |
 | Right click without moving (Drag tool) | your character: its actions; another character: sheet, claim, centre; a tile: centre, dice (GM: create character, delete the wall, waypoint); Esc / click outside closes |
 | Right click an unowned character → Claim (ask the GM) | ask the GM for it (players) |

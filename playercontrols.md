@@ -112,6 +112,11 @@ is exhausted.
 if you don't have enough; Recover stops at the maximum. A click outside closes the popup (Esc twice: the first
 leaves the number field).
 
+**Conditions** (such as Hungry 2 or Prone) show under the bars, up to four (`+2` for the rest); click one, or
+**Conditions…** in the character sheet, to see them all and to add, change or remove your character's. When a new
+one could cancel several of its conditions, a question asks which goes first. The game's list of conditions is
+empty, so there are none to add.
+
 If the GM put your character into a party, select another party member's character to see its HP and stamina
 too. ☰ → View → **Parties…** lists your parties and who is in them.
 
@@ -260,6 +265,7 @@ Everything else can be typed instead of clicked:
 | `:c damage <n>`, `:c heal <n>`, `:c hp <n>` | the HP bar (section 3), on the selected character |
 | `:c spend <n>`, `:c recover <n>`, `:c stamina <n>` | the stamina bar; spend is refused with "Not enough stamina" |
 | `:c name <name>` | the name in the character sheet (quotes for spaces: `:c name "Mao Clausewitz"`) |
+| `:cd`, `:cd add <condition> [n] [to <character>]`, `:cd set <condition> <n>`, `:cd remove <condition>`, `:cd list` | Conditions… (section 3), on the selected character |
 | `:i next` | End my turn (section 4) |
 | `:r 1d20+3` | the dice tray (section 5): `<number>d<sides>`, optionally `+<n>` or `-<n>` |
 | `tp <waypoint>`, `tp <row> <col>`, `tp waypoint` | ☰ → View → Waypoints… (section 6); `tp waypoint` lists them |

@@ -389,6 +389,7 @@ opens at the right edge of the map (it doesn't block it) with the picture, `Mao 
 | **Change picture…** (at once) | `:c icon` |
 | **Delete…** (asks first) | deleting one character (**Delete**, below) |
 | **Change HP…**, **Change stamina…** (at once) | the HP / stamina popup (see **Names, current HP and stamina**) |
+| **Conditions (n)…** (at once) | the Conditions card (see **Conditions**) |
 | Owner (**Players…**: a list of the players and **Nobody (GM)**; empty = nobody) | `:c owner` |
 | Party (**Parties…**: the existing parties and **No party**; empty = no party) | `:c party` |
 
@@ -406,7 +407,8 @@ editing** / **Discard**). The sheet edits one character; for several at once use
 character is deleted.
 
 Players get the sheet of their own characters (no Owner row) with only the **Name** field, **Change HP…** / **Change stamina…**
-(and **Revert** / **Apply**) and the stats as text, and the sheet of their party members' characters read-only (**Close**). In the tile menu of a
+/ **Conditions…** (and **Revert** / **Apply**) and the stats as text, and the sheet of their party members' characters read-only
+(**Conditions…**, which only lists them, and **Close**). In the tile menu of a
 character they can't see, **Character sheet** is greyed out: "Not in a party with your characters".
 
 ### Edit
@@ -512,6 +514,10 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
     character sheet**).
   - Under it a green stamina bar with `current/max`, if the character has max stamina (below 0 it grows to the
     left in the same way). Click it to change the stamina.
+  - Under the bars, up to four of the character's conditions (see **Conditions**), oldest first: red for harmful
+    ones, green for beneficial ones, grey for the others, e.g. `Hungry 2` or `Mad →` (long names are cut: `Stable
+    Foote… 2`); `+2` stands for the rest. Hovering one shows all of it (`Mad → Bob · Click: conditions`); clicking
+    any of them opens the Conditions card.
   - With no character to show at all (you: none on the board; a player: none of their own) the tab says "No
     character" and the panel shows **+ Create character** instead (see **Create**); a player's waiting requests
     for new characters show under it as `Waiting for the GM: Mao`.
@@ -533,6 +539,57 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
 - `hp`, `damage`, `heal`, `stamina`, `spend`, `recover`, `name` and `party` on a selection without characters say "Select the characters first".
 - `stamina`, `spend` and `recover` on a character without max stamina say "<name> has no stamina; give it some with
   :c maxstamina <n>".
+
+### Conditions
+
+Conditions are Tales of Honor's states such as Hungry 2 or Prone. A condition has a value (Hungry 2) or is just
+there (Prone), and some point at another character (Mad → Bob). They are a record for the table: the game doesn't
+apply their effects. The game's list of conditions is empty, so **Add…** is greyed out ("There are no conditions to
+add"), `:cd list` says "There are no conditions", and no character has any.
+
+**Conditions (n)…** in the character sheet, or a click on a condition on the HUD, opens the **Conditions** card of
+that character: `Mao: Hungry 2, Mad → Bob` (or `Mao: no conditions`) and a row per condition, oldest first, with
+− / + for its value (1 to 99) and **Remove**. You can change every character's conditions there, a player their own
+characters'; a party member's character shows the list only. **Close**, Esc or the ✕ closes the card.
+
+- **Add…** (greyed out at 10 conditions: "A character can have at most 10 conditions") lists the conditions; choose
+  one. A popup `Mao gains Hungry` shows − / + for the value (not for a condition that is just there) and **Add**
+  (Enter). For a condition that points at a character it lists up to 24 other characters by name instead of
+  **Add**: click the one it points at (for the others type `:cd add <condition> to <name>`). **Cancel**, Esc or a
+  click outside closes it.
+- Gaining a condition follows the rulebook:
+  - the same condition again adds its value (up to 99); one that is just there stays once;
+  - an opposing condition cancels: the lower value is taken off the higher one, and equal values both go;
+  - a condition that is just there cancels one opposing condition completely and is used up; when the character
+    already has one that is just there, a gained opposing condition is used up and the other one stays;
+  - conditions that point at different characters never cancel each other.
+- When a gained condition opposes more than one condition the character has, a question (the card at the top right,
+  or `y` / `n` in the console) asks which to cancel first, oldest first: `Mao gains Focused 1: cancel Frightened 1 →
+  Bob first? (y/n)`. **No** asks about the next one; the last one needs no question. It asks again while some of the
+  gained value is left and more than one condition could take it. While another question is open, nothing happens
+  and the log says "Answer the open question first".
+- − / + and **Remove** set the value directly and cancel nothing.
+- Deleting a character removes every condition that points at it. Conditions are saved with the table; copies
+  (Ctrl + C / Ctrl + V) start without any. A save with a condition this version doesn't know loads without it:
+  "Left out 1 condition this version doesn't know".
+
+**Or type** (on the one selected character, else "Select one character first" / "Select only one character"):
+
+| Command | Short | Action |
+|---|---|---|
+| `:cd` | | The selected character's conditions: `Mao: Hungry 2, Mad → Bob` |
+| `:cd list` | `l` | Every condition, one line each: the word to type, the name, and what kind it is (`hungry: Hungry (a value)`, `mad: Mad (just there, points at a character)`); with none "There are no conditions" |
+| `:cd add <condition> [n] [to <character>]` | `a` | Give it, with value n (1 if left out), cancelling and asking as above; `to` and the character's name (spaces allowed) for one that points at a character |
+| `:cd set <condition> <n> [to <character>]` | `s` | Set its value without cancelling anything; 0 removes it |
+| `:cd remove <condition> [to <character>]` | `r` | Take it away |
+
+Tab completes `list`, `add`, `set`, `remove`, the conditions' words and `to`. The log says:
+- `No condition "x" (:cd list shows them)`;
+- `Mad points at a character: add to <character>`, `No character named "x"`, `More than one character is named "x"`,
+  `Hungry doesn't point at a character`;
+- `Fed has no value: leave the number out` (add), `Fed is there (1) or not (0)` (set);
+- `The value is a whole number from 1 to 99` (add), `… from 0 to 99` (set);
+- after a change, the character's conditions as with `:cd`.
 
 ### Parties
 
@@ -1166,6 +1223,8 @@ Players can:
 - change the HP, stamina and name of their own characters (a click on the HUD's bars, the character sheet, or `:c hp`,
   `damage`, `heal`, `stamina`, `spend`, `recover`, `name`), and give max stamina in a request for a new character;
 - open the character sheet of their own characters (rename them there) and, read-only, of their party members' characters;
+- give their own characters conditions and change or remove them (**Conditions…**, the HUD's conditions, `:cd`), and
+  see the conditions of their party members' characters;
 - change their own camera, zoom, theme and HUD (Settings dialog or `:t`, `:hud`), and see the HP and stamina of their own
   characters and of the members of their parties (select them), and list their parties with ☰ → View → Parties… or
   `:party`.
