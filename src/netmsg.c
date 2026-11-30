@@ -111,6 +111,15 @@ static bool op_ok(const NetOp *o) {
             if (!isfinite(v) || v != floor(v) || v < SAVEFMT_MIN_LEVEL || v > SAVEFMT_MAX_LEVEL) return false;
         }
         return true;
+    case NOP_CONDITION: /* ops_check checks the condition, the characters and the value against the condition */
+        if (o->id == 0 || o->health_mode > 1 || o->value < 0 || o->value > NETMSG_MAX_COND_VALUE) return false;
+        if (o->nvalues % 2 || o->nvalues > 2 * NETMSG_MAX_CONDITIONS || (o->nvalues && !o->values)) return false;
+        if (o->health_mode == 1 && o->nvalues) return false;
+        for (uint32_t i = 0; i < o->nvalues; i++) {
+            double v = o->values[i];
+            if (!isfinite(v) || v != floor(v) || v < 0 || v > (i % 2 ? (double)UINT32_MAX : 255.0)) return false;
+        }
+        return true;
     case NOP_SET_TEST_MODE:
         return o->value == 0 || o->value == 1;
     case NOP_RECOVER_ACTION: /* ops_check checks the action and the roll's range */
@@ -375,6 +384,15 @@ static void put_op(Buf *b, const NetOp *o) {
             put_sv(b, o->tiles[i].col);
             put_sv(b, (int32_t)o->values[i]);
         }
+        break;
+    case NOP_CONDITION:
+        put_uv(b, o->id);
+        put_u8(b, o->action);
+        put_u8(b, o->health_mode);
+        put_sv(b, o->value);
+        put_uv(b, o->target);
+        put_uv(b, o->nvalues / 2);
+        for (uint32_t i = 0; i < o->nvalues; i++) put_uv(b, (uint32_t)o->values[i]);
         break;
     case NOP_RECOVER_ACTION:
         put_uv(b, o->id);
@@ -737,6 +755,18 @@ static void get_op(Rd *r, NetOp *o) {
             o->tiles[i].col = get_sv(r);
             o->values[i] = get_sv(r);
         }
+        break;
+    }
+    case NOP_CONDITION: {
+        o->id = get_uv(r);
+        o->action = get_u8(r);
+        o->health_mode = get_u8(r);
+        o->value = get_sv(r);
+        o->target = get_uv(r);
+        uint32_t n = get_count(r, NETMSG_MAX_CONDITIONS, 2);
+        o->values = n ? get_array(r, 2 * n, sizeof(double)) : NULL;
+        o->nvalues = o->values ? 2 * n : 0;
+        for (uint32_t i = 0; i < o->nvalues && !r->bad; i++) o->values[i] = get_uv(r);
         break;
     }
     case NOP_RECOVER_ACTION:

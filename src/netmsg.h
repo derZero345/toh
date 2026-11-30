@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define NET_PROTOCOL_VERSION 16
+#define NET_PROTOCOL_VERSION 17
 #define NETMSG_ATTRS 4 /* = ATTR_COUNT: STR, AGI, COG, SPI */
 #define NET_DEFAULT_PORT     41234
 #define NET_MAX_FRAME        (64u << 20)            /* one encrypted frame */
@@ -37,6 +37,8 @@
 #define NETMSG_MAX_REASON    31                     /* OP_REJECTED reason codes are 1..31 */
 #define NETMSG_MAX_ROLLS     1001                   /* NOP_ROLL values: up to 1000 dice and the total */
 #define NETMSG_MAX_RESULTS   400000                 /* NOP_INIT_NEXT values: a resolution's results (phases.h) */
+#define NETMSG_MAX_CONDITIONS 10                    /* CONDITION: (condition, character) pairs in the cancel order (CONDITIONS_MAX) */
+#define NETMSG_MAX_COND_VALUE 99                    /* CONDITION: the value (COND_VALUE_MAX) */
 #define NET_CREATE_MAX_BLOB  (1u << 20)          /* CREATE: the picture's WebP bytes */
 #define NET_CREATE_MAX_DIM   512                    /* CREATE: the picture's width and height */
 #define NET_HASH_SIZE        32                     /* BLAKE2b-256 of an image's WebP bytes */
@@ -113,6 +115,8 @@ typedef enum {
     NOP_TAKE_BACK,        /* id; from the host what the character goes back to: row, col, value: stamina,
                            * action: what it used this turn (bits 0..7) */
     NOP_SET_LEVELS,       /* tiles, then one level per tile in values (SAVEFMT_MIN_LEVEL..SAVEFMT_MAX_LEVEL) */
+    NOP_CONDITION,        /* id, action (the condition), health_mode (0 gain, 1 set), value, target; values: when
+                           * gaining, the cancel order as (condition, character) pairs (NETMSG_MAX_CONDITIONS) */
     NOP_ROLL,             /* dice: "NdM[+K|-K]" (characters 0-9 d D + -); values: none (client) or
                            * the host's result, every die then the total (at most NETMSG_MAX_ROLLS) */
     NOP_CLAIM,            /* id */
@@ -143,6 +147,7 @@ typedef struct {
 typedef struct {
     uint8_t type; /* NOP_* */
     uint32_t id;
+    uint32_t target; /* CONDITION: whom a pointed condition points at, 0 = none */
     int32_t row, col;
     uint32_t *ids; /* never 0 */
     uint32_t nids;
@@ -164,7 +169,8 @@ typedef struct {
     int32_t value;       /* SET_HEALTH, at most SAVEFMT_MAX_HP either way; SET_TEST_MODE: 0 or 1 */
     char char_name[SAVEFMT_CHAR_NAME_MAX]; /* SET_NAME */
     char party[SAVEFMT_CHAR_NAME_MAX]; /* SET_PARTY: "" = no party */
-    uint8_t action;                    /* MOVE_ACTION, RECOVER_ACTION, ATTACK_ACTION, BLOCK_ACTION, DODGE_ACTION */
+    uint8_t action;                    /* MOVE_ACTION, RECOVER_ACTION, ATTACK_ACTION, BLOCK_ACTION, DODGE_ACTION,
+                                        * CONDITION */
 } NetOp;
 
 typedef struct {

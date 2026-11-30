@@ -43,6 +43,9 @@ typedef enum {
     OP_TAKE_BACK,        /* id: takes back the character's last declaration (phases.h); from the host also what the
                           * character goes back to: tile, value: stamina, action: turnUsed */
     OP_SET_LEVELS,       /* tiles, values: one level per tile (LEVEL_MIN..LEVEL_MAX, 0 = ground); GM only (levels.h) */
+    OP_CONDITION,        /* id: the character, action: the condition (conditions.h), value, healthMode: COND_GAIN or
+                          * COND_SET, target: whom a pointed one points at (0 = none); values: when gaining, the order
+                          * to cancel in as (condition, character) pairs. The GM, or the character's owner */
     OP_COUNT
 } OpType;
 
@@ -69,6 +72,7 @@ typedef struct {
 typedef struct Op {
     OpType type;
     uint32_t id; /* OP_MOVE */
+    uint32_t target; /* OP_CONDITION: the character a pointed condition points at, 0 = none */
     Hex tile;    /* OP_MOVE, OP_WAYPOINT_SET */
     DA(uint32_t) ids;
     HexList tiles;        /* OP_SET_LEVELS */
@@ -81,10 +85,11 @@ typedef struct Op {
     int attr[ATTR_COUNT]; /* OP_SET_STATS: the attribute bits' values */
     int evasion;          /* OP_SET_STATS: STAT_EVASION's value */
     char name[WAYPOINT_NAME_MAX]; /* OP_WAYPOINT_*: waypoint name, OP_SET_OWNER: player name */
-    int healthMode, value;        /* OP_SET_HEALTH, OP_SET_STAMINA; value: OP_SET_TEST_MODE, OP_RECOVER_ACTION */
+    int healthMode, value;        /* OP_SET_HEALTH, OP_SET_STAMINA; value: OP_SET_TEST_MODE, OP_RECOVER_ACTION;
+                                   * OP_CONDITION: COND_GAIN / COND_SET and the value */
     int action;                   /* OP_MOVE_ACTION: MoveAction, OP_RECOVER_ACTION: RecoverAction,
                                    * OP_ATTACK_ACTION: AttackAction, OP_BLOCK_ACTION: BlockAction,
-                                   * OP_DODGE_ACTION: DodgeAction */
+                                   * OP_DODGE_ACTION: DodgeAction, OP_CONDITION: the condition */
     char charName[CHAR_NAME_MAX]; /* OP_SET_NAME */
     char party[CHAR_NAME_MAX];    /* OP_SET_PARTY: "" = no party */
     bool remote;  /* someone else's op: leave the local selection and path preview alone */
@@ -121,8 +126,9 @@ typedef enum {
     OPR_BLOCK_LOCKED,    /* OP_BLOCK_ACTION: the blocker's last block on that tile failed (blocks.h) */
     OPR_RESOLVING,       /* an action during the resolution phase (phases.h) */
     OPR_NOTHING_DECLARED, /* OP_TAKE_BACK: the character has declared nothing this round */
+    OPR_TOO_MANY_CONDITIONS, /* OP_CONDITION: the character has CONDITIONS_MAX conditions and this is a new one */
 } OpResult;
-#define OPR_LAST OPR_NOTHING_DECLARED
+#define OPR_LAST OPR_TOO_MANY_CONDITIONS
 
 /*
  * Notes for ops_check / ops_apply:

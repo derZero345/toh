@@ -97,6 +97,13 @@ struct Marker;
 
 #define CHAR_NAME_MAX 33 /* character names: 1..32 bytes (savefmt_char_name_valid) */
 
+/* Conditions (Tales of Honor; conditions.h): what a character has, oldest first. def indexes the condition table,
+ * value is 1..COND_VALUE_MAX (1 for a condition without a value), target the character it points at (0 = none). */
+#define CONDITIONS_MAX 10
+#define COND_VALUE_MAX 99
+typedef struct { int def, value; uint32_t target; } Condition;
+typedef struct { Condition items[CONDITIONS_MAX]; int count; } ConditionList;
+
 typedef struct Entity {
     uint32_t id;                 /* unique while the program runs (entity_register), never 0 */
     char owner[PLAYER_NAME_MAX]; /* characters: player who controls it, "" = nobody (only the GM) */
@@ -112,6 +119,7 @@ typedef struct Entity {
     int maxStamina, stamina; /* Tales of Honor stamina; max 0 = no stamina stat */
     int attr[ATTR_COUNT];    /* Tales of Honor attributes (attrs.h); the stats they set follow them (OP_SET_STATS) */
     int evasion;             /* Tales of Honor Evasion Threshold (dodges.h); EVASION_DEFAULT for new characters */
+    ConditionList conds;     /* conditions.h; OP_CONDITION changes them; copies (entity_clone) keep them */
     /* phases.h: while its declared moves wait for the resolution phase, tile is where they end (the planned tile)
      * and the token is drawn at shown */
     Hex shown;

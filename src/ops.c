@@ -2,6 +2,7 @@
 #include "ops.h"
 #include "attacks.h"
 #include "blocks.h"
+#include "conditions.h"
 #include "dodges.h"
 #include "levels.h"
 #include "phases.h"
@@ -17,6 +18,7 @@
 #include <strings.h>
 
 _Static_assert(PLAYER_NAME_MAX <= WAYPOINT_NAME_MAX, "Op.name must hold player names");
+_Static_assert(CONDITIONS_MAX == 10, "OPR_TOO_MANY_CONDITIONS's text names the limit");
 
 void op_free(Op *op) {
     da_free(&op->ids);
@@ -69,6 +71,7 @@ const char *ops_result_text(OpResult r) {
     case OPR_BLOCK_LOCKED:  return "Can't block this tile this turn: its last block there failed";
     case OPR_RESOLVING:     return "Not now: the resolution phase is running";
     case OPR_NOTHING_DECLARED: return "Nothing declared to take back";
+    case OPR_TOO_MANY_CONDITIONS: return "A character can have at most 10 conditions";
     }
     return "Unknown error";
 }

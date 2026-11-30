@@ -310,6 +310,7 @@ static bool net_from_op(const Op *op, NetOp *o) {
     memset(o, 0, sizeof(*o));
     o->type = (uint8_t)op->type;
     o->id = op->id;
+    o->target = op->target;
     o->row = op->tile.row;
     o->col = op->tile.col;
     o->nids = (uint32_t)op->ids.count;
@@ -373,6 +374,7 @@ static bool op_from_net(const NetOp *o, Op *op) {
     if (o->type >= OP_COUNT) return false;
     op->type = (OpType)o->type;
     op->id = o->id;
+    op->target = o->target;
     op->tile = (Hex){ o->row, o->col };
     for (uint32_t i = 0; i < o->nids; i++) da_push(&op->ids, o->ids[i]);
     for (uint32_t i = 0; i < o->nvalues; i++) da_push(&op->values, o->values[i]);

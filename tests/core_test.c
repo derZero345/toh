@@ -43,6 +43,7 @@
 #include "presence.h"
 #include "party.h"
 #include "levels.h"
+#include "conditions.h"
 #include "session.h"
 #include "textwrap.h"
 #include "savefmt.h"
@@ -6766,6 +6767,167 @@ static void test_level_menu(void) {
     app.levelTint = false;
 }
 
+/* ---- conditions: a test table with the rulebook's examples (the game's table is empty) ---- */
+
+enum { TC_STABLE, TC_OFF_BALANCE, TC_PRONE, TC_CONFUSED, TC_FOCUSED, TC_FRIGHTENED, TC_MAD, TC_HUNGRY, TC_FED, TC_N };
+static const ConditionDef TEST_CONDS[TC_N] = {
+    [TC_STABLE] = { "t.stable", "stable", "Stable Footed", COND_VALUE, false, COND_BENEFICIAL, { "t.off_balance" } },
+    [TC_OFF_BALANCE] = { "t.off_balance", "off-balance", "Off Balance", COND_VALUE, false, COND_HARMFUL,
+                         { "t.stable" } },
+    [TC_PRONE] = { "t.prone", "prone", "Prone", COND_BOOLEAN, false, COND_NEUTRAL, { "t.stable" } },
+    [TC_CONFUSED] = { "t.confused", "confused", "Confused", COND_VALUE, false, COND_HARMFUL, { "t.focused" } },
+    [TC_FOCUSED] = { "t.focused", "focused", "Focused", COND_VALUE, false, COND_BENEFICIAL,
+                     { "t.confused", "t.frightened" } },
+    [TC_FRIGHTENED] = { "t.frightened", "frightened", "Frightened", COND_VALUE, true, COND_HARMFUL, { "t.mad" } },
+    [TC_MAD] = { "t.mad", "mad", "Mad", COND_BOOLEAN, true, COND_HARMFUL, { "t.frightened" } },
+    [TC_HUNGRY] = { "t.hungry", "hungry", "Hungry", COND_VALUE, false, COND_HARMFUL, { "t.fed" } },
+    [TC_FED] = { "t.fed", "fed", "Fed", COND_BOOLEAN, false, COND_BENEFICIAL, { "t.hungry" } },
+};
+
+/* the condition (def, target) in l, or def -1 */
+static Condition cond_of(const ConditionList *l, int def, uint32_t target) {
+    int i = cond_index(l, def, target);
+    return i >= 0 ? l->items[i] : (Condition){ -1, 0, 0 };
+}
+
+static void test_condition_defs(void) {
+    char err[128];
+    cond_use_defs(NULL, 0);
+    CHECK(cond_def_count() == 0 && cond_check_defs(err, sizeof(err))); /* the game's table */
+    cond_use_defs(TEST_CONDS, TC_N);
+    CHECK(cond_def_count() == TC_N && cond_check_defs(err, sizeof(err)));
+    CHECK(cond_find_id("t.mad") == TC_MAD && cond_find_key("MAD") == TC_MAD && cond_find_key("nope") == -1);
+    CHECK(cond_def(TC_N) == NULL && cond_def(-1) == NULL);
+    CHECK(cond_opposes(TC_PRONE, TC_STABLE) && cond_opposes(TC_STABLE, TC_PRONE)); /* listed on one side is enough */
+    CHECK(!cond_opposes(TC_PRONE, TC_HUNGRY) && !cond_opposes(TC_MAD, TC_MAD));
+    ConditionDef bad[2] = { { "t.a", "a", "A", COND_VALUE, false, COND_NEUTRAL, { NULL } },
+                            { "t.a", "a", "A", COND_VALUE, false, COND_NEUTRAL, { NULL } } };
+    cond_use_defs(bad, 2);
+    CHECK(!cond_check_defs(err, sizeof(err)) && strstr(err, "id twice"));
+    bad[1].id = "t.b";
+    CHECK(!cond_check_defs(err, sizeof(err)) && strstr(err, "key twice"));
+    bad[1].key = "B b";
+    CHECK(!cond_check_defs(err, sizeof(err)) && strstr(err, "key must"));
+    bad[1].key = "b";
+    bad[1].opposes[0] = "t.zzz";
+    CHECK(!cond_check_defs(err, sizeof(err)) && strstr(err, "unknown"));
+    bad[1].opposes[0] = "t.b";
+    CHECK(!cond_check_defs(err, sizeof(err)) && strstr(err, "itself"));
+    bad[1].opposes[0] = "t.a";
+    CHECK(cond_check_defs(err, sizeof(err)));
+    cond_use_defs(NULL, 0);
+}
+
+static void test_condition_rules(void) {
+    cond_use_defs(TEST_CONDS, TC_N);
+    ConditionList l = { 0 };
+    /* Stable Footed 2 + Off Balance 1 -> Stable Footed 1 */
+    CHECK(cond_gain(&l, TC_STABLE, 2, 0, NULL, 0) && cond_gain(&l, TC_OFF_BALANCE, 1, 0, NULL, 0));
+    CHECK(l.count == 1 && l.items[0].def == TC_STABLE && l.items[0].value == 1);
+    /* Confused 1 + Focused 3 -> Focused 2; equal values both go */
+    l = (ConditionList){ 0 };
+    cond_gain(&l, TC_CONFUSED, 1, 0, NULL, 0);
+    cond_gain(&l, TC_FOCUSED, 3, 0, NULL, 0);
+    CHECK(l.count == 1 && l.items[0].def == TC_FOCUSED && l.items[0].value == 2);
+    cond_gain(&l, TC_CONFUSED, 2, 0, NULL, 0);
+    CHECK(l.count == 0);
+    /* Hungry 2 + Fed -> nothing: the gained boolean is spent */
+    cond_gain(&l, TC_HUNGRY, 2, 0, NULL, 0);
+    cond_gain(&l, TC_FED, 1, 0, NULL, 0);
+    CHECK(l.count == 0);
+    /* Prone + Stable Footed 2 -> Prone: the boolean stays, the gained one is spent */
+    cond_gain(&l, TC_PRONE, 1, 0, NULL, 0);
+    cond_gain(&l, TC_STABLE, 2, 0, NULL, 0);
+    CHECK(l.count == 1 && l.items[0].def == TC_PRONE);
+    /* a boolean stays once; values stack up to COND_VALUE_MAX */
+    cond_gain(&l, TC_PRONE, 1, 0, NULL, 0);
+    CHECK(l.count == 1);
+    cond_gain(&l, TC_HUNGRY, 2, 0, NULL, 0);
+    cond_gain(&l, TC_HUNGRY, 3, 0, NULL, 0);
+    CHECK(l.count == 2 && cond_of(&l, TC_HUNGRY, 0).value == 5 && l.items[1].def == TC_HUNGRY);
+    cond_gain(&l, TC_HUNGRY, COND_VALUE_MAX, 0, NULL, 0);
+    CHECK(cond_of(&l, TC_HUNGRY, 0).value == COND_VALUE_MAX);
+    /* Frightened 1 -> 7 and Confused 2, gain Focused 1: oldest first, or in the given order */
+    l = (ConditionList){ 0 };
+    cond_gain(&l, TC_FRIGHTENED, 1, 7, NULL, 0);
+    cond_gain(&l, TC_CONFUSED, 2, 0, NULL, 0);
+    ConditionList l2 = l;
+    cond_gain(&l, TC_FOCUSED, 1, 0, NULL, 0);
+    CHECK(l.count == 1 && l.items[0].def == TC_CONFUSED && l.items[0].value == 2);
+    ConditionKey confused_first = { TC_CONFUSED, 0 };
+    cond_gain(&l2, TC_FOCUSED, 1, 0, &confused_first, 1);
+    CHECK(l2.count == 2 && cond_of(&l2, TC_FRIGHTENED, 7).value == 1 && cond_of(&l2, TC_CONFUSED, 0).value == 1);
+    /* only_order: just the named ones; what is left comes back */
+    l2 = l;
+    cond_gain(&l2, TC_FRIGHTENED, 1, 7, NULL, 0);
+    CHECK(cond_cancel(&l2, TC_FOCUSED, 5, 0, &confused_first, 1, true) == 3 && l2.count == 1);
+    /* the candidates: the opposing ones, oldest first */
+    ConditionKey cand[CONDITIONS_MAX];
+    l = (ConditionList){ 0 };
+    cond_gain(&l, TC_FRIGHTENED, 1, 7, NULL, 0);
+    cond_gain(&l, TC_HUNGRY, 1, 0, NULL, 0);
+    cond_gain(&l, TC_CONFUSED, 2, 0, NULL, 0);
+    CHECK(cond_candidates(&l, TC_FOCUSED, 0, cand) == 2 && cand[0].def == TC_FRIGHTENED && cand[0].target == 7 &&
+          cand[1].def == TC_CONFUSED);
+    /* pointed at different characters: no cancelling (Mad -> 7, Frightened -> 8) */
+    l = (ConditionList){ 0 };
+    cond_gain(&l, TC_MAD, 1, 7, NULL, 0);
+    cond_gain(&l, TC_FRIGHTENED, 2, 8, NULL, 0);
+    CHECK(l.count == 2);
+    /* at the same character: the gained one meets the boolean and is spent */
+    cond_gain(&l, TC_FRIGHTENED, 1, 7, NULL, 0);
+    CHECK(l.count == 2 && cond_index(&l, TC_MAD, 7) >= 0 && cond_index(&l, TC_FRIGHTENED, 7) < 0);
+    /* the same condition at two characters is two conditions */
+    cond_gain(&l, TC_FRIGHTENED, 1, 9, NULL, 0);
+    CHECK(l.count == 3 && cond_of(&l, TC_FRIGHTENED, 8).value == 2 && cond_of(&l, TC_FRIGHTENED, 9).value == 1);
+    /* set: no cancelling; 0 removes; a boolean is 1 */
+    CHECK(cond_set(&l, TC_MAD, 0, 7) && l.count == 2);
+    CHECK(cond_set(&l, TC_FRIGHTENED, 5, 8) && cond_of(&l, TC_FRIGHTENED, 8).value == 5);
+    CHECK(cond_set(&l, TC_FED, 4, 0) && cond_of(&l, TC_FED, 0).value == 1);
+    /* full: CONDITIONS_MAX different ones */
+    l = (ConditionList){ 0 };
+    for (int i = 0; i < CONDITIONS_MAX; i++) CHECK(cond_set(&l, TC_FRIGHTENED, 1, 100 + (uint32_t)i));
+    CHECK(!cond_set(&l, TC_HUNGRY, 1, 0) && !cond_gain(&l, TC_HUNGRY, 1, 0, NULL, 0) && l.count == CONDITIONS_MAX);
+    CHECK(cond_set(&l, TC_FRIGHTENED, 3, 100) && cond_gain(&l, TC_FRIGHTENED, 1, 101, NULL, 0)); /* ones it has */
+    /* loading: by id; unknown ids are refused; a boolean gets 1; values are capped */
+    l = (ConditionList){ 0 };
+    CHECK(cond_add_loaded(&l, "t.fed", 7, 0) && cond_of(&l, TC_FED, 0).value == 1);
+    CHECK(cond_add_loaded(&l, "t.hungry", 500, 0) && cond_of(&l, TC_HUNGRY, 0).value == COND_VALUE_MAX);
+    CHECK(!cond_add_loaded(&l, "t.unknown", 1, 0) && l.count == 2);
+    cond_use_defs(NULL, 0);
+}
+
+static void test_condition_text(void) {
+    reset_table();
+    cond_use_defs(TEST_CONDS, TC_N);
+    Entity *mao = add_character((Hex){ 0, 0 }, 3, "");
+    Entity *bob = add_character((Hex){ 0, 2 }, 3, "");
+    snprintf(mao->name, sizeof(mao->name), "Mao");
+    snprintf(bob->name, sizeof(bob->name), "Bob");
+    char t[256];
+    cond_list_text(mao, t, sizeof(t));
+    CHECK(!strcmp(t, "Mao: no conditions"));
+    cond_gain(&mao->conds, TC_STABLE, 2, 0, NULL, 0);
+    cond_gain(&mao->conds, TC_MAD, 1, bob->id, NULL, 0);
+    cond_list_text(mao, t, sizeof(t));
+    CHECK(!strcmp(t, "Mao: Stable Footed 2, Mad → Bob"));
+    cond_short_text(&mao->conds.items[0], t, sizeof(t));
+    CHECK(!strcmp(t, "Stable Foote… 2"));
+    cond_short_text(&mao->conds.items[1], t, sizeof(t));
+    CHECK(!strcmp(t, "Mad →"));
+    /* a character that is gone: the conditions pointing at it go too */
+    cond_gain(&bob->conds, TC_HUNGRY, 1, 0, NULL, 0);
+    conditions_clear_of(bob->id);
+    CHECK(mao->conds.count == 1 && mao->conds.items[0].def == TC_STABLE && bob->conds.count == 1);
+    /* new ids: the targets follow */
+    cond_gain(&mao->conds, TC_MAD, 1, bob->id, NULL, 0);
+    uint32_t old[2] = { mao->id, bob->id }, now[2] = { 70, 80 };
+    cond_remap_targets(old, now, 2);
+    CHECK(mao->conds.items[1].target == 80);
+    cond_use_defs(NULL, 0);
+    reset_table();
+}
+
 
 int main(void) {
     test_split_args();
@@ -6783,6 +6945,9 @@ int main(void) {
     test_level_tint();
     test_level_regions();
     test_level_ops();
+    test_condition_defs();
+    test_condition_rules();
+    test_condition_text();
     test_level_tool();
     test_level_strip();
     test_level_commands();
