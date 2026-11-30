@@ -1105,6 +1105,7 @@ itself for a question.
 |---|---|---|
 | `:b` | `background` | [8](#8-background-and-grid) |
 | `:c` | `character` | [11](#11-characters) |
+| `:cd` | `condition` | [11](#11-characters) (Conditions) |
 | `:cl` | `clear` | [17](#17-display-and-settings) |
 | `:claim` | `claim` | [15](#15-managing-players) (Claims) |
 | `:d` | `debug` | [17](#17-display-and-settings) |

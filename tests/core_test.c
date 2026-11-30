@@ -7092,6 +7092,61 @@ static void test_condition_questions(void) {
 }
 
 
+static void test_condition_commands(void) {
+    reset_table();
+    stub_client = false;
+    Entity *mao = add_character((Hex){ 0, 0 }, 3, "");
+    Entity *bob = add_character((Hex){ 0, 2 }, 3, "");
+    snprintf(mao->name, sizeof(mao->name), "Mao");
+    snprintf(bob->name, sizeof(bob->name), "Bob");
+    da_clear(&app.selectedEntities);
+    da_push(&app.selectedEntities, mao->id);
+    /* the game's empty table */
+    cond_use_defs(NULL, 0);
+    cmd_condition_list();
+    CHECK(!strcmp(stub_last_log, "There are no conditions"));
+    CHECK(!cmd_condition(COND_GAIN, "hungry", 1, NULL) && !strcmp(stub_last_log, "There are no conditions"));
+    cmd_condition_report();
+    CHECK(!strcmp(stub_last_log, "Mao: no conditions"));
+    /* the test table */
+    cond_use_defs(TEST_CONDS, TC_N);
+    cmd_condition_list();
+    CHECK(!strcmp(stub_last_log, "fed: Fed (just there)")); /* the last line */
+    CHECK(cmd_condition(COND_GAIN, "hungry", 2, NULL) && cond_of(&mao->conds, TC_HUNGRY, 0).value == 2);
+    CHECK(!strcmp(stub_last_log, "Mao: Hungry 2"));
+    CHECK(!cmd_condition(COND_GAIN, "nope", 1, NULL) &&
+          !strcmp(stub_last_log, "No condition \"nope\" (:cd list shows them)"));
+    CHECK(!cmd_condition(COND_GAIN, "mad", 1, NULL) && !strcmp(stub_last_log, "Mad points at a character: add to <character>"));
+    CHECK(!cmd_condition(COND_GAIN, "mad", 1, "Nobody") && !strcmp(stub_last_log, "No character named \"Nobody\""));
+    CHECK(!cmd_condition(COND_GAIN, "hungry", 1, "Bob") && !strcmp(stub_last_log, "Hungry doesn't point at a character"));
+    CHECK(!cmd_condition(COND_GAIN, "fed", 2, NULL) && !strcmp(stub_last_log, "Fed has no value: leave the number out"));
+    CHECK(!cmd_condition(COND_SET, "fed", 2, NULL) && !strcmp(stub_last_log, "Fed is there (1) or not (0)"));
+    CHECK(!cmd_condition(COND_GAIN, "hungry", 0, NULL) &&
+          !strcmp(stub_last_log, "The value is a whole number from 1 to 99"));
+    CHECK(!cmd_condition(COND_SET, "hungry", 100, NULL) &&
+          !strcmp(stub_last_log, "The value is a whole number from 0 to 99"));
+    CHECK(cmd_condition(COND_GAIN, "mad", 1, "bob") && cond_index(&mao->conds, TC_MAD, bob->id) >= 0);
+    CHECK(cmd_condition(COND_SET, "hungry", 5, NULL) && cond_of(&mao->conds, TC_HUNGRY, 0).value == 5);
+    CHECK(cmd_condition(COND_SET, "mad", 0, "Bob") && cond_index(&mao->conds, TC_MAD, bob->id) < 0);
+    cmd_condition_report();
+    CHECK(!strcmp(stub_last_log, "Mao: Hungry 5"));
+    /* two characters with that name */
+    snprintf(bob->name, sizeof(bob->name), "Mao");
+    Entity *cid = add_character((Hex){ 0, 4 }, 3, "");
+    snprintf(cid->name, sizeof(cid->name), "Cid");
+    da_clear(&app.selectedEntities);
+    da_push(&app.selectedEntities, cid->id);
+    CHECK(!cmd_condition(COND_GAIN, "mad", 1, "Mao") && !strcmp(stub_last_log, "More than one character is named \"Mao\""));
+    /* one character only */
+    da_push(&app.selectedEntities, bob->id);
+    CHECK(!cmd_condition(COND_GAIN, "hungry", 1, NULL) && !strcmp(stub_last_log, "Select only one character"));
+    da_clear(&app.selectedEntities);
+    CHECK(!cmd_condition(COND_GAIN, "hungry", 1, NULL) && !strcmp(stub_last_log, "Select one character first"));
+    cond_use_defs(NULL, 0);
+    reset_table();
+}
+
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -7113,6 +7168,7 @@ int main(void) {
     test_condition_text();
     test_condition_ops();
     test_condition_questions();
+    test_condition_commands();
     test_level_tool();
     test_level_strip();
     test_level_commands();

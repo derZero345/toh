@@ -2,6 +2,8 @@
 #include "commands.h"
 
 #include "app.h"
+#include "cond_request.h"
+#include "conditions.h"
 #include "dialog.h"
 #include "hud.h"
 #include "levels.h"
@@ -354,4 +356,104 @@ bool cmd_roll(const char *spec) {
     dice_history_add(line);
     free(rolls);
     return true;
+}
+
+/* ---- conditions ---- */
+
+/* The one selected character, or NULL after logging why. */
+static Entity *one_selected_character(void) {
+    EntityList sel = { 0 };
+    collect_selected_entities(&sel);
+    Entity *found = NULL;
+    int n = 0;
+    for (int i = 0; i < sel.count; i++)
+        if (sel.items[i]->type == ENTITY_CHARACTER) {
+            found = sel.items[i];
+            n++;
+        }
+    da_free(&sel);
+    if (n == 0) console_log("Select one character first");
+    else if (n > 1) console_log("Select only one character");
+    return n == 1 ? found : NULL;
+}
+
+void cmd_condition_report(void) {
+    Entity *e = one_selected_character();
+    if (!e) return;
+    char t[600];
+    cond_list_text(e, t, sizeof(t));
+    console_log("%s", t);
+}
+
+void cmd_condition_list(void) {
+    if (cond_def_count() == 0) {
+        console_log("There are no conditions");
+        return;
+    }
+    for (int i = 0; i < cond_def_count(); i++) {
+        const ConditionDef *d = cond_def(i);
+        console_log("%s: %s (%s%s)", d->key, d->name, d->kind == COND_VALUE ? "a value" : "just there",
+                    d->pointed ? ", points at a character" : "");
+    }
+}
+
+/* The character with that name (ASCII case ignored); NULL after logging why. */
+static Entity *character_named(const char *name) {
+    Entity *found = NULL;
+    int n = 0;
+    for (int i = 0; i < gh->entities.count; i++) {
+        Entity *e = gh->entities.items[i];
+        if (e->type != ENTITY_CHARACTER) continue;
+        char shown[CHAR_NAME_MAX + 16];
+        entity_display_name(e, shown, sizeof(shown));
+        if (strcasecmp(shown, name) == 0) {
+            found = e;
+            n++;
+        }
+    }
+    if (n == 0) console_log("No character named \"%s\"", name);
+    else if (n > 1) console_log("More than one character is named \"%s\"", name);
+    return n == 1 ? found : NULL;
+}
+
+bool cmd_condition(int mode, const char *key, int value, const char *target) {
+    if (cond_def_count() == 0) {
+        console_log("There are no conditions");
+        return false;
+    }
+    Entity *e = one_selected_character();
+    if (!e) return false;
+    int def = cond_find_key(key);
+    if (def < 0) {
+        console_log("No condition \"%s\" (:cd list shows them)", key);
+        return false;
+    }
+    const ConditionDef *d = cond_def(def);
+    uint32_t to = 0;
+    if (d->pointed) {
+        if (!target) {
+            console_log("%s points at a character: add to <character>", d->name);
+            return false;
+        }
+        Entity *t = character_named(target);
+        if (!t) return false;
+        to = t->id;
+    } else if (target) {
+        console_log("%s doesn't point at a character", d->name);
+        return false;
+    }
+    bool gain = mode == COND_GAIN;
+    if (d->kind == COND_BOOLEAN && gain && value != 1) {
+        console_log("%s has no value: leave the number out", d->name);
+        return false;
+    }
+    if (d->kind == COND_BOOLEAN && !gain && value != 0 && value != 1) {
+        console_log("%s is there (1) or not (0)", d->name);
+        return false;
+    }
+    if (value < (gain ? 1 : 0) || value > COND_VALUE_MAX) {
+        console_log("The value is a whole number from %d to %d", gain ? 1 : 0, COND_VALUE_MAX);
+        return false;
+    }
+    return gain ? cond_gain_request(e->id, def, value, to) : cond_set_request(e->id, def, value, to);
 }

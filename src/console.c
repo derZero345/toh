@@ -10,6 +10,7 @@
 #include "commands.h"
 #include "toast.h"
 #include "levels.h"
+#include "conditions.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -49,7 +50,7 @@ static const ArgDef ARGS_HELP[]   = {
     { "host", ":host" },     { "unhost", ":unhost" }, { "join", ":join" },   { "leave", ":leave" },
     { "players", ":players" }, { "kick", ":kick" },  { "ban", ":ban" },      { "unban", ":unban" },
     { "claim", ":claim" },   { "hud", ":hud" },   { "party", ":party" },   { "testmode", ":tm" },
-    { "level", ":lv" },
+    { "level", ":lv" },      { "condition", ":cd" },
     { NULL, NULL },
 };
 static const ArgDef ARGS_INIT[]  = { { "add", "a" }, { "remove", "r" }, { "clear", "c" }, { "show", "s" },
@@ -57,6 +58,8 @@ static const ArgDef ARGS_INIT[]  = { { "add", "a" }, { "remove", "r" }, { "clear
 static const ArgDef ARGS_THEME[] = { { "purple", NULL }, { "red", NULL }, { "green", NULL }, { "yellow", NULL },
                                      { "light", NULL },  { "dark", NULL }, { "black", NULL }, { NULL, NULL } };
 static const ArgDef ARGS_LEVEL[] = { { "view", NULL }, { "tint", NULL }, { NULL, NULL } };
+static const ArgDef ARGS_CONDITION[] = { { "list", "l" }, { "add", "a" }, { "set", "s" }, { "remove", "r" },
+                                         { NULL, NULL } };
 
 static const CommandDef COMMANDS[] = {
     { "quit", ":q", NULL },               { "background", ":b", NULL }, { "debug", ":d", NULL },
@@ -71,6 +74,7 @@ static const CommandDef COMMANDS[] = {
     { "leave", ":leave", NULL },          { "players", ":players", NULL }, { "kick", ":kick", NULL },
     { "ban", ":ban", NULL },              { "unban", ":unban", NULL },  { "claim", ":claim", NULL },  { "hud", ":hud", ARGS_ON_OFF },
     { "party", ":party", NULL },          { "testmode", ":tm", ARGS_ON_OFF }, { "level", ":lv", ARGS_LEVEL },
+    { "condition", ":cd", ARGS_CONDITION },
 };
 #define NCOMMANDS ((int)(sizeof(COMMANDS) / sizeof(COMMANDS[0])))
 
@@ -115,6 +119,17 @@ static void teleport_suggestions(char **words, int pos, const char *prefix) {
     }
 }
 
+static void condition_suggestions(char **words, int pos, const char *prefix) {
+    const char *s = words[1];
+    bool named = !strcasecmp(s, "add") || !strcasecmp(s, "a") || !strcasecmp(s, "set") || !strcasecmp(s, "s") ||
+                 !strcasecmp(s, "remove") || !strcasecmp(s, "r");
+    if (!named) return;
+    if (pos == 2)
+        for (int i = 0; i < cond_def_count(); i++) suggest_if_prefix(cond_def(i)->key, prefix);
+    else
+        suggest_if_prefix("to", prefix);
+}
+
 /* CommandCompleter.getSuggestions */
 static void get_suggestions(const char *input) {
     clear_suggestions();
@@ -133,6 +148,10 @@ static void get_suggestions(const char *input) {
     int pos = trailing_space ? nwords : nwords - 1;
     if (pos > 0 && (!strcasecmp(words[0], "tp") || !strcasecmp(words[0], "teleport"))) {
         teleport_suggestions(words, pos, trailing_space ? "" : words[nwords - 1]);
+        return;
+    }
+    if (pos > 1 && (!strcasecmp(words[0], ":cd") || !strcasecmp(words[0], "condition"))) {
+        condition_suggestions(words, pos, trailing_space ? "" : words[nwords - 1]);
         return;
     }
     if (pos > 0) {
@@ -463,6 +482,40 @@ static void cmd_level(Args *a) {
     }
 }
 
+/* :cd [list | add <condition> [n] [to <character>] | set <condition> <n> [to <character>] |
+ *      remove <condition> [to <character>]] */
+static void cmd_condition_line(Args *a) {
+    if (a->argc == 1) {
+        cmd_condition_report();
+        return;
+    }
+    const char *sub = a->argv[1];
+    if (a->argc == 2 && (!strcmp(sub, "list") || !strcmp(sub, "l"))) {
+        cmd_condition_list();
+        return;
+    }
+    bool add = !strcmp(sub, "add") || !strcmp(sub, "a"), set = !strcmp(sub, "set") || !strcmp(sub, "s"),
+         rem = !strcmp(sub, "remove") || !strcmp(sub, "r");
+    if ((add || set || rem) && a->argc >= 3) {
+        int to = -1;
+        for (int i = 3; i < a->argc && to < 0; i++)
+            if (!strcmp(a->argv[i], "to")) to = i;
+        int end = to < 0 ? a->argc : to; /* the words before "to" */
+        char target[CONSOLE_TEXT_MAX] = "";
+        for (int i = to + 1; to >= 0 && i < a->argc; i++) /* the rest is the name: "to Mao Clausewitz" */
+            snprintf(target + strlen(target), sizeof(target) - strlen(target), "%s%s", target[0] ? " " : "",
+                     a->argv[i]);
+        int value = rem ? 0 : 1;
+        bool ok = end == 3 ? !set : end == 4 && !rem && parse_int_arg(a->argv[3], &value);
+        if (ok && (to < 0 || target[0])) {
+            cmd_condition(add ? COND_GAIN : COND_SET, a->argv[2], value, to >= 0 ? target : NULL);
+            return;
+        }
+    }
+    console_log("Usage: :cd [list | add <condition> [n] [to <character>] | set <condition> <n> [to <character>] | "
+                "remove <condition> [to <character>]]");
+}
+
 static void cmd_entity(Args *a) {
     /* The original passes the wall type here as well. */
     if (a->argc > 1 && is_delete(a->argv[1])) cmd_delete_all(false);
@@ -788,6 +841,13 @@ static void cmd_help(Args *a) {
         console_log(":lv <n> # GM: put the selected tiles on level n (%d to %d, 0 = the ground)", LEVEL_MIN, LEVEL_MAX);
         console_log(":lv view [on|off] # Show the level of every area (the L key)");
         console_log(":lv tint [on|off] # Shade tiles by level: higher lighter, lower darker");
+    } else if (!strcmp(arg, "condition") || !strcmp(arg, ":cd")) {
+        console_log(":cd or condition # The selected character's conditions");
+        console_log(":cd list # The conditions there are, with the word to type for each");
+        console_log(":cd add <condition> [n] [to <character>] # Give it, with value n (1 if left out);");
+        console_log("  opposing conditions cancel, and a question asks which goes first when several could");
+        console_log(":cd set <condition> <n> [to <character>] # Set its value without cancelling anything; 0 removes it");
+        console_log(":cd remove <condition> [to <character>] # Take it away");
     } else {
         console_log("Available commands:");
         console_log(":q  or quit       # Quit the application");
@@ -815,6 +875,7 @@ static void cmd_help(Args *a) {
         console_log(":hud [on|off]     # Show or hide the HUD");
         console_log(":tm or testmode   # GM: test actions without their requirements");
         console_log(":lv or level      # Levels: the selected tiles', the numbers, the tint; GM: set them");
+        console_log(":cd or condition  # Conditions of the selected character");
     }
 }
 
@@ -1069,6 +1130,7 @@ void console_command(const char *raw) {
         else console_log("Usage: :tm [on|off]");
     }
     else if (!strcmp(cmd, "level") || !strcmp(cmd, ":lv"))      cmd_level(&a);
+    else if (!strcmp(cmd, "condition") || !strcmp(cmd, ":cd"))  cmd_condition_line(&a);
     else if (!strcmp(cmd, "init") || !strcmp(cmd, ":i"))        cmd_init(&a);
     else if (!strcmp(cmd, "teleport") || !strcmp(cmd, "tp"))    cmd_teleport(&a);
     else if (!strcmp(cmd, "clear") || !strcmp(cmd, ":cl"))      cmd_clear();

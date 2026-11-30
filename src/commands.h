@@ -57,4 +57,11 @@ void cmd_level_tint(int on);   /* :lv tint: 1 on, 0 off, -1 switch (the height t
 bool cmd_level_set(int level); /* :lv <n>: the selected tiles get that level; logs what it did or why not */
 void cmd_level_report(void);   /* :lv: logs the selected tiles' levels */
 
+/* ---- conditions (conditions.h; on the one selected character: the GM, or a player on their own) ---- */
+void cmd_condition_report(void); /* :cd: logs the selected character's conditions */
+void cmd_condition_list(void);   /* :cd list: the table, one line each ("hungry: Hungry (a value)") */
+/* :cd add (COND_GAIN) / set and remove (COND_SET, remove: value 0). key: the condition's key; target: the name of the
+ * character a pointed condition points at, NULL = none. Logs why not and returns false when it can't start. */
+bool cmd_condition(int mode, const char *key, int value, const char *target);
+
 #endif
