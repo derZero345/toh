@@ -4,6 +4,7 @@
 #include "savefmt.h"
 #include "moves.h"
 #include "levels.h"
+#include "conditions.h"
 #include "phases.h"
 #include "session.h"
 
@@ -140,6 +141,25 @@ static void gather(Gathered *g) {
         const TileLevel *l = &gh->levels.items[i];
         d->levels[i] = (SaveLevel){ l->tile.row, l->tile.col, l->level };
     }
+    size_t nc = 0;
+    for (int i = 0; i < n; i++) nc += (size_t)gh->entities.items[i]->conds.count;
+    d->conditions = calloc(nc ? nc : 1, sizeof(*d->conditions));
+    if (!d->conditions) abort();
+    for (int i = 0; i < n; i++) { /* entity order, each character's oldest first: the order the format wants */
+        const Entity *e = gh->entities.items[i];
+        if (e->type != ENTITY_CHARACTER) continue;
+        for (int k = 0; k < e->conds.count; k++) {
+            const Condition *c = &e->conds.items[k];
+            const ConditionDef *def = cond_def(c->def);
+            int t = c->target ? entity_index(entity_by_id(c->target)) : -1;
+            if (!def || (c->target && t < 0)) continue; /* not expected: deletes remove such conditions */
+            SaveCondition *s = &d->conditions[d->nconditions++];
+            s->entity = (uint32_t)i;
+            snprintf(s->id, sizeof(s->id), "%s", def->id);
+            s->value = c->value;
+            s->target = c->target ? (uint32_t)t + 1 : 0;
+        }
+    }
 
     d->images = g->images.items;
     d->nimages = (uint32_t)g->images.count;
@@ -150,6 +170,7 @@ static void gathered_free(Gathered *g) {
     free(g->d.init);
     free(g->d.waypoints);
     free(g->d.levels);
+    free(g->d.conditions);
     da_free(&g->tex);
     da_free(&g->images);
 }
@@ -388,6 +409,14 @@ static void apply(SaveData *d, bool keep_view) {
     }
     for (uint32_t i = 0; i < d->nlevels; i++)
         level_set((Hex){ d->levels[i].row, d->levels[i].col }, d->levels[i].level);
+    uint32_t unknown = 0;
+    for (uint32_t i = 0; i < d->nconditions; i++) {
+        const SaveCondition *c = &d->conditions[i];
+        Entity *e = gh->entities.items[c->entity];
+        uint32_t target = c->target ? gh->entities.items[c->target - 1]->id : 0;
+        if (!cond_add_loaded(&e->conds, c->id, c->value, target)) unknown++;
+    }
+    if (unknown) console_log("Left out %u condition%s this version doesn't know", unknown, unknown == 1 ? "" : "s");
 
     /* entities and the background hold their own references */
     for (uint32_t i = 0; i < d->nimages; i++) vkr_texture_release(tex[i]);

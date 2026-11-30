@@ -131,6 +131,22 @@ static bool validate(const SaveData *d, bool encoding) {
             if (p->row > l->row || (p->row == l->row && p->col >= l->col)) return false;
         }
     }
+    if (d->nconditions > SAVEFMT_MAX_ENTITIES * SAVEFMT_MAX_CONDITIONS) return false;
+    uint32_t group = 0; /* where the current character's conditions start */
+    for (uint32_t i = 0; i < d->nconditions; i++) {
+        const SaveCondition *c = &d->conditions[i];
+        if (c->entity >= d->nentities || d->entities[c->entity].type != SAVE_ENT_CHARACTER) return false;
+        if (c->id[0] == '\0' || !str_ok(c->id, sizeof(c->id))) return false;
+        if (c->value < 1 || c->value > SAVEFMT_MAX_COND_VALUE) return false;
+        if (c->target && (c->target - 1 >= d->nentities || c->target - 1 == c->entity ||
+                          d->entities[c->target - 1].type != SAVE_ENT_CHARACTER))
+            return false;
+        if (i > 0 && d->conditions[i - 1].entity > c->entity) return false;
+        if (i == 0 || d->conditions[i - 1].entity != c->entity) group = i;
+        if (i - group >= SAVEFMT_MAX_CONDITIONS) return false;
+        for (uint32_t k = group; k < i; k++)
+            if (!strcmp(d->conditions[k].id, c->id) && d->conditions[k].target == c->target) return false;
+    }
     return true;
 }
 
@@ -192,6 +208,14 @@ static void write_state(Buf *b, const SaveData *d, bool fingerprint) {
         put_sv(b, d->levels[i].row);
         put_sv(b, d->levels[i].col);
         put_sv(b, d->levels[i].level);
+    }
+    put_uv(b, d->nconditions);
+    for (uint32_t i = 0; i < d->nconditions; i++) {
+        const SaveCondition *c = &d->conditions[i];
+        put_uv(b, c->entity);
+        put_str(b, c->id);
+        put_sv(b, c->value);
+        put_uv(b, c->target);
     }
 }
 
@@ -287,6 +311,20 @@ static SaveError read_state(const uint8_t *p, size_t n, uint16_t version, SaveDa
             d->levels[i].row = get_sv(&r);
             d->levels[i].col = get_sv(&r);
             d->levels[i].level = get_sv(&r);
+        }
+    }
+    if (version >= 13) {
+        uint32_t nc = get_uv(&r);
+        if (r.bad || nc > SAVEFMT_MAX_ENTITIES * SAVEFMT_MAX_CONDITIONS || nc > n - r.pos) return SAVE_ERR_CORRUPT;
+        d->conditions = calloc(nc ? nc : 1, sizeof(*d->conditions));
+        if (!d->conditions) return SAVE_ERR_INTERNAL;
+        d->nconditions = nc;
+        for (uint32_t i = 0; i < nc && !r.bad; i++) {
+            SaveCondition *c = &d->conditions[i];
+            c->entity = get_uv(&r);
+            get_str(&r, c->id, sizeof(c->id));
+            c->value = get_sv(&r);
+            c->target = get_uv(&r);
         }
     }
 
@@ -562,6 +600,7 @@ void savefmt_free(SaveData *d) {
         free(d->init);
         free(d->waypoints);
         free(d->levels);
+        free(d->conditions);
     }
     memset(d, 0, sizeof(*d));
 }

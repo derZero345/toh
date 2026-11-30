@@ -146,7 +146,7 @@ orientation, camera and theme (loading shows it, but the theme remembered for th
 the Settings dialog or with `:t`); not the console, selections, clipboard or measurements. The character sheet's Owner
 (`:c owner <player>`) gives characters to a player; pasted copies have no owner (but keep their party).
 
-The format (`src/savefmt.h`, version 12; files from older versions still load) is binary and compact: the game state is packed with varints and zstd-compressed, and
+The format (`src/savefmt.h`, version 13; files from older versions still load) is binary and compact: the game state is packed with varints and zstd-compressed, and
 every image is stored once as WebP (lossless for characters and walls, quality 90 for the background; images over
 16383 px are scaled down). Saves are written to `file.tmp` first and then renamed, and a load only replaces the
 table once the whole file has been checked.

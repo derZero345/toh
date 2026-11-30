@@ -97,6 +97,8 @@ _Static_assert(LEVELS_OP_MAX <= SAVEFMT_MAX_ENTITIES, "level ops must pass the g
 _Static_assert(NETMSG_MAX_CONDITIONS == CONDITIONS_MAX && NETMSG_MAX_COND_VALUE == COND_VALUE_MAX,
                "condition limits on the wire");
 _Static_assert(COND_DEFS_MAX <= 255, "NetOp.action holds the condition");
+_Static_assert(SAVEFMT_MAX_CONDITIONS == CONDITIONS_MAX && SAVEFMT_MAX_COND_VALUE == COND_VALUE_MAX &&
+               SAVEFMT_COND_ID_MAX == COND_ID_MAX + 1, "condition limits in saves");
 
 extern char stub_last_log[1024];
 extern int stub_clip_sets;

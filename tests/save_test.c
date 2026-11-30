@@ -1010,6 +1010,98 @@ static void test_level_versions(void) {
         free(f);
     }
 }
+/* version 13: the characters' conditions after the levels; older saves have none */
+static void test_condition_versions(void) {
+    Sample s;
+    sample_init(&s); /* entities 0 and 1 are characters, 2 is a wall */
+    SaveCondition c[3] = { { 0, "t.slowed", 2, 0 }, { 0, "t.mad", 1, 2 }, { 1, "t.slowed", 99, 0 } };
+    s.d.conditions = c;
+    s.d.nconditions = 3;
+    size_t len;
+    uint8_t *file = encode_sample(&s, &len);
+    SaveData d;
+    CHECK_ERR(savefmt_decode(file, len, &d), SAVE_OK);
+    CHECK(d.nconditions == 3 && d.conditions[1].entity == 0 && !strcmp(d.conditions[1].id, "t.mad") &&
+          d.conditions[1].value == 1 && d.conditions[1].target == 2 && d.conditions[2].entity == 1 &&
+          d.conditions[2].value == 99);
+    savefmt_free(&d);
+    free(file);
+    /* refused: on a wall or no entity, unsorted, twice, pointing at itself, a wall or nothing, values, no id */
+    c[2].entity = 2;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    c[2].entity = 3;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    c[2].entity = 1;
+    c[0].entity = 1; /* 1, 0, 1 */
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    c[0].entity = 0;
+    snprintf(c[1].id, sizeof(c[1].id), "t.slowed");
+    c[1].target = 0;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID); /* t.slowed twice on entity 0 */
+    snprintf(c[1].id, sizeof(c[1].id), "t.mad");
+    c[1].target = 1; /* entity 0: itself */
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    c[1].target = 3; /* the wall */
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    c[1].target = 4; /* no entity */
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    c[1].target = 2;
+    c[2].value = 0;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    c[2].value = SAVEFMT_MAX_COND_VALUE + 1;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    c[2].value = 99;
+    c[0].id[0] = '\0';
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    snprintf(c[0].id, sizeof(c[0].id), "t.slowed");
+    /* at most SAVEFMT_MAX_CONDITIONS on one character */
+    SaveCondition many[SAVEFMT_MAX_CONDITIONS + 1];
+    for (int i = 0; i <= SAVEFMT_MAX_CONDITIONS; i++) {
+        many[i] = (SaveCondition){ .entity = 0, .value = 1 };
+        snprintf(many[i].id, sizeof(many[i].id), "t.c%d", i);
+    }
+    s.d.conditions = many;
+    s.d.nconditions = SAVEFMT_MAX_CONDITIONS + 1;
+    CHECK(encode_sample_err(&s) == SAVE_ERR_INVALID);
+    s.d.nconditions = SAVEFMT_MAX_CONDITIONS;
+    file = encode_sample(&s, &len);
+    CHECK_ERR(savefmt_decode(file, len, &d), SAVE_OK);
+    savefmt_free(&d);
+    free(file);
+    s.d.conditions = c;
+    s.d.nconditions = 3;
+    /* a changed condition is a changed table */
+    uint8_t f1[SAVEFMT_TAG_SIZE], f2[SAVEFMT_TAG_SIZE];
+    CHECK(savefmt_fingerprint(&s.d, f1));
+    c[0].value = 3;
+    CHECK(savefmt_fingerprint(&s.d, f2) && memcmp(f1, f2, SAVEFMT_TAG_SIZE) != 0);
+    sample_free(&s);
+
+    /* a version 12 file: no conditions */
+    W st = { .n = 0 }, im = { .n = 0 };
+    wimage(&im, 8, 8);
+    wworld(&st, 0);
+    wuv(&st, 1);
+    wwall(&st, 0);
+    wuv(&st, 0); /* initiative */
+    wuv(&st, 0); /* current turn */
+    wuv(&st, 0); /* waypoints */
+    wuv(&st, 0); /* levels */
+    uint8_t *f = wrap_v(&st, &im, &len, 1, 12);
+    CHECK_ERR(savefmt_decode(f, len, &d), SAVE_OK);
+    CHECK(d.nconditions == 0 && d.conditions == NULL);
+    savefmt_free(&d);
+    free(f);
+    wuv(&st, 0); /* a condition count: trailing bytes in version 12 */
+    f = wrap_v(&st, &im, &len, 1, 12);
+    CHECK_ERR(savefmt_decode(f, len, &d), SAVE_ERR_CORRUPT);
+    free(f);
+    f = wrap_v(&st, &im, &len, 1, 13); /* version 13 reads it */
+    CHECK_ERR(savefmt_decode(f, len, &d), SAVE_OK);
+    CHECK(d.nconditions == 0);
+    savefmt_free(&d);
+    free(f);
+}
 
 int main(int argc, char **argv) {
     if (argc == 2) return write_sample(argv[1]);
@@ -1035,6 +1127,7 @@ int main(int argc, char **argv) {
     test_evasion_versions();
     test_phase_versions();
     test_level_versions();
+    test_condition_versions();
     test_size_conversion();
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
