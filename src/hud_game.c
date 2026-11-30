@@ -6,6 +6,8 @@
 #include "hotbar_ui.h"
 #include "radial_game.h"
 #include "charcreate.h"
+#include "cond_ui.h"
+#include "conditions.h"
 #include "hud_create.h"
 #include "party.h"
 #include "quick_ui.h"
@@ -136,6 +138,31 @@ static int shown_n;
 static int focused_step = -1; /* the step whose name field got the focus; -1 = none */
 static unsigned focused_gen;   /* and the draft's (CharCreate.gen) */
 
+/* The condition chips (hud_config_conditions): the oldest HUD_COND_CHIPS, then "+N". */
+static void publish_conditions(const Entity *e) {
+    int n = e->conds.count;
+    for (int i = 0; i < n && i < HUD_COND_CHIPS; i++) {
+        const Condition *c = &e->conds.items[i];
+        const ConditionDef *d = cond_def(c->def);
+        char t[HUD_TEXT_MAX], full[HUD_TEXT_MAX * 2], tip[HUD_TEXT_MAX * 2 + 32]; /* hud_set_tip cuts it */
+        cond_short_text(c, t, sizeof(t));
+        cond_text(c, full, sizeof(full));
+        snprintf(tip, sizeof(tip), "%s · Click: conditions", full);
+        hud_set_button(HUD_COND_KEYS[i], t, true, NULL);
+        hud_set_button_accent(HUD_COND_KEYS[i], !d                           ? HUD_ACCENT_GREY
+                                                : d->effect == COND_HARMFUL    ? HUD_ACCENT_RED
+                                                : d->effect == COND_BENEFICIAL ? HUD_ACCENT_GREEN
+                                                                               : HUD_ACCENT_GREY);
+        hud_set_tip(HUD_COND_KEYS[i], tip);
+    }
+    if (n > HUD_COND_CHIPS) {
+        char t[16];
+        snprintf(t, sizeof(t), "+%d", n - HUD_COND_CHIPS);
+        hud_set_button("cond.more", t, true, NULL);
+        hud_set_tip("cond.more", "More conditions · Click: conditions");
+    }
+}
+
 static void use_rows(const HudRow *r, int n) {
     if (r == shown_rows && n == shown_n) return;
     shown_rows = r;
@@ -192,13 +219,23 @@ bool hud_game_update(float dt) {
         publish_hotbar(NULL);
         return false;
     }
-    use_rows(NULL, 0);
     bool moving = false;
     int others;
     bool from_selection;
     Entity *e = hud_pick_character(&others, &from_selection);
+    if (e && e->conds.count > 0) { /* the rows with the condition chips */
+        const HudRow *cr;
+        int cn;
+        hud_config_conditions(e->conds.count, &cr, &cn);
+        use_rows(cr, cn);
+    } else {
+        use_rows(NULL, 0);
+    }
     shown_id = e ? e->id : 0;
-    if (e) publish_character(e, others, from_selection, dt, &moving);
+    if (e) {
+        publish_character(e, others, from_selection, dt, &moving);
+        publish_conditions(e);
+    }
     hotbar_actor = e ? e->id : 0;
     publish_hotbar(e);
     return moving;
@@ -224,13 +261,17 @@ static void on_event(const HudEvent *ev) {
     case HUD_EV_PLUS: /* the GM's "+": the rows switch to the steps in the next update */
         cc_start(NULL);
         break;
-    case HUD_EV_BUTTON: /* the HP and stamina bars (hud_config.c gives them a label: clickable) */
+    case HUD_EV_BUTTON: /* the HP and stamina bars (hud_config.c gives them a label: clickable), the condition chips */
         if (shown_id && ev->key && (!strcmp(ev->key, "hp") || !strcmp(ev->key, "stamina"))) {
             HudRect bar, panel;
             if (hud_part_rect(ev->key, &bar) && hud_part_rect("panel", &panel)) {
                 float above = 110 * hud_layout_scale(); /* about the popup's height */
                 quick_ui_open(shown_id, ev->key[0] == 'h' ? QUICK_HP : QUICK_STAMINA, bar.x, panel.y - above);
             }
+        } else if (shown_id && ev->key && !strncmp(ev->key, "cond.", 5)) {
+            HudRect chip, panel;
+            if (hud_part_rect(ev->key, &chip) && hud_part_rect("panel", &panel))
+                cond_ui_open(shown_id, chip.x, panel.y - 200 * hud_layout_scale()); /* above the HUD */
         }
         break;
     case HUD_EV_TEXT: case HUD_EV_SUBMIT: case HUD_EV_STEP: case HUD_EV_CHOICE:

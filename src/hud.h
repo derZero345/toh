@@ -85,6 +85,12 @@ typedef struct {
 
 extern const HudRow HUD_ROWS[];
 extern const int HUD_NROWS;
+/* The HUD with a row of condition chips (buttons "cond.0".."cond.3", then "cond.more" for the rest) between the
+ * stamina bar and the hotbar, for a character with n conditions; n = 0: HUD_ROWS. Each n gives its own rows, so a
+ * changed count changes the config (hud_use_config). */
+#define HUD_COND_CHIPS 4
+extern const char *const HUD_COND_KEYS[HUD_COND_CHIPS];
+void hud_config_conditions(int n, const HudRow **rows, int *count);
 
 /* 0 if rows[0..n) is a valid config, else -1 with the reason in err. */
 int hud_config_check(const HudRow *rows, int n, char *err, size_t cap);

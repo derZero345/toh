@@ -7221,6 +7221,58 @@ static void test_condition_ui(void) {
 }
 
 
+static void test_condition_chips(void) {
+    reset_table();
+    app.winW = 1000;
+    app.winH = 700;
+    app.console.fontSize = 16;
+    app.console.active = false;
+    app.toolbox.size = 32;
+    stub_client = false;
+    hud_use_config(NULL, 0);
+    hud_set_visible(true);
+    hud_game_init("resources");
+    HudScreen scr = { 1000, 700, 700, 32, 1 };
+    panel_set_screen(&scr);
+    cond_use_defs(TEST_CONDS, TC_N);
+    char err[128];
+    for (int n = 0; n <= CONDITIONS_MAX; n++) { /* every variant is a valid config */
+        const HudRow *rows;
+        int count;
+        hud_config_conditions(n, &rows, &count);
+        CHECK(hud_config_check(rows, count, err, sizeof(err)) == 0);
+        CHECK(n > 0 || rows == HUD_ROWS);
+    }
+    Entity *mao = add_character((Hex){ 0, 0 }, 3, "");
+    da_clear(&app.selectedEntities);
+    da_push(&app.selectedEntities, mao->id);
+    hud_game_update(0);
+    CHECK(hud_value("cond.0") == NULL); /* no conditions: no chips */
+    cond_gain(&mao->conds, TC_HUNGRY, 2, 0, NULL, 0);
+    hud_game_update(0);
+    const HudValue *v = hud_value("cond.0");
+    CHECK(v && !strcmp(v->button.label, "Hungry 2") && !strcmp(v->button.tip, "Hungry 2 · Click: conditions"));
+    CHECK(hud_value("cond.more") == NULL);
+    cond_set(&mao->conds, TC_HUNGRY, 0, 0);
+    for (int i = 0; i < 5; i++) cond_set(&mao->conds, TC_FRIGHTENED, 1, 100 + (uint32_t)i);
+    cond_set(&mao->conds, TC_PRONE, 1, 0);
+    hud_game_update(0); /* Frightened × 5, Prone: 4 chips and +2 */
+    CHECK(hud_value("cond.3") && hud_value("cond.more") && !strcmp(hud_value("cond.more")->button.label, "+2"));
+    /* a click on a chip opens the conditions card */
+    HudRect r;
+    CHECK(hud_part_rect("cond.0", &r));
+    hud_game_mouse_down((Vec2){ r.x + r.w / 2, r.y + r.h / 2 });
+    hud_game_mouse_up((Vec2){ r.x + r.w / 2, r.y + r.h / 2 });
+    panel_flush();
+    CHECK(panel_find(COND_PANEL));
+    panel_close_all();
+    panel_flush();
+    da_clear(&app.selectedEntities);
+    cond_use_defs(NULL, 0);
+    reset_table();
+}
+
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -7237,13 +7289,6 @@ int main(void) {
     test_level_tint();
     test_level_regions();
     test_level_ops();
-    test_condition_defs();
-    test_condition_rules();
-    test_condition_text();
-    test_condition_ops();
-    test_condition_questions();
-    test_condition_commands();
-    test_condition_ui();
     test_level_tool();
     test_level_strip();
     test_level_commands();
@@ -7349,6 +7394,14 @@ int main(void) {
     test_help();
     test_wall_tool();
     test_wall_strip();
+    test_condition_defs();
+    test_condition_rules();
+    test_condition_text();
+    test_condition_ops();
+    test_condition_questions();
+    test_condition_commands();
+    test_condition_ui();
+    test_condition_chips();
     CHECK(stub_bad_releases == 0);
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;
