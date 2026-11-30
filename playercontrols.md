@@ -114,8 +114,8 @@ leaves the number field).
 
 **Conditions** (such as Hungry 2 or Prone) show under the bars, up to four (`+2` for the rest); click one, or
 **Conditions…** in the character sheet, to see them all and to add, change or remove your character's. When a new
-one could cancel several of its conditions, a question asks which goes first. The game's list of conditions is
-empty, so there are none to add.
+one could cancel several of its conditions, a question asks which goes first. The list has the rulebook's
+conditions; the game keeps track of them but doesn't apply their effects.
 
 If the GM put your character into a party, select another party member's character to see its HP and stamina
 too. ☰ → View → **Parties…** lists your parties and who is in them.

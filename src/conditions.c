@@ -7,10 +7,50 @@
 #include <string.h>
 #include <strings.h>
 
-/* The game's table: the rulebook's conditions (Notion: Tales of Honor → Conditions) go here, each passing
- * cond_check_defs. It has none: the framework works with any table. */
-static const ConditionDef *const GAME_DEFS = NULL;
-#define GAME_NDEFS 0
+/* The game's table: the rulebook's conditions (Notion: Tales of Honor → Conditions database), without the ones
+ * marked WIP. Ids are saved: never change or reuse one. Opposes follows the database's Opposes column (one side
+ * listing it is enough). Drunk is stage-based in the rulebook; its value is the stage. */
+#define V COND_VALUE
+#define B COND_BOOLEAN
+#define HARM COND_HARMFUL
+#define GOOD COND_BENEFICIAL
+#define NEUT COND_NEUTRAL
+static const ConditionDef GAME_DEFS[] = {
+    { "cond.bleeding", "bleeding", "Bleeding", V, false, HARM, { NULL } },
+    { "cond.burning", "burning", "Burning", V, false, HARM, { NULL } },
+    { "cond.confused", "confused", "Confused", V, false, HARM, { "cond.focused" } },
+    { "cond.drunk", "drunk", "Drunk", V, false, HARM, { NULL } },
+    { "cond.dying", "dying", "Dying", B, false, HARM, { NULL } },
+    { "cond.emaciated", "emaciated", "Emaciated", B, false, HARM, { NULL } },
+    { "cond.exhausted", "exhausted", "Exhausted", B, false, HARM, { NULL } },
+    { "cond.falling", "falling", "Falling", V, false, NEUT, { NULL } },
+    { "cond.fatigued", "fatigued", "Fatigued", V, false, HARM, { NULL } },
+    { "cond.fed", "fed", "Fed", B, false, GOOD, { "cond.emaciated", "cond.hungry" } },
+    { "cond.focused", "focused", "Focused", V, false, GOOD, { "cond.confused", "cond.frightened" } },
+    { "cond.fortified", "fortified", "Fortified", V, true, GOOD, { "cond.slowed", "cond.weakened" } },
+    { "cond.frightened", "frightened", "Frightened", V, true, HARM, { "cond.mad" } },
+    { "cond.grappled", "grappled", "Grappled", V, false, HARM, { NULL } },
+    { "cond.hungry", "hungry", "Hungry", V, false, HARM, { "cond.fed" } },
+    { "cond.mad", "mad", "Mad", B, true, HARM, { "cond.frightened" } },
+    { "cond.off_balance", "off-balance", "Off Balance", V, false, HARM, { "cond.stable_footed" } },
+    { "cond.prone", "prone", "Prone", B, false, NEUT, { "cond.stable_footed" } },
+    { "cond.resilient", "resilient", "Resilient", V, false, GOOD, { NULL } },
+    { "cond.sinking", "sinking", "Sinking", B, false, NEUT, { NULL } },
+    { "cond.slowed", "slowed", "Slowed", V, false, HARM, { "cond.fortified" } },
+    { "cond.stable_footed", "stable-footed", "Stable Footed", V, false, GOOD, { "cond.off_balance" } },
+    { "cond.starving", "starving", "Starving", B, false, HARM, { NULL } },
+    { "cond.stumbling", "stumbling", "Stumbling", V, false, HARM, { NULL } },
+    { "cond.stunned", "stunned", "Stunned", V, false, HARM, { NULL } },
+    { "cond.surprised", "surprised", "Surprised", B, false, HARM, { NULL } },
+    { "cond.weakened", "weakened", "Weakened", V, false, HARM, { "cond.fortified" } },
+};
+#undef V
+#undef B
+#undef HARM
+#undef GOOD
+#undef NEUT
+#define GAME_NDEFS ((int)(sizeof(GAME_DEFS) / sizeof(GAME_DEFS[0])))
+_Static_assert(sizeof(GAME_DEFS) / sizeof(GAME_DEFS[0]) <= COND_DEFS_MAX, "the Add popup shows COND_DEFS_MAX");
 
 static const ConditionDef *defs = GAME_DEFS;
 static int ndefs = GAME_NDEFS;

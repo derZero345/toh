@@ -544,8 +544,18 @@ characters; on a party member's bar the buttons are greyed out ("Not your charac
 
 Conditions are Tales of Honor's states such as Hungry 2 or Prone. A condition has a value (Hungry 2) or is just
 there (Prone), and some point at another character (Mad → Bob). They are a record for the table: the game doesn't
-apply their effects. The game's list of conditions is empty, so **Add…** is greyed out ("There are no conditions to
-add"), `:cd list` says "There are no conditions", and no character has any.
+apply their effects. The game has the rulebook's conditions (the ones not marked WIP):
+
+| Kind | Conditions |
+|---|---|
+| a value | Bleeding, Burning, Confused, Drunk (the value is the stage), Falling, Fatigued, Focused, Grappled, Hungry, Off Balance, Resilient, Slowed, Stable Footed, Stumbling, Stunned, Weakened |
+| just there | Dying, Emaciated, Exhausted, Fed, Prone, Sinking, Starving, Surprised |
+| points at a character | Fortified and Frightened (a value), Mad (just there) |
+
+Opposing conditions (they cancel each other): Confused – Focused, Focused – Frightened, Frightened – Mad, Fed –
+Hungry, Fed – Emaciated, Off Balance – Stable Footed, Prone – Stable Footed, Fortified – Slowed, Fortified – Weakened.
+The HUD colours them by effect: Falling, Prone and Sinking are neutral (grey), Fed, Focused, Fortified, Resilient
+and Stable Footed beneficial (green), the others harmful (red).
 
 **Conditions (n)…** in the character sheet, or a click on a condition on the HUD, opens the **Conditions** card of
 that character: `Mao: Hungry 2, Mad → Bob` (or `Mao: no conditions`) and a row per condition, oldest first, with
@@ -578,7 +588,7 @@ characters'; a party member's character shows the list only. **Close**, Esc or t
 | Command | Short | Action |
 |---|---|---|
 | `:cd` | | The selected character's conditions: `Mao: Hungry 2, Mad → Bob` |
-| `:cd list` | `l` | Every condition, one line each: the word to type, the name, and what kind it is (`hungry: Hungry (a value)`, `mad: Mad (just there, points at a character)`); with none "There are no conditions" |
+| `:cd list` | `l` | Every condition, one line each: the word to type, the name, and what kind it is (`hungry: Hungry (a value)`, `mad: Mad (just there, points at a character)`); the word is the name in lower case with `-` for spaces (`stable-footed`, `off-balance`) |
 | `:cd add <condition> [n] [to <character>]` | `a` | Give it, with value n (1 if left out), cancelling and asking as above; `to` and the character's name (spaces allowed) for one that points at a character |
 | `:cd set <condition> <n> [to <character>]` | `s` | Set its value without cancelling anything; 0 removes it |
 | `:cd remove <condition> [to <character>]` | `r` | Take it away |

@@ -6803,8 +6803,18 @@ static Condition cond_of(const ConditionList *l, int def, uint32_t target) {
 
 static void test_condition_defs(void) {
     char err[128];
-    cond_use_defs(NULL, 0);
-    CHECK(cond_def_count() == 0 && cond_check_defs(err, sizeof(err))); /* the game's table */
+    cond_use_defs(NULL, 0); /* the game's table: the rulebook's 27 conditions that aren't WIP */
+    CHECK(cond_def_count() == 27 && cond_check_defs(err, sizeof(err)));
+    int fed = cond_find_key("fed"), mad = cond_find_key("mad"), drunk = cond_find_key("drunk");
+    CHECK(fed >= 0 && cond_def(fed)->kind == COND_BOOLEAN && cond_def(fed)->effect == COND_BENEFICIAL);
+    CHECK(mad >= 0 && cond_def(mad)->pointed && cond_def(mad)->kind == COND_BOOLEAN);
+    CHECK(drunk >= 0 && cond_def(drunk)->kind == COND_VALUE && !strcmp(cond_def(drunk)->name, "Drunk"));
+    CHECK(cond_find_key("spi-decreased") < 0); /* WIP */
+    CHECK(cond_opposes(fed, cond_find_key("emaciated")) && cond_opposes(cond_find_key("hungry"), fed));
+    CHECK(cond_opposes(cond_find_key("prone"), cond_find_key("stable-footed")));
+    CHECK(cond_opposes(cond_find_key("weakened"), cond_find_key("fortified")));
+    CHECK(cond_opposes(cond_find_key("focused"), cond_find_key("frightened")) && !cond_opposes(fed, mad));
+    CHECK(cond_find_id("cond.stable_footed") == cond_find_key("stable-footed"));
     cond_use_defs(TEST_CONDS, TC_N);
     CHECK(cond_def_count() == TC_N && cond_check_defs(err, sizeof(err)));
     CHECK(cond_find_id("t.mad") == TC_MAD && cond_find_key("MAD") == TC_MAD && cond_find_key("nope") == -1);
@@ -7102,8 +7112,8 @@ static void test_condition_commands(void) {
     snprintf(bob->name, sizeof(bob->name), "Bob");
     da_clear(&app.selectedEntities);
     da_push(&app.selectedEntities, mao->id);
-    /* the game's empty table */
-    cond_use_defs(NULL, 0);
+    /* an empty table */
+    cond_use_defs(TEST_CONDS, 0);
     cmd_condition_list();
     CHECK(!strcmp(stub_last_log, "There are no conditions"));
     CHECK(!cmd_condition(COND_GAIN, "hungry", 1, NULL) && !strcmp(stub_last_log, "There are no conditions"));
@@ -7157,8 +7167,8 @@ static void test_condition_ui(void) {
     Entity *bob = add_character((Hex){ 0, 2 }, 3, "");
     snprintf(mao->name, sizeof(mao->name), "Mao");
     snprintf(bob->name, sizeof(bob->name), "Bob");
-    /* the game's empty table: Add is greyed out */
-    cond_use_defs(NULL, 0);
+    /* an empty table: Add is greyed out */
+    cond_use_defs(TEST_CONDS, 0);
     cond_ui_open(mao->id, 100, 100);
     panel_update(false);
     CHECK(panel_find(COND_PANEL));
