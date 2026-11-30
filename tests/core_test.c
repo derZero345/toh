@@ -76,7 +76,7 @@ _Static_assert((int)NOP_MOVE == (int)OP_MOVE && (int)NOP_SPAWN == (int)OP_SPAWN 
                (int)NOP_ATTACK_ACTION == (int)OP_ATTACK_ACTION && (int)NETMSG_ATTACK_DIRS == (int)DIR_COUNT &&
                (int)NOP_BLOCK_ACTION == (int)OP_BLOCK_ACTION && (int)NETMSG_BLOCK_DIRS == (int)BLOCK_DIRS &&
                (int)NOP_DODGE_ACTION == (int)OP_DODGE_ACTION && (int)NSTAT_EVASION == (int)STAT_EVASION &&
-               (int)NOP_TAKE_BACK == (int)OP_TAKE_BACK && (int)NOP_SET_LEVELS == (int)OP_SET_LEVELS &&
+               (int)NOP_TAKE_BACK == (int)OP_TAKE_BACK && (int)NOP_SET_LEVELS == (int)OP_SET_LEVELS && (int)NOP_CONDITION == (int)OP_CONDITION &&
                (int)NETMSG_MAX_RESULTS == (int)PHASES_MAX_RESULTS &&
                (int)NETMSG_ATTACK_ROLLS == (int)OUTCOME_COUNT && (int)NETMSG_MAX_DAMAGE == (int)ATTACK_MAX_DAMAGE &&
                (int)NOP_ROLL == (int)OP_COUNT,
@@ -94,6 +94,9 @@ _Static_assert(CHAR_NAME_MAX == SAVEFMT_CHAR_NAME_MAX, "character name sizes");
 _Static_assert(LEVEL_MIN == SAVEFMT_MIN_LEVEL && LEVEL_MAX == SAVEFMT_MAX_LEVEL, "level limits must match");
 _Static_assert(NETMSG_MAX_LEVEL_TILES == LEVELS_OP_MAX, "tiles per level op");
 _Static_assert(LEVELS_OP_MAX <= SAVEFMT_MAX_ENTITIES, "level ops must pass the generic value caps (count_ok, op_ok)");
+_Static_assert(NETMSG_MAX_CONDITIONS == CONDITIONS_MAX && NETMSG_MAX_COND_VALUE == COND_VALUE_MAX,
+               "condition limits on the wire");
+_Static_assert(COND_DEFS_MAX <= 255, "NetOp.action holds the condition");
 
 extern char stub_last_log[1024];
 extern int stub_clip_sets;
@@ -6929,6 +6932,81 @@ static void test_condition_text(void) {
 }
 
 
+static void test_condition_ops(void) {
+    reset_table();
+    stub_client = false;
+    cond_use_defs(TEST_CONDS, TC_N);
+    Entity *mao = add_character((Hex){ 0, 0 }, 3, "Alice");
+    Entity *bob = add_character((Hex){ 0, 2 }, 3, "");
+    OpAuthor alice = player("Alice"), carl = player("Carl");
+    Op op = { .type = OP_CONDITION, .id = mao->id, .action = TC_HUNGRY, .value = 2, .healthMode = COND_GAIN };
+    CHECK_R(ops_check(&op, &alice), OPR_OK); /* the owner */
+    CHECK_R(ops_check(&op, &carl), OPR_NOT_YOURS);
+    CHECK_R(ops_submit(&op), OPR_OK);
+    CHECK(cond_of(&mao->conds, TC_HUNGRY, 0).value == 2);
+    /* refused: unknown condition or mode, values out of range, a boolean with a value, wrong targets */
+    Op bad = op;
+    bad.action = TC_N;
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID);
+    bad = op;
+    bad.healthMode = 2;
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID);
+    bad = op;
+    bad.value = 0; /* gaining needs 1 or more */
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID);
+    bad.value = COND_VALUE_MAX + 1;
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID);
+    bad = op;
+    bad.action = TC_FED;
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID); /* value 2 */
+    bad = op;
+    bad.target = bob->id; /* Hungry points at nobody */
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID);
+    bad = op;
+    bad.action = TC_MAD;
+    bad.value = 1;
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID); /* no target */
+    bad.target = mao->id;
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID); /* itself */
+    bad.target = 9999;
+    CHECK_R(ops_check(&bad, &GM), OPR_NO_ENTITY);
+    bad = op;
+    bad.id = 9999;
+    CHECK_R(ops_check(&bad, &GM), OPR_NO_ENTITY);
+    /* the cancel order: (condition, character) pairs, only when gaining */
+    bad = op;
+    da_push(&bad.values, (double)TC_FED);
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID); /* half a pair */
+    da_push(&bad.values, 0.0);
+    CHECK_R(ops_check(&bad, &GM), OPR_OK);
+    bad.values.items[0] = TC_N;
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID);
+    bad.values.items[0] = TC_FED;
+    bad.healthMode = COND_SET;
+    CHECK_R(ops_check(&bad, &GM), OPR_INVALID);
+    op_free(&bad);
+    /* set: 0 removes, no cancelling */
+    Op set = { .type = OP_CONDITION, .id = mao->id, .action = TC_HUNGRY, .value = 0, .healthMode = COND_SET };
+    CHECK_R(ops_submit(&set), OPR_OK);
+    CHECK(mao->conds.count == 0);
+    /* full */
+    for (int i = 0; i < CONDITIONS_MAX; i++) cond_set(&mao->conds, TC_FRIGHTENED, 1, 1000 + (uint32_t)i);
+    CHECK_R(ops_check(&op, &GM), OPR_TOO_MANY_CONDITIONS);
+    CHECK(strstr(ops_result_text(OPR_TOO_MANY_CONDITIONS), "at most 10"));
+    mao->conds.count = 0;
+    /* the host's ids replace the client's: targets follow; deleting the target removes the condition */
+    Op mad = { .type = OP_CONDITION, .id = mao->id, .action = TC_MAD, .value = 1, .target = bob->id,
+               .healthMode = COND_GAIN };
+    CHECK_R(ops_submit(&mad), OPR_OK);
+    uint32_t ids[2] = { 50, 60 };
+    CHECK(entities_set_ids(ids, 2) && mao->conds.items[0].target == 60);
+    entity_delete(bob);
+    CHECK(mao->conds.count == 0);
+    cond_use_defs(NULL, 0);
+    reset_table();
+}
+
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -6948,6 +7026,7 @@ int main(void) {
     test_condition_defs();
     test_condition_rules();
     test_condition_text();
+    test_condition_ops();
     test_level_tool();
     test_level_strip();
     test_level_commands();

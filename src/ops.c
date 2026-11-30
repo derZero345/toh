@@ -220,6 +220,8 @@ static OpResult check_structure(const Op *op) {
                 return OPR_INVALID;
         }
         return OPR_OK;
+    case OP_CONDITION:
+        return cond_op_check(op);
     case OP_SET_BACKGROUND:
     case OP_GRID_ORIENTATION:
     case OP_INIT_CLEAR:
@@ -255,6 +257,7 @@ static OpResult check_player(const Op *op, const OpAuthor *a) {
     case OP_BLOCK_ACTION:
     case OP_DODGE_ACTION:
     case OP_TAKE_BACK:
+    case OP_CONDITION:
         return is_owner(entity_by_id(op->id), a) ? OPR_OK : OPR_NOT_YOURS;
     case OP_SET_HEALTH:
     case OP_SET_STAMINA:
@@ -272,7 +275,7 @@ OpResult ops_check(const Op *op, const OpAuthor *author) {
     bool player_op = op->type == OP_MOVE || op->type == OP_INIT_NEXT || op->type == OP_SET_HEALTH ||
                      op->type == OP_SET_NAME || op->type == OP_SET_STAMINA || op->type == OP_MOVE_ACTION ||
                      op->type == OP_RECOVER_ACTION || op->type == OP_ATTACK_ACTION || op->type == OP_BLOCK_ACTION ||
-                     op->type == OP_DODGE_ACTION || op->type == OP_TAKE_BACK;
+                     op->type == OP_DODGE_ACTION || op->type == OP_TAKE_BACK || op->type == OP_CONDITION;
     if (!author->gm && !player_op) return OPR_GM_ONLY;
     OpResult r = check_structure(op);
     if (r != OPR_OK || author->gm) return r;
@@ -572,6 +575,9 @@ void ops_apply(Op *op) {
     }
     case OP_SET_LEVELS:
         for (int i = 0; i < op->tiles.count; i++) level_set(op->tiles.items[i], (int)op->values.items[i]);
+        break;
+    case OP_CONDITION:
+        cond_op_apply(op);
         break;
     case OP_SET_OWNER:
         for (int i = 0; i < op->ids.count; i++) {

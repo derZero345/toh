@@ -1,11 +1,13 @@
 /* Entities (entities package) and markers (fx/Marker). */
 #include "app.h"
 #include "blocks.h"
+#include "conditions.h"
 #include "dodges.h"
 #include "phases.h"
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 /* ---- markers ------------------------------------------------------------------ */
 
@@ -248,10 +250,15 @@ bool entities_set_ids(const uint32_t *ids, uint32_t n) {
         for (uint32_t k = 0; k < i; k++)
             if (ids[k] == ids[i]) return false;
     }
+    uint32_t *old = malloc(sizeof(uint32_t) * (n ? n : 1));
+    if (!old) abort();
+    for (uint32_t i = 0; i < n; i++) old[i] = gh->entities.items[i]->id;
     for (uint32_t i = 0; i < n; i++) {
         gh->entities.items[i]->id = ids[i];
         if (ids[i] > gh->nextEntityId) gh->nextEntityId = ids[i];
     }
+    cond_remap_targets(old, ids, n); /* pointed conditions name characters by id */
+    free(old);
     return true;
 }
 
@@ -267,6 +274,7 @@ void entity_delete(Entity *e) {
     blocks_clear_of(e->id);
     dodges_clear_of(e->id);
     phases_clear_of(e->id);
+    conditions_clear_of(e->id);
     da_remove_value(&gh->entities, e);
     entity_free(e);
 }
