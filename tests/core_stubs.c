@@ -230,6 +230,24 @@ void console_answer(bool yes) {
 }
 int session_requests_waiting(void) { return stub_waiting; }
 
+/* console_confirm (console.c) for cond_request.c: the question waits for stub_confirm_reply */
+char stub_confirm_q[512];
+ConfirmFn stub_confirm_fn; /* NULL = no question open */
+void *stub_confirm_ctx;
+bool stub_confirm_busy;    /* another question is open: console_confirm refuses */
+bool console_confirm(const char *question, ConfirmFn fn, void *ctx) {
+    if (stub_confirm_busy || stub_confirm_fn) return false;
+    snprintf(stub_confirm_q, sizeof(stub_confirm_q), "%s", question);
+    stub_confirm_fn = fn;
+    stub_confirm_ctx = ctx;
+    return true;
+}
+void stub_confirm_reply(bool yes) {
+    ConfirmFn fn = stub_confirm_fn;
+    stub_confirm_fn = NULL;
+    if (fn) fn(yes, stub_confirm_ctx);
+}
+
 void console_toggle_log_view(void) { gh->console.logView = !gh->console.logView; }
 
 /* save.c for the File menu (menu_ui.c) */

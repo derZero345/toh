@@ -44,6 +44,7 @@
 #include "party.h"
 #include "levels.h"
 #include "conditions.h"
+#include "cond_request.h"
 #include "session.h"
 #include "textwrap.h"
 #include "savefmt.h"
@@ -101,6 +102,10 @@ _Static_assert(SAVEFMT_MAX_CONDITIONS == CONDITIONS_MAX && SAVEFMT_MAX_COND_VALU
                SAVEFMT_COND_ID_MAX == COND_ID_MAX + 1, "condition limits in saves");
 
 extern char stub_last_log[1024];
+extern char stub_confirm_q[512];
+extern ConfirmFn stub_confirm_fn;
+extern bool stub_confirm_busy;
+void stub_confirm_reply(bool yes);
 extern int stub_clip_sets;
 extern bool stub_clip_on;
 extern int stub_log_count;
@@ -7009,6 +7014,84 @@ static void test_condition_ops(void) {
 }
 
 
+static void test_condition_questions(void) {
+    reset_table();
+    stub_client = false;
+    cond_use_defs(TEST_CONDS, TC_N);
+    Entity *mao = add_character((Hex){ 0, 0 }, 3, "");
+    Entity *bob = add_character((Hex){ 0, 2 }, 3, "");
+    Entity *cid = add_character((Hex){ 0, 4 }, 3, "");
+    snprintf(mao->name, sizeof(mao->name), "Mao");
+    snprintf(bob->name, sizeof(bob->name), "Bob");
+    snprintf(cid->name, sizeof(cid->name), "Cid");
+    /* Focused 1 opposes Frightened 1 -> Bob and Confused 2: it asks about the oldest */
+    cond_gain(&mao->conds, TC_FRIGHTENED, 1, bob->id, NULL, 0);
+    cond_gain(&mao->conds, TC_CONFUSED, 2, 0, NULL, 0);
+    CHECK(cond_gain_request(mao->id, TC_FOCUSED, 1, 0));
+    CHECK(stub_confirm_fn && !strcmp(stub_confirm_q, "Mao gains Focused 1: cancel Frightened 1 → Bob first? (y/n)"));
+    CHECK(mao->conds.count == 2); /* nothing sent yet */
+    stub_confirm_reply(false);    /* no: the other one, without asking */
+    CHECK(!stub_confirm_fn && cond_of(&mao->conds, TC_CONFUSED, 0).value == 1 &&
+          cond_of(&mao->conds, TC_FRIGHTENED, bob->id).value == 1);
+    /* yes: Frightened goes */
+    mao->conds = (ConditionList){ 0 };
+    cond_gain(&mao->conds, TC_FRIGHTENED, 1, bob->id, NULL, 0);
+    cond_gain(&mao->conds, TC_CONFUSED, 2, 0, NULL, 0);
+    CHECK(cond_gain_request(mao->id, TC_FOCUSED, 1, 0));
+    stub_confirm_reply(true);
+    CHECK(!stub_confirm_fn && mao->conds.count == 1 && cond_of(&mao->conds, TC_CONFUSED, 0).value == 2);
+    /* Focused 4: after the first one only one is left, so one question is enough */
+    mao->conds = (ConditionList){ 0 };
+    cond_gain(&mao->conds, TC_FRIGHTENED, 1, bob->id, NULL, 0);
+    cond_gain(&mao->conds, TC_CONFUSED, 2, 0, NULL, 0);
+    CHECK(cond_gain_request(mao->id, TC_FOCUSED, 4, 0));
+    stub_confirm_reply(true);
+    CHECK(!stub_confirm_fn && mao->conds.count == 1 && cond_of(&mao->conds, TC_FOCUSED, 0).value == 1);
+    /* three: no, then yes on the second */
+    mao->conds = (ConditionList){ 0 };
+    cond_gain(&mao->conds, TC_FRIGHTENED, 1, bob->id, NULL, 0);
+    cond_gain(&mao->conds, TC_CONFUSED, 1, 0, NULL, 0);
+    cond_gain(&mao->conds, TC_FRIGHTENED, 1, cid->id, NULL, 0);
+    CHECK(cond_gain_request(mao->id, TC_FOCUSED, 1, 0));
+    stub_confirm_reply(false);
+    CHECK(stub_confirm_fn && strstr(stub_confirm_q, "cancel Confused 1 first?"));
+    stub_confirm_reply(true);
+    CHECK(!stub_confirm_fn && mao->conds.count == 2 && cond_index(&mao->conds, TC_CONFUSED, 0) < 0);
+    /* one opposing condition, or none: no question */
+    mao->conds = (ConditionList){ 0 };
+    cond_gain(&mao->conds, TC_CONFUSED, 2, 0, NULL, 0);
+    CHECK(cond_gain_request(mao->id, TC_FOCUSED, 1, 0) && !stub_confirm_fn &&
+          cond_of(&mao->conds, TC_CONFUSED, 0).value == 1);
+    CHECK(cond_gain_request(mao->id, TC_HUNGRY, 2, 0) && !stub_confirm_fn &&
+          cond_of(&mao->conds, TC_HUNGRY, 0).value == 2);
+    /* a boolean the character has: nothing to ask */
+    cond_gain(&mao->conds, TC_PRONE, 1, 0, NULL, 0);
+    CHECK(cond_gain_request(mao->id, TC_PRONE, 1, 0) && !stub_confirm_fn);
+    /* another question is open: nothing happens */
+    mao->conds = (ConditionList){ 0 };
+    cond_gain(&mao->conds, TC_FRIGHTENED, 1, bob->id, NULL, 0);
+    cond_gain(&mao->conds, TC_CONFUSED, 2, 0, NULL, 0);
+    stub_confirm_busy = true;
+    CHECK(!cond_gain_request(mao->id, TC_FOCUSED, 1, 0) && !strcmp(stub_last_log, "Answer the open question first"));
+    CHECK(mao->conds.count == 2);
+    stub_confirm_busy = false;
+    /* the character was deleted while the question was open */
+    CHECK(cond_gain_request(mao->id, TC_FOCUSED, 1, 0) && stub_confirm_fn);
+    entity_delete(mao);
+    stub_confirm_reply(true);
+    CHECK(!strcmp(stub_last_log, "That character no longer exists"));
+    /* a player and someone else's character: refused before any question */
+    stub_client = true;
+    CHECK(!cond_gain_request(bob->id, TC_FOCUSED, 1, 0) && !strcmp(stub_last_log, "Not your character"));
+    CHECK(!cond_set_request(bob->id, TC_HUNGRY, 1, 0) && !strcmp(stub_last_log, "Not your character"));
+    stub_client = false;
+    /* set: straight away */
+    CHECK(cond_set_request(bob->id, TC_HUNGRY, 3, 0) && cond_of(&bob->conds, TC_HUNGRY, 0).value == 3);
+    cond_use_defs(NULL, 0);
+    reset_table();
+}
+
+
 int main(void) {
     test_split_args();
     test_entity_ids();
@@ -7029,6 +7112,7 @@ int main(void) {
     test_condition_rules();
     test_condition_text();
     test_condition_ops();
+    test_condition_questions();
     test_level_tool();
     test_level_strip();
     test_level_commands();
