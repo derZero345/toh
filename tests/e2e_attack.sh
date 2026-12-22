@@ -12,11 +12,13 @@
 # Usage: tests/e2e_attack.sh   (or: make e2e)
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export TOH_SETTINGS= # no settings file: the user's theme must not change the pixels
 
 out=${KEEP:-$(mktemp -d)}
 [ -n "${KEEP:-}" ] || trap 'rm -rf "$out"' EXIT
 mkdir -p "$out"
+# the test's own settings: the default theme, and no pop-up messages, which would cover tiles in the screenshots
+export TOH_SETTINGS="$out/settings.txt"
+echo "toasts = off" > "$TOH_SETTINGS"
 icon=resources/images/toolIcons/area.png
 fail() { echo "FAIL: $*" >&2; exit 1; }
 # Normalized RMSE between the 60x60 blocks around X Y of two screenshots (0 = identical)

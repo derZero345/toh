@@ -6,7 +6,6 @@
 #        TOH_E2E_RELAY=1 tests/e2e_net.sh   goes through build/toh-relay on a local port
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export TOH_SETTINGS= # no settings file: the user's theme must not change the pixels, and :t must not change it
 
 out=${KEEP:-$(mktemp -d)}
 relay_pid=
@@ -15,6 +14,10 @@ cleanup() {
     [ -n "${KEEP:-}" ] || rm -rf "$out"
 }
 trap cleanup EXIT
+mkdir -p "$out"
+# the test's own settings: the default theme, and no pop-up messages, which would cover tiles in the screenshots
+export TOH_SETTINGS="$out/settings.txt"
+echo "toasts = off" > "$TOH_SETTINGS"
 icon=resources/images/toolIcons/area.png
 port=${TOH_TEST_PORT:-41299}
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -96,11 +99,13 @@ ST_IN=5; ST_OUT=85      # percent of the stamina frame: 5/9 is 56 %
 # The dice of a roll land anywhere on screen; ":r 0d6" right after ":r 2d6" clears them before any check.
 # Tiles (pixel coordinates): A = Bob's character, B = the GM's, C = spawned after Bob joined.
 A="300 200"; A2="300 260"    # Bob moves A one tile down
+A2TOP="300 225"              # the top of the same tile: while the HUD is on, its tab covers the middle
 B="380 260"; B2="380 320"    # Bob tries to move B (refused); the GM moves B to B3
 B3="440 260"
 C="200 320"; C2="200 380"    # Bob claims C, the GM agrees, Bob moves it
 P="500 140"; Q="140 140"     # empty tiles: the GM selects P, Bob selects Q (presence)
-D="440 140"; D2="440 200"    # Bob asks for a new character on D, the GM agrees, Bob moves it to D2
+D="500 260"; D2="500 330"    # Bob asks for a new character on D (the GM's question card must not cover it), the GM
+                             # agrees, Bob moves it to D2
 
 TOH_JOINCODE_FILE="$out/code" timeout 90 ./toh --size 600x400 --port "$port" --auto-file "$icon" \
     --exec ":hud" --exec "@click $A" --exec ":c speed 6" --exec "@click $A" --exec ":c owner Bob" --exec "@click $A" \
@@ -129,7 +134,7 @@ TOH_JOINCODE_FILE="$out/code" timeout 90 ./toh --size 600x400 --port "$port" --a
     --exec "@waitbars" --exec "@hudrect hp $out/host-hp.hp" --exec "@hudrect stamina $out/host-hp.st" \
     --exec "@shot $out/host-hp.png" \
     --exec "@waitfile $out/noparty-checked" \
-    --exec "@click $B3" --exec ":c h 10 hp 10 party Heroes" --exec "@click $A2" --exec ":c party Heroes" \
+    --exec "@click $B3" --exec ":c h 10 hp 10 party Heroes" --exec "@click $A2TOP" --exec ":c party Heroes" \
     --exec "@touch $out/party-set" --exec "@waitfile $out/party-checked" \
     --exec ":unhost" --exec "@touch $out/unhosted" --exec "@wait 10" --exec ":q!" \
     > "$out/host.log" 2>&1 &
