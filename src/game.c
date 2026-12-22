@@ -21,7 +21,7 @@ void game_tick(void) {
 
 void game_move_character(Hex target, Entity *c) {
     if (!c) return;
-    astar_path(c->tile, target, false, &gh->path);
+    astar_path(c->tile, target, false, c, &gh->path);
     c->tile = target;
 }
 

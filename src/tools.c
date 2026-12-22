@@ -188,7 +188,7 @@ int measure_length(const Measure *m) {
     if (!m->finished) {
         if (!gh->hasTileUnderMouse) return 0;
         HexList path = { 0 };
-        astar_path(m->origin, gh->tileUnderMouse, true, &path);
+        astar_path(m->origin, gh->tileUnderMouse, true, NULL, &path);
         int l = path.count;
         da_free(&path);
         return l == 0 ? 0 : (l - 1) * 5;
@@ -214,7 +214,7 @@ bool line_get(LineAttack *l, Vec2 *a, Vec2 *b) {
 int line_length(const LineAttack *l) {
     if (!gh->hasTileUnderMouse) return 0;
     HexList path = { 0 };
-    astar_path(l->origin, gh->tileUnderMouse, true, &path);
+    astar_path(l->origin, gh->tileUnderMouse, true, NULL, &path);
     int n = path.count;
     da_free(&path);
     return n == 0 ? 0 : (n - 1) * 5;

@@ -217,8 +217,9 @@ void    marker_remove(Marker *m);
 /* ==== pathfinding (calc/AStar) =================================================== */
 
 /* Returns true and fills `path` (start..end) when a path exists. Like the Java
- * version an empty path is returned when start == end. */
-bool astar_path(Hex start, Hex end, bool ignore_obstacles, HexList *path);
+ * version an empty path is returned when start == end. mover: the character walking the path (NULL: the first
+ * entity on start; not used when ignoring obstacles). */
+bool astar_path(Hex start, Hex end, bool ignore_obstacles, const Entity *mover, HexList *path);
 /* Like astar_path (with obstacles), but only finds paths of at most max_steps steps.
  * Much cheaper when the target is known to be close, e.g. inside a movement range. */
 bool astar_path_within(Hex start, Hex end, int max_steps, const Entity *mover, HexList *path);

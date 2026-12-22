@@ -361,8 +361,8 @@ static bool astar_search(Hex start, Hex end, bool ignore_obstacles, int max_step
     return found;
 }
 
-bool astar_path(Hex start, Hex end, bool ignore_obstacles, HexList *path) {
-    return astar_search(start, end, ignore_obstacles, 0, NULL, path);
+bool astar_path(Hex start, Hex end, bool ignore_obstacles, const Entity *mover, HexList *path) {
+    return astar_search(start, end, ignore_obstacles, 0, mover, path);
 }
 
 bool astar_path_within(Hex start, Hex end, int max_steps, const Entity *mover, HexList *path) {

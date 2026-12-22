@@ -319,10 +319,12 @@ void gfx_add_entity_preview_tiles(void) {
     for (int i = 0; i < n; i++) {
         if (hl_contains(&gh->entityPreviewTiles, tiles[i])) continue;
         da_push(&gh->entityPreviewTiles, tiles[i]);
-        /* movement path preview when inside the range */
-        if (ts_has(&gh->entityRangeTiles, tiles[i]))
-            astar_path_within(sel->tile, tiles[i], sel->speed, sel, &gh->path);
     }
+    /* the path of its centre tile, when that is inside the range */
+    if (ts_has(&gh->entityRangeTiles, gh->tileUnderMouse))
+        astar_path_within(sel->tile, gh->tileUnderMouse, sel->speed, sel, &gh->path);
+    else
+        da_clear(&gh->path);
 }
 
 /* ---- file dialogs (asynchronous replacement for JFileChooser) ----------------------------------- */

@@ -884,6 +884,19 @@ static void test_tile_sharing(void) {
     CHECK(!astar_path_within(left, right, 2, s, &path));
     da_free(&path);
 
+    /* the path shown after a move is the mover's own, also when another character was first on its tile: a Small
+     * one could walk straight through a's tile, the Normal one goes around */
+    Entity *first = add_character((Hex){ 40, 40 }, 9, ""), *mover = add_character((Hex){ 40, 40 }, 9, "");
+    first->size = SIZE_SMALL;
+    mover->size = SIZE_NORMAL;
+    Hex mid = hex_neighbor_raw(first->tile, 0), goal = hex_neighbor_raw(mid, 0);
+    Entity *between = add_character(mid, 9, "");
+    between->size = SIZE_NORMAL;
+    game_move_character(goal, mover);
+    CHECK(hex_eq(mover->tile, goal) && gh->path.count == 4);
+    for (int i = 0; i < gh->path.count; i++) CHECK(!hex_eq(gh->path.items[i], mid));
+    da_clear(&gh->path);
+
     /* drawing: the two on one tile get different places; alone, a character has the tile to itself */
     s->size = SIZE_SMALL;
     s->tile = t;

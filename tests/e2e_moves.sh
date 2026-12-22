@@ -90,4 +90,17 @@ px=$((sx + sw / 2 + sw / 2 * 90 / 100)); py=$((sy + sh / 2))
 ! green "$out/rec-before.png" $px $py || fail "the stamina bar was full before Full Recover"
 green "$out/rec-after.png" $px $py || fail "Full Recover did not fill the stamina bar (see $out/toh-rec.log)"
 
+# the Shift preview of a Gigantic character (7 tiles): the red path ends on the tile under the mouse, where its centre
+# goes, not on another tile it would cover; out of range there is no path
+printf 'toasts = off\n' > "$out/settings.txt"
+TOH_SETTINGS="$out/settings.txt" timeout 60 ./toh --size 1000x600 --auto-file "$icon" \
+    --exec "@click 300 300" --exec ":c size 4 speed 6" --exec "@click 300 300" --exec "@down lshift" \
+    --exec "@move 540 310" --exec "@wait 5" --exec "@shot $out/big-path.png" \
+    --exec "@move 720 346" --exec "@wait 5" --exec "@shot $out/big-far.png" --exec "@up lshift" \
+    --exec "@quit" > "$out/toh-big.log" 2>&1 || fail "toh exited with status $? (see $out/toh-big.log)"
+# how many pure red pixels are in a WxH+X+Y part of a screenshot
+reds() { magick "$1" -crop "$2" +repage -alpha off -fill black +opaque red -fill white -opaque red -format '%[fx:round(mean*w*h)]' info:; }
+[ "$(reds "$out/big-path.png" 24x24+528+300)" -gt 10 ] || fail "a big character's path does not end on its centre tile"
+[ "$(reds "$out/big-far.png" 380x240+320+200)" = 0 ] || fail "a path is shown although the tile is out of range"
+
 echo "e2e move actions: OK"
