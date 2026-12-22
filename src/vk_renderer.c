@@ -798,6 +798,12 @@ Texture *vkr_texture_create_kept(int w, int h, uint8_t *pixels) {
 
 const uint8_t *vkr_texture_pixels(const Texture *t) { return t->pixels; }
 
+uint8_t *vkr_texture_take_pixels(Texture *t) {
+    uint8_t *px = t->pixels;
+    t->pixels = NULL;
+    return px;
+}
+
 void vkr_texture_set_blob(Texture *t, uint8_t *blob, size_t len, int kind, int w, int h) {
     if (!blob) return;
     free(t->blob);

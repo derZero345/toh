@@ -16,6 +16,9 @@ void toast_push(const char *text, uint64_t now);
 int toast_visible(uint64_t now);
 const char *toast_text(int i); /* "" outside 0..count-1 */
 float toast_alpha(int i, uint64_t now); /* 1, falling to 0 during the last TOAST_FADE_MS */
+/* Milliseconds until a toast starts to fade: nothing changes on screen before that. 0 while one fades, -1 without
+ * toasts. */
+int toast_next_change(uint64_t now);
 void toast_clear(void);
 /* The Settings dialog's "Pop-up messages" (settings file: toasts = on|off). Off: toast_push keeps nothing, and
  * the ones shown go. On at start. */

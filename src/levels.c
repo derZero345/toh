@@ -22,6 +22,10 @@ static int find(Hex h) {
     return -lo - 1;
 }
 
+static unsigned revision;
+
+unsigned levels_revision(void) { return revision; }
+
 int level_at(Hex h) {
     int i = find(h);
     return i >= 0 ? gh->levels.items[i].level : 0;
@@ -32,11 +36,14 @@ void level_set(Hex h, int level) {
     if (level > LEVEL_MAX) level = LEVEL_MAX;
     int i = find(h);
     if (i >= 0) {
+        if (gh->levels.items[i].level == level) return;
+        revision++;
         if (level != 0) gh->levels.items[i].level = level;
         else da_remove_at(&gh->levels, i);
         return;
     }
     if (level == 0) return;
+    revision++;
     int at = -i - 1;
     da_push(&gh->levels, ((TileLevel){ h, level })); /* makes room; then shift it into its place */
     memmove(&gh->levels.items[at + 1], &gh->levels.items[at],
@@ -44,7 +51,10 @@ void level_set(Hex h, int level) {
     gh->levels.items[at] = (TileLevel){ h, level };
 }
 
-void levels_clear(void) { da_clear(&gh->levels); }
+void levels_clear(void) {
+    revision++;
+    da_clear(&gh->levels);
+}
 
 int levels_count(void) { return gh->levels.count; }
 

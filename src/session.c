@@ -1,5 +1,6 @@
 /* Multiplayer sessions: commands, host and client message handling, image cache. See session.h. */
 #include "session.h"
+#include "texenc.h"
 #include "net.h"
 #include "portmap.h"
 #include "draw.h"
@@ -272,6 +273,7 @@ static void cache_clear(void) {
 
 /* The hash that names t on the wire. Encodes t as WebP first if it has no WebP data yet. */
 static bool texture_hash(Texture *t, uint8_t kind, uint8_t out[NET_HASH_SIZE]) {
+    texenc_finish(t); /* usually done: ops wait for their pictures (ops_submit) */
     size_t len;
     int bkind, bw, bh;
     const uint8_t *blob = vkr_texture_blob(t, &len, &bkind, &bw, &bh);

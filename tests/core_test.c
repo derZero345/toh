@@ -58,9 +58,11 @@
 #include "dice_ui.h"
 #include "hotbar.h"
 #include "hotbar_ui.h"
+#include "texenc.h"
 
 #include <limits.h>
 #include <math.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -714,6 +716,122 @@ static void test_create_helpers(void) {
     CHECK(small.w == 10 && small.h == 20 && memcmp(small.px, src.px, 10 * 20 * 4) == 0);
     image_free(&small);
     image_free(&src);
+}
+
+/* Shrinking token pictures: only big ones, and the transparent surroundings don't darken the rim */
+static void test_image_shrink(void) {
+    Image big = { .w = 2048, .h = 1024, .px = calloc(2048 * 1024, 4) };
+    for (int i = 0; i < 2048 * 1024; i++)
+        if (i % 2) memset(big.px + i * 4, 255, 4); /* every other pixel opaque white, the rest transparent black */
+    image_shrink(&big, TOKEN_IMAGE_MAX);
+    CHECK(big.w == 1024 && big.h == 512);
+    CHECK(big.px[0] == 255 && big.px[1] == 255 && big.px[2] == 255 && big.px[3] == 127);
+    uint8_t *same = big.px;
+    image_shrink(&big, TOKEN_IMAGE_MAX);
+    CHECK(big.px == same && big.w == 1024 && big.h == 512);
+    image_free(&big);
+}
+
+extern const uint8_t *stub_tex_pixels;
+extern int stub_tex_w, stub_tex_h, stub_blob_sets, stub_broadcasts;
+void stub_blobs_clear(void);
+static atomic_int encodings_done;
+static void encoding_done(void) { encodings_done++; }
+
+/* Background encoding: the texture is held meanwhile and gets the WebP data on the main thread */
+static void test_texture_encoding(void) {
+    static uint8_t px[64 * 64 * 4];
+    for (int i = 0; i < (int)sizeof(px); i++) px[i] = (uint8_t)(i * 7);
+    static char fake[2];
+    Texture *t = (Texture *)&fake[0], *other = (Texture *)&fake[1];
+    stub_tex_pixels = px;
+    stub_tex_w = stub_tex_h = 64;
+    int sets = stub_blob_sets, refs = stub_refs(t);
+    encodings_done = 0;
+    texenc_init(encoding_done);
+    texenc_start(t, SAVE_IMG_LOSSLESS);
+    texenc_start(t, SAVE_IMG_LOSSLESS); /* already on its way */
+    CHECK(texenc_busy(t) && !texenc_busy(other));
+    CHECK(stub_refs(t) == refs + 1);
+    texenc_finish(other); /* nothing to wait for */
+    for (int i = 0; i < 5000 && !encodings_done; i++) SDL_Delay(1);
+    CHECK(encodings_done == 1 && stub_blob_sets == sets); /* done, but not collected */
+    texenc_collect();
+    CHECK(!texenc_busy(t) && stub_blob_sets == sets + 1 && stub_refs(t) == refs);
+    size_t len = 0;
+    int kind = -1, w = 0, h = 0;
+    const uint8_t *blob = vkr_texture_blob(t, &len, &kind, &w, &h);
+    uint8_t *rgba = NULL;
+    CHECK(blob && kind == SAVE_IMG_LOSSLESS && w == 64 && h == 64);
+    CHECK(blob && savefmt_decode_image(blob, len, &w, &h, &rgba) && memcmp(rgba, px, sizeof(px)) == 0);
+    free(rgba);
+    texenc_start(t, SAVE_IMG_LOSSLESS); /* has its WebP data */
+    CHECK(!texenc_busy(t));
+
+    texenc_start(other, SAVE_IMG_LOSSY);
+    texenc_finish(other);
+    CHECK(!texenc_busy(other) && stub_blob_sets == sets + 2 && stub_refs(other) == 0);
+    stub_tex_pixels = NULL;
+    stub_blobs_clear();
+    texenc_start(t, SAVE_IMG_LOSSLESS); /* no pixels to encode */
+    CHECK(!texenc_busy(t));
+    texenc_init(NULL);
+}
+
+/* Hosting: a new picture's op waits for the encoding and is then applied and sent at once; offline it applies now */
+static void test_deferred_ops(void) {
+    reset_table();
+    static uint8_t px[64 * 64 * 4];
+    static char fake[3];
+    Texture *a = (Texture *)&fake[0], *b = (Texture *)&fake[1], *c = (Texture *)&fake[2];
+    stub_tex_pixels = px;
+    stub_tex_w = stub_tex_h = 64;
+    Op spawn = { .type = OP_SPAWN };
+    da_push(&spawn.specs, ((EntitySpec){ .type = ENTITY_WALL, .image = a, .tile = { 1, 1 } }));
+
+    CHECK_R(ops_submit(&spawn), OPR_OK); /* offline: at once, the encoding runs */
+    CHECK(gh->entities.count == 1 && ops_deferred() == 0 && texenc_busy(a));
+    texenc_finish(a);
+
+    stub_host = true;
+    int sent = stub_broadcasts;
+    CHECK_R(ops_submit(&spawn), OPR_OK); /* encoded already */
+    CHECK(gh->entities.count == 2 && stub_broadcasts == sent + 1);
+    op_free(&spawn);
+
+    Op bg = { .type = OP_SET_BACKGROUND, .image = b }, none = { .type = OP_SET_BACKGROUND };
+    da_push(&spawn.specs, ((EntitySpec){ .type = ENTITY_WALL, .image = c, .tile = { 2, 2 } }));
+    CHECK_R(ops_submit(&bg), OPR_OK);
+    CHECK_R(ops_submit(&none), OPR_OK); /* after the picture it removes */
+    CHECK_R(ops_submit(&spawn), OPR_OK);
+    op_free(&spawn); /* the waiting op has its own data */
+    CHECK(ops_deferred() == 3 && gh->entities.count == 2 && stub_broadcasts == sent + 1);
+    ops_flush_deferred(); /* nothing collected yet */
+    CHECK(ops_deferred() == 3);
+    texenc_finish(b);
+    texenc_finish(c);
+    ops_flush_deferred();
+    CHECK(ops_deferred() == 0 && gh->entities.count == 3 && stub_broadcasts == sent + 4);
+    CHECK(stub_background == NULL && stub_refs(b) == 0 && stub_refs(c) == 1);
+
+    stub_blobs_clear();
+    CHECK_R(ops_submit(&bg), OPR_OK);
+    ops_finish_deferred(); /* saving: waits */
+    CHECK(ops_deferred() == 0 && stub_background == b && stub_broadcasts == sent + 5);
+
+    stub_blobs_clear();
+    bg.image = c;
+    CHECK_R(ops_submit(&bg), OPR_OK);
+    CHECK(ops_deferred() == 1);
+    ops_drop_deferred(); /* another table was loaded */
+    texenc_finish(c);
+    ops_flush_deferred();
+    CHECK(ops_deferred() == 0 && stub_background == b && stub_refs(c) == 1);
+    CHECK_R(ops_submit(&none), OPR_OK);
+    stub_host = false;
+    stub_tex_pixels = NULL;
+    stub_blobs_clear();
+    reset_table();
 }
 
 /* Tales of Honor footprints: Wee to Big one tile, Huge a triangle of 3, Gigantic a tile and its 6 neighbours */
@@ -5174,6 +5292,25 @@ static void test_start_screen(void) {
     panel_flush();
 }
 
+/* The screen only needs redrawing while a toast fades */
+static void test_toast_next_change(void) {
+    const int still = TOAST_MS - TOAST_FADE_MS;
+    toast_clear();
+    CHECK(toast_next_change(1000) == -1);
+    toast_push("one", 1000);
+    toast_push("two", 1500);
+    CHECK(toast_next_change(1500) == still - 500); /* the older one first */
+    CHECK(toast_next_change(1000 + still - 1) == 1);
+    CHECK(toast_next_change(1000 + still) == 0 && toast_next_change(1000 + TOAST_MS - 1) == 0);
+    CHECK(toast_next_change(1000 + TOAST_MS) == 100); /* gone; "two" is next */
+    CHECK(toast_next_change(1500 + TOAST_MS) == -1);
+    toast_clear();
+    toast_push("a", 1000);
+    toast_push("b", 9000);
+    CHECK(toast_next_change(9000) == still); /* the expired one doesn't count */
+    toast_clear();
+}
+
 static void test_toast_switch(void) {
     toast_clear();
     toast_set_enabled(false);
@@ -6482,6 +6619,26 @@ static void test_level_store(void) {
     CHECK(levels_count() == 0 && level_at((Hex){ -1, 7 }) == 0);
 }
 
+/* The revision tells the cached drawing when it is outdated */
+static void test_level_revision(void) {
+    reset_table();
+    unsigned r = levels_revision();
+    level_set((Hex){ 1, 1 }, 2);
+    CHECK(levels_revision() != r);
+    r = levels_revision();
+    level_set((Hex){ 1, 1 }, 2); /* the same level again */
+    level_set((Hex){ 5, 5 }, 0); /* nothing there */
+    CHECK(level_at((Hex){ 1, 1 }) == 2 && levels_revision() == r);
+    level_set((Hex){ 1, 1 }, 3);
+    CHECK(levels_revision() != r);
+    r = levels_revision();
+    level_set((Hex){ 1, 1 }, 0);
+    CHECK(levels_revision() != r);
+    r = levels_revision();
+    levels_clear();
+    CHECK(levels_revision() != r);
+}
+
 static void test_level_neighbor(void) {
     reset_table();
     Hex tiles[] = { { 0, 0 }, { 3, 4 }, { 3, 5 }, { -2, -3 }, { -1, 6 } };
@@ -7294,6 +7451,7 @@ int main(void) {
     test_apply_entities();
     test_apply_world();
     test_level_store();
+    test_level_revision();
     test_level_neighbor();
     test_level_lines();
     test_level_tint();
@@ -7308,6 +7466,9 @@ int main(void) {
     test_remote_view_state();
     test_client_submit();
     test_create_helpers();
+    test_image_shrink();
+    test_texture_encoding();
+    test_deferred_ops();
     test_size_footprints();
     test_tile_sharing();
     test_confirm_answer();
@@ -7382,6 +7543,7 @@ int main(void) {
     test_give_selected();
     test_delete_commands();
     test_toasts();
+    test_toast_next_change();
     test_toast_switch();
     test_question_card();
     test_menu();

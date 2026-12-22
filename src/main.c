@@ -47,6 +47,8 @@
 #include "session.h"
 #include "settings.h"
 #include "vk_renderer.h"
+#include "ops.h"
+#include "texenc.h"
 #include "wall_ui.h"
 #include "level_ui.h"
 #include "init_ui.h"
@@ -324,6 +326,14 @@ static void init_settings(void) {
     settings_init(path);
 }
 
+/* On an encoder thread (texenc.h): wakes the main loop. */
+static void push_encode_event(void) {
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = gh->encodeEvent;
+    SDL_PushEvent(&e);
+}
+
 static void update_window_size(void) {
     SDL_GetWindowSize(gh->window, &gh->winW, &gh->winH);
     float density = SDL_GetWindowPixelDensity(gh->window);
@@ -377,6 +387,8 @@ int main(int argc, char **argv) {
     init_settings();
     hotbar_load();
     gfx_init(&app, resdir);
+    app.encodeEvent = SDL_RegisterEvents(1);
+    texenc_init(push_encode_event);
     save_init();
     session_init();
     if (nscript == 0 || start_screen) start_ui_open(); /* scripts start on the map unless they ask for it */
@@ -387,7 +399,8 @@ int main(int argc, char **argv) {
     int script_pos = 0, script_wait = 1;
 
     /* Frames are only drawn when something may have changed: after input, while the
-     * camera scrolls, while a script runs, while a HUD bar moves and when the console caret blinks.
+     * camera scrolls, while a script runs, while a HUD bar moves or a pop-up message fades and when
+     * the console caret blinks.
      * Otherwise the loop sleeps until the next event. */
     bool redraw = true, animating = false;
     while (app.running) {
@@ -400,8 +413,11 @@ int main(int argc, char **argv) {
             Sint32 timeout = app.console.active ? (Sint32)(500 - SDL_GetTicks() % 500) + 1 : 1000;
             int pending = session_tick(); /* presence waiting for its send slot */
             if (pending >= 0 && pending + 1 < timeout) timeout = pending + 1;
+            Uint64 redraw_at = gfx_redraw_at(), t = SDL_GetTicks(); /* a pop-up message starts to fade */
+            if (redraw_at && redraw_at < t + (Uint64)timeout) timeout = redraw_at > t ? (Sint32)(redraw_at - t) : 0;
             have_event = SDL_WaitEventTimeout(&e, timeout);
             if (!have_event && app.console.active) redraw = true;
+            if (redraw_at && SDL_GetTicks() >= redraw_at) redraw = true;
             /* don't replay the idle time as camera ticks */
             last = SDL_GetTicks();
             tick_acc = 0;
@@ -423,6 +439,9 @@ int main(int argc, char **argv) {
                 /* while a script runs, ignore the real mouse so it cannot interfere */
             } else if (e.type == app.netEvent) {
                 session_poll();
+            } else if (e.type == app.encodeEvent) {
+                texenc_collect();
+                ops_flush_deferred();
             } else if (e.type == app.dialogEvent) {
                 gfx_handle_file_result((const char *)e.user.data1);
                 SDL_free(e.user.data1);
@@ -474,6 +493,8 @@ int main(int argc, char **argv) {
         session_tick();
     }
 
+    ops_drop_deferred();
+    texenc_shutdown();
     session_shutdown(); /* tells the players, removes the router mapping */
     SDL_StopTextInput(app.window);
     gfx_shutdown();

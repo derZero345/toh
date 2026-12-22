@@ -255,12 +255,16 @@ in your color (the GM is gold), and where you plan to move: the dashed way and t
 | `:b <file.png>` | Only in the console: use that file as the background |
 | `:g` | Switch between flat and pointy hexagons (unstable) |
 
+While you host, a big picture takes a few seconds to prepare ("Preparing the background for the players..."). You can
+go on meanwhile; it then appears for everyone at once. New character and wall pictures wait the same way, but only
+briefly.
+
 ## 9. Walls and levels
 
 ### Walls
 
 Paint them with the Walls tool (Alt + W, section 7). The picture you last gave `:w` or **Change picture…** is the
-one it paints with; it isn't saved.
+one it paints with; it isn't saved. Pictures over 1024×1024 pixels are shrunk to fit.
 
 **One wall:** right click it with the Delete tool (Alt + D, section 7), or right click it with the Drag tool and
 choose **Delete the wall…**; both ask "Delete the wall on [3|4]?" (the menu entry is greyed out without a wall: "No
@@ -360,6 +364,8 @@ places it there, see section 18), and clicks on the toolbox still choose tools.
 Your new character has full HP and stamina and no owner; give it away with the character sheet's **Owner** (or
 `:c owner`), put it into a party with its **Party** (or `:c party`). A player's character made this way comes to you
 as a yes/no question (see section 15).
+
+Character pictures over 1024×1024 pixels are shrunk to fit (players' to 512×512).
 
 **Or type:** `:c [stats]` with no character selected creates one, then opens a file dialog for its image (PNG). It
 is placed on:
@@ -1059,6 +1065,9 @@ keeps remembering the theme you chose (Settings dialog or `:t`) for the next sta
 Paths may contain spaces, with or without quotes around them; `~/` means your home folder. The window's close
 button doesn't quit, as in the Java version: the log says "Type :q to quit". Only `:q` and `:q!` end the game (Ctrl + C in the terminal that
 started it, logging out or shutting down still end it).
+
+New pictures are prepared for saving in the background. Saving right after adding a big one can still take a few
+seconds, until it is ready.
 
 ## 17. Display and settings
 

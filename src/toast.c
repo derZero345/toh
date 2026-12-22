@@ -50,3 +50,14 @@ float toast_alpha(int i, uint64_t now) {
 }
 
 void toast_clear(void) { count = 0; }
+
+int toast_next_change(uint64_t now) {
+    int next = -1;
+    for (int i = 0; i < count; i++) {
+        if (expired(i, now)) continue;
+        uint64_t fade = toasts[i].at + TOAST_MS - TOAST_FADE_MS;
+        int left = fade > now ? (int)(fade - now) : 0;
+        if (next < 0 || left < next) next = left;
+    }
+    return next;
+}

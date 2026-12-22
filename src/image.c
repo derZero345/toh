@@ -103,12 +103,27 @@ Image image_scale_to_fit(const Image *src, int max) {
         int y0 = (int)((long long)y * src->h / h), y1 = (int)((long long)(y + 1) * src->h / h);
         for (int x = 0; x < w; x++) {
             int x0 = (int)((long long)x * src->w / w), x1 = (int)((long long)(x + 1) * src->w / w);
-            unsigned sum[4] = { 0 }, n = 0;
+            unsigned sum[4] = { 0 }, plain[3] = { 0 }, n = 0; /* sum: colours weighted by their alpha */
             for (int sy = y0; sy < y1; sy++)
-                for (int sx = x0; sx < x1; sx++, n++)
-                    for (int c = 0; c < 4; c++) sum[c] += src->px[((size_t)sy * src->w + sx) * 4 + c];
-            for (int c = 0; c < 4; c++) out.px[((size_t)y * w + x) * 4 + c] = (uint8_t)(sum[c] / n);
+                for (int sx = x0; sx < x1; sx++, n++) {
+                    const uint8_t *p = src->px + ((size_t)sy * src->w + sx) * 4;
+                    for (int c = 0; c < 3; c++) {
+                        sum[c] += (unsigned)p[c] * p[3];
+                        plain[c] += p[c];
+                    }
+                    sum[3] += p[3];
+                }
+            uint8_t *o = out.px + ((size_t)y * w + x) * 4;
+            for (int c = 0; c < 3; c++) o[c] = (uint8_t)(sum[3] ? sum[c] / sum[3] : plain[c] / n);
+            o[3] = (uint8_t)(sum[3] / n);
         }
     }
     return out;
+}
+
+void image_shrink(Image *img, int max) {
+    if (img->w <= max && img->h <= max) return;
+    Image small = image_scale_to_fit(img, max);
+    image_free(img);
+    *img = small;
 }

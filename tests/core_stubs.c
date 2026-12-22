@@ -22,13 +22,13 @@ void console_log(const char *fmt, ...) {
 }
 
 /* Reference counts per texture pointer, so tests can check that nothing leaks or is released twice. */
-static struct { Texture *t; int refs; } stub_tex[16];
+static struct { Texture *t; int refs; } stub_tex[32];
 int stub_bad_releases;
 
 static int *stub_ref_slot(Texture *t) {
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < 32; i++)
         if (stub_tex[i].t == t) return &stub_tex[i].refs;
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < 32; i++)
         if (!stub_tex[i].t) {
             stub_tex[i].t = t;
             return &stub_tex[i].refs;
@@ -50,6 +50,33 @@ void vkr_texture_retain(Texture *t) {
 const uint8_t *stub_tex_pixels;
 int stub_tex_w, stub_tex_h;
 const uint8_t *vkr_texture_pixels(const Texture *t) { return t ? stub_tex_pixels : NULL; }
+uint8_t *vkr_texture_take_pixels(Texture *t) {
+    (void)t;
+    return NULL; /* the tests own stub_tex_pixels */
+}
+/* The WebP copies of textures (texenc.c). */
+static struct { Texture *t; uint8_t *p; size_t len; int kind, w, h; } stub_blobs[8];
+int stub_blob_sets;
+void vkr_texture_set_blob(Texture *t, uint8_t *blob, size_t len, int kind, int w, int h) {
+    int i = stub_blob_sets++ % 8;
+    free(stub_blobs[i].p);
+    stub_blobs[i].t = t, stub_blobs[i].p = blob, stub_blobs[i].len = len;
+    stub_blobs[i].kind = kind, stub_blobs[i].w = w, stub_blobs[i].h = h;
+}
+const uint8_t *vkr_texture_blob(const Texture *t, size_t *len, int *kind, int *w, int *h) {
+    for (int i = 0; i < 8; i++)
+        if (t && stub_blobs[i].t == t) {
+            *len = stub_blobs[i].len, *kind = stub_blobs[i].kind, *w = stub_blobs[i].w, *h = stub_blobs[i].h;
+            return stub_blobs[i].p;
+        }
+    return NULL;
+}
+void stub_blobs_clear(void) {
+    for (int i = 0; i < 8; i++) {
+        free(stub_blobs[i].p);
+        stub_blobs[i].t = NULL, stub_blobs[i].p = NULL;
+    }
+}
 int vkr_texture_width(const Texture *t) { return t ? stub_tex_w : 0; }
 int vkr_texture_height(const Texture *t) { return t ? stub_tex_h : 0; }
 
@@ -128,7 +155,11 @@ bool session_request_character(const Image *pic, Hex tile, int size, int maxHeal
 int stub_pending;
 int session_pending_count(void) { return stub_pending; }
 const char *session_pending_name(int i) { return i < stub_pending ? "Mao" : ""; }
-void session_broadcast_op(const Op *op) { (void)op; }
+int stub_broadcasts;
+void session_broadcast_op(const Op *op) {
+    (void)op;
+    stub_broadcasts++;
+}
 typedef struct { float x, y, w, h; Color c; } StubFill;
 /* Drawing: the HUD draws through these; the tests check layout and input only. Text is 0.5 em per byte. */
 void dr_set_alpha(float a) { (void)a; }

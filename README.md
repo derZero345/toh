@@ -149,7 +149,8 @@ the Settings dialog or with `:t`); not the console, selections, clipboard or mea
 
 The format (`src/savefmt.h`, version 13; files from older versions still load) is binary and compact: the game state is packed with varints and zstd-compressed, and
 every image is stored once as WebP (lossless for characters and walls, quality 90 for the background; images over
-16383 px are scaled down). Saves are written to `file.tmp` first and then renamed, and a load only replaces the
+16383 px are scaled down; character and wall pictures are shrunk to 1024 px when they are added). New images are
+encoded on background threads (`src/texenc.c`); a save waits only for the ones that aren't ready. Saves are written to `file.tmp` first and then renamed, and a load only replaces the
 table once the whole file has been checked.
 
 Every file ends with a keyed BLAKE2b tag, so damaged or edited files are rejected ("Save file is damaged or was
@@ -170,6 +171,7 @@ sizes, counts and references are checked against fixed limits before use.
 | `src/session.c` | – (new) `:host` / `:join` and the other session commands; host and client message handling |
 | `src/presence.c` | – (new) what each person points at: collected from the local state, drawn for the others |
 | `src/portmap.c` | – (new) router port mapping (UPnP / NAT-PMP) and the addresses in the join code |
+| `src/texenc.c` | – (new) encodes new pictures as WebP on background threads |
 | `src/wire.h` | – (new) varint / string reader and writer shared by the save format and `netmsg.c` |
 | `src/input.c` | `main/IOHandler` – mouse and keyboard |
 | `src/console.c` | `main/Consol`, `ConsolPanel`, `CommandCompleter` |

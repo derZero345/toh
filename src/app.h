@@ -447,6 +447,7 @@ typedef struct App {
     char resourceDir[512];
     const char *autoFile; /* test hook: skip file dialogs */
     Uint32 dialogEvent;
+    Uint32 encodeEvent; /* pushed when a picture is encoded: call texenc_collect, ops_flush_deferred */
     Uint32 netEvent; /* pushed by the network threads: call session_poll */
 
     /* GraphicsHandler */
@@ -544,7 +545,8 @@ extern App *gh;
 /* graphics.c */
 bool gfx_init(App *app, const char *resource_dir);
 void gfx_shutdown(void);
-bool gfx_draw_frame(const char *screenshot_path); /* true while a HUD bar moves or the theme fades */
+bool gfx_draw_frame(const char *screenshot_path); /* true while something animates: draw the next frame at once */
+Uint64 gfx_redraw_at(void); /* otherwise: when (SDL_GetTicks) to draw again without any input, 0 = no need */
 bool gfx_bars_moving(void);
 bool gfx_change_theme(const char *name); /* false (and a log line) if there is no such theme */
 void gfx_change_ui_scale(int delta);     /* Ctrl + / Ctrl -: +1 / -1 step, remembered in the settings file */

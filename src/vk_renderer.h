@@ -47,6 +47,8 @@ const uint8_t *vkr_texture_pixels(const Texture *t); /* NULL when not kept */
 /* Takes ownership of blob (malloc'd); kind, w and h describe the encoded image. */
 void vkr_texture_set_blob(Texture *t, uint8_t *blob, size_t len, int kind, int w, int h);
 const uint8_t *vkr_texture_blob(const Texture *t, size_t *len, int *kind, int *w, int *h); /* NULL if none */
+/* The kept pixels (free()), which the texture then no longer has. */
+uint8_t *vkr_texture_take_pixels(Texture *t);
 /* Unique serial number; never reused within a run. */
 uint64_t vkr_texture_id(const Texture *t);
 

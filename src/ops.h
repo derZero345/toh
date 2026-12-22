@@ -150,4 +150,12 @@ void        ops_apply(Op *op); /* op must have passed ops_check */
 OpResult    ops_submit(Op *op);
 const char *ops_result_text(OpResult r);
 
+/* While hosting, an op with a picture that is still being encoded (texenc.h) waits: ops_submit returns OPR_OK and
+ * the op is submitted for everyone, the host included, once the picture is ready. Waiting icon and background
+ * changes keep their order. */
+int  ops_deferred(void);        /* how many are waiting */
+void ops_flush_deferred(void);  /* submits the ones that are ready (after texenc_collect) */
+void ops_finish_deferred(void); /* waits for their pictures and submits them all */
+void ops_drop_deferred(void);   /* forgets them: another table replaces this one */
+
 #endif

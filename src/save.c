@@ -7,6 +7,8 @@
 #include "conditions.h"
 #include "phases.h"
 #include "session.h"
+#include "ops.h"
+#include "texenc.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -191,6 +193,7 @@ void save_init(void) { remember_fingerprint(); }
 
 bool save_is_modified(void) {
     uint8_t fp[SAVEFMT_TAG_SIZE];
+    if (ops_deferred() > 0) return true; /* changes that still wait for their pictures */
     if (!have_fp || !current_fingerprint(fp)) return true;
     return memcmp(fp, saved_fp, sizeof(fp)) != 0;
 }
@@ -272,6 +275,7 @@ static void save_to(const char *path_in) {
         return;
     }
 
+    ops_finish_deferred(); /* the save holds everything done so far */
     uint8_t *file = NULL;
     size_t len = 0;
     SaveError err = save_encode_table(&file, &len);
@@ -290,6 +294,8 @@ static void save_to(const char *path_in) {
 }
 
 int save_encode_table(uint8_t **out, size_t *out_len) {
+    texenc_finish(gh->backgroundImage); /* what the background threads haven't finished yet */
+    for (int i = 0; i < gh->entities.count; i++) texenc_finish(gh->entities.items[i]->image);
     Gathered g;
     gather(&g);
     SaveBlob *blobs = calloc(g.d.nimages ? g.d.nimages : 1, sizeof(*blobs));
@@ -313,6 +319,7 @@ int save_encode_table(uint8_t **out, size_t *out_len) {
 /* ---- loading ------------------------------------------------------------------------------------ */
 
 static void clear_table(void) {
+    ops_drop_deferred();
     entities_delete_type(2); /* all entities; also removes them from the initiative */
     game_clear_initiative();
     da_clear(&gh->waypoints);

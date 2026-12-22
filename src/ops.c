@@ -10,6 +10,7 @@
 #include "recover.h"
 #include "savefmt.h"
 #include "session.h"
+#include "texenc.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -684,6 +685,94 @@ void ops_apply(Op *op) {
     }
 }
 
+/* ---- ops waiting for their pictures (hosting) ---- */
+
+static DA(Op) deferred; /* oldest first; with their own lists and texture references */
+static bool flushing;
+
+int ops_deferred(void) { return deferred.count; }
+
+/* Starts encoding op's pictures; true while one isn't ready. */
+static bool encode_pictures(const Op *op) {
+    texenc_start(op->image, op->type == OP_SET_BACKGROUND ? SAVE_IMG_LOSSY : SAVE_IMG_LOSSLESS);
+    bool busy = op->image && texenc_busy(op->image);
+    for (int i = 0; i < op->specs.count; i++) {
+        texenc_start(op->specs.items[i].image, SAVE_IMG_LOSSLESS);
+        busy = busy || texenc_busy(op->specs.items[i].image);
+    }
+    return busy;
+}
+
+static bool pictures_busy(const Op *op) {
+    if (op->image && texenc_busy(op->image)) return true;
+    for (int i = 0; i < op->specs.count; i++)
+        if (texenc_busy(op->specs.items[i].image)) return true;
+    return false;
+}
+
+/* Must op wait? Only the host's do: players get a picture's WebP data before the op that uses it. */
+static bool must_wait(const Op *op) {
+    if (flushing) return false;
+    bool busy = encode_pictures(op);
+    if (busy && session_is_host()) return true;
+    return deferred.count > 0 && (op->type == OP_SET_ICON || op->type == OP_SET_BACKGROUND);
+}
+
+/* Keeps op for later; its lists move to the kept one. */
+static void defer(Op *op) {
+    Op d = *op;
+    memset(&op->ids, 0, sizeof(op->ids));
+    memset(&op->tiles, 0, sizeof(op->tiles));
+    memset(&op->values, 0, sizeof(op->values));
+    memset(&op->specs, 0, sizeof(op->specs));
+    vkr_texture_retain(d.image);
+    for (int i = 0; i < d.specs.count; i++) vkr_texture_retain(d.specs.items[i].image);
+    da_push(&deferred, d);
+    if (d.type == OP_SET_BACKGROUND && d.image) console_log("Preparing the background for the players...");
+}
+
+static void deferred_free(Op *op) {
+    vkr_texture_release(op->image);
+    for (int i = 0; i < op->specs.count; i++) vkr_texture_release(op->specs.items[i].image);
+    op_free(op);
+}
+
+void ops_flush_deferred(void) {
+    if (session_is_client()) { /* joined another table meanwhile */
+        ops_drop_deferred();
+        return;
+    }
+    bool kept = false; /* an icon or background change still waits: later ones must not overtake it */
+    for (int i = 0; i < deferred.count;) {
+        Op op = deferred.items[i];
+        bool ordered = op.type == OP_SET_ICON || op.type == OP_SET_BACKGROUND;
+        if (pictures_busy(&op) || (ordered && kept)) {
+            kept = kept || ordered;
+            i++;
+            continue;
+        }
+        da_remove_at(&deferred, i);
+        flushing = true;
+        ops_submit(&op); /* checked again: the table may have changed */
+        flushing = false;
+        deferred_free(&op);
+    }
+}
+
+void ops_finish_deferred(void) {
+    for (int i = 0; i < deferred.count; i++) {
+        const Op *op = &deferred.items[i];
+        texenc_finish(op->image);
+        for (int k = 0; k < op->specs.count; k++) texenc_finish(op->specs.items[k].image);
+    }
+    ops_flush_deferred();
+}
+
+void ops_drop_deferred(void) {
+    for (int i = 0; i < deferred.count; i++) deferred_free(&deferred.items[i]);
+    da_free(&deferred);
+}
+
 OpResult ops_submit(Op *op) {
     OpAuthor me = ops_local_author();
     OpResult r = ops_check(op, &me);
@@ -696,6 +785,10 @@ OpResult ops_submit(Op *op) {
     }
     if (session_is_client()) {
         session_send_op(op); /* applied when the host broadcasts it */
+        return OPR_OK;
+    }
+    if (must_wait(op)) {
+        defer(op);
         return OPR_OK;
     }
     ops_apply(op);

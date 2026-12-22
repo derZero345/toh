@@ -14,6 +14,7 @@
 int  level_at(Hex h);
 void level_set(Hex h, int level); /* clamped to LEVEL_MIN..LEVEL_MAX; level 0 removes h from the list */
 void levels_clear(void);
+unsigned levels_revision(void);   /* changes whenever a level does: drawings made from the levels are then outdated */
 int  levels_count(void);          /* tiles not on level 0 */
 
 /* The tile across edge `edge` (0..5) of h, the edge from hex_corners' corner `edge` to corner `edge` + 1. Works in

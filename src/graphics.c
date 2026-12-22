@@ -22,6 +22,8 @@
 #include "netmsg.h"
 #include "session.h"
 #include "textwrap.h"
+#include "texenc.h"
+#include "savefmt.h"
 #include "top_labels.h"
 #include "dice_ui.h"
 #include "wall_tool.h"
@@ -44,7 +46,7 @@ static const Color LEVEL_LINE = { 0xC8, 0x87, 0x3A, 255 };  /* contour lines: oc
 static const Color LEVEL_BOX = { 0x1E, 0x1E, 0x1E, 220 };   /* behind an area's level number */
 
 /* recorded grid / debug-overlay vertices, see draw_grid_lines */
-static DrCache grid_cache, debug_cache;
+static DrCache grid_cache, debug_cache, level_cache;
 
 /* The log's wrapped lines, newest first: entry k is the k-th line from the bottom. */
 typedef struct {
@@ -141,6 +143,7 @@ bool gfx_init(App *app, const char *resource_dir) {
 void gfx_shutdown(void) {
     dr_cache_free(&grid_cache);
     dr_cache_free(&debug_cache);
+    dr_cache_free(&level_cache);
     da_free(&log_lines);
     for (int i = 0; i < gh->entities.count; i++) entity_free(gh->entities.items[i]);
     for (int i = 0; i < gh->clipboard.count; i++) entity_free(gh->clipboard.items[i]);
@@ -422,6 +425,7 @@ void gfx_handle_file_result(const char *path) {
     case ACTION_SPAWN_CHARACTERS: {
         Image cut = image_cut_circle(&img);
         image_free(&img);
+        image_shrink(&cut, TOKEN_IMAGE_MAX);
         if (session_is_client()) { /* players ask the GM */
             Image small = image_scale_to_fit(&cut, NET_CREATE_MAX_DIM);
             image_free(&cut);
@@ -451,6 +455,7 @@ void gfx_handle_file_result(const char *path) {
     case ACTION_CREATE_PICTURE: { /* the creation steps' picture (charcreate.h) */
         Image cut = image_cut_circle(&img);
         image_free(&img);
+        image_shrink(&cut, TOKEN_IMAGE_MAX);
         Image small = { 0 };
         if (session_is_client()) small = image_scale_to_fit(&cut, NET_CREATE_MAX_DIM); /* for the request */
         Texture *t = texture_from_image(&cut);
@@ -461,6 +466,7 @@ void gfx_handle_file_result(const char *path) {
     case ACTION_WALLS: {
         Image cut = image_cut_hex(&img, gh->isFlat);
         image_free(&img);
+        image_shrink(&cut, TOKEN_IMAGE_MAX);
         Texture *t = texture_from_image(&cut);
         Op op = { .type = OP_SPAWN };
         for (int i = 0; i < a->tiles.count; i++)
@@ -474,7 +480,9 @@ void gfx_handle_file_result(const char *path) {
     case ACTION_WALL_PICTURE: {
         Image cut = image_cut_hex(&img, gh->isFlat);
         image_free(&img);
+        image_shrink(&cut, TOKEN_IMAGE_MAX);
         Texture *t = texture_from_image(&cut);
+        texenc_start(t, SAVE_IMG_LOSSLESS); /* ready when the walls are painted */
         wall_tool_set_brush(t);
         vkr_texture_release(t);
         console_log("Wall picture changed");
@@ -483,6 +491,7 @@ void gfx_handle_file_result(const char *path) {
     case ACTION_CHARACTER_ICON: {
         Image cut = image_cut_circle(&img);
         image_free(&img);
+        image_shrink(&cut, TOKEN_IMAGE_MAX);
         Texture *t = texture_from_image(&cut);
         Op op = { .type = OP_SET_ICON, .image = t };
         for (int i = 0; i < a->ids.count; i++) {
@@ -880,12 +889,8 @@ static void draw_dodge_marks(void) {
 
 /* ---- levels (levels.h) ---- */
 
-/* The height tint (when on) and the contour lines over every visible tile, under the characters. Nothing while the
- * table has no levels and the Level tool isn't painting. */
-static void draw_levels(void) {
-    if (levels_count() == 0 && !level_tool_active()) return;
-    int r0, r1, c0, c1;
-    grid_visible_range(&r0, &r1, &c0, &c1);
+/* The height tint (when on) and the contour lines over rows r0..r1 and columns c0..c1. */
+static void draw_level_tiles(int r0, int r1, int c0, int c1) {
     if (gh->levelTint)
         for (int r = r0; r <= r1; r++)
             for (int c = c0; c <= c1; c++) {
@@ -905,6 +910,42 @@ static void draw_levels(void) {
                 dr_line((float)lines[i].a.x, (float)lines[i].a.y, (float)lines[i].b.x, (float)lines[i].b.y, th,
                         LEVEL_LINE);
         }
+}
+
+/* Everything the drawn levels depend on, apart from the grid's position: panning moves them as they are until other
+ * tiles come into view. */
+typedef struct {
+    int hexSize, r0, r1, c0, c1;
+    unsigned revision;
+    bool isFlat, tint;
+} LevelKey;
+
+static LevelKey level_key;
+
+/* The levels on every visible tile, under the characters. Nothing while the table has no levels and the Level tool
+ * isn't painting. */
+static void draw_levels(void) {
+    if (levels_count() == 0 && !level_tool_active()) return;
+    LevelKey key;
+    memset(&key, 0, sizeof(key)); /* padding takes part in memcmp */
+    grid_visible_range(&key.r0, &key.r1, &key.c0, &key.c1);
+    if (level_tool_active()) { /* the stroke's preview changes with every tile */
+        draw_level_tiles(key.r0, key.r1, key.c0, key.c1);
+        return;
+    }
+    key.hexSize = gh->hexSize;
+    key.revision = levels_revision();
+    key.isFlat = gh->isFlat;
+    key.tint = gh->levelTint;
+    Vec2 origin = hex_center((Hex){ key.r0, key.c0 });
+    if (level_cache.valid && memcmp(&key, &level_key, sizeof(key)) == 0) {
+        dr_cache_draw(&level_cache, (float)origin.x, (float)origin.y);
+        return;
+    }
+    dr_cache_begin();
+    draw_level_tiles(key.r0, key.r1, key.c0, key.c1); /* also part of this frame */
+    dr_cache_end(&level_cache, (float)origin.x, (float)origin.y);
+    level_key = key;
 }
 
 /* The level of every area of tiles sharing one: while the GM has the Level tool, or with the levels view (L). */
@@ -1318,12 +1359,17 @@ static void draw_top_label(const char *text, int row, Color bg) {
 /* ":tm": a label while test mode is on, so nobody forgets it; below it the round's phase (phases.h) */
 /* ---- toasts (toast.h): the newest log lines above the HUD while the log is hidden -------------------------- */
 
-static bool toasts_shown; /* in the previous frame: keep redrawing so they fade */
+static bool toasts_fading;     /* in the previous frame: keep redrawing */
+static Uint64 toast_redraw_at; /* SDL_GetTicks() when the next one starts to fade, 0 = none waits */
+
+Uint64 gfx_redraw_at(void) { return toast_redraw_at; }
 
 static void draw_toasts(void) {
     Uint64 now = SDL_GetTicks();
     int n = console_log_visible() ? 0 : toast_visible(now);
-    toasts_shown = n > 0;
+    int next = n > 0 ? toast_next_change(now) : -1;
+    toasts_fading = next == 0;
+    toast_redraw_at = next > 0 ? now + (Uint64)next : 0;
     if (n == 0) return;
     float s = gh->console.fontSize > 0 ? (float)gh->console.fontSize / 16.0f : 1;
     float fs = HUD_THEME.font * s, pad = HUD_THEME.tipPad * s, gap = 6 * s, lh = fs * HUD_LINE_HEIGHT;
@@ -1416,5 +1462,5 @@ bool gfx_draw_frame(const char *screenshot_path) {
     draw_panels();
 
     dr_end_and_render(t->primary, screenshot_path);
-    return bars_moving || theme_fading || radial_moving || toasts_shown;
+    return bars_moving || theme_fading || radial_moving || toasts_fading;
 }
