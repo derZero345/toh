@@ -8,6 +8,10 @@
 #               need a manually forwarded port.
 
 CC      ?= cc
+# Compile on all cores unless -j is given (not with "clean": "make clean all" must run in order).
+ifeq ($(filter clean,$(MAKECMDGOALS))$(filter -j% --jobs%,$(MAKEFLAGS)),)
+MAKEFLAGS += -j$(shell nproc 2>/dev/null || echo 2)
+endif
 SAVE_PKGS := libwebp libzstd libsodium
 PKGS    := sdl3 vulkan freetype2 fontconfig $(SAVE_PKGS)
 # CFLAGS / LDFLAGS may be overridden, e.g. make CFLAGS="-O1 -g -fsanitize=address"
@@ -45,8 +49,15 @@ endif
 $(BIN): $(OBJ)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(TOH_LIBS)
 
-build/%.o: src/%.c $(wildcard src/*.h) | build
-	$(CC) $(TOH_CFLAGS) $(CFLAGS) -c -o $@ $<
+# -MMD writes the headers each file includes to build/*.d, so a changed header recompiles only the files using it.
+build/%.o: src/%.c Makefile | build
+	$(CC) $(TOH_CFLAGS) $(CFLAGS) -MMD -MP -c -o $@ $<
+
+build/tests/%.o: tests/%.c Makefile | build
+	@mkdir -p build/tests
+	$(CC) $(TOH_CFLAGS) $(CFLAGS) -Isrc -MMD -MP -c -o $@ $<
+
+-include $(wildcard build/*.d build/tests/*.d)
 
 build/vk_renderer.o: $(SHADERS)
 
@@ -90,8 +101,9 @@ build/netmsg_test: tests/netmsg_test.c $(NETMSG_SRC) $(NETMSG_HDR) | build
 build/net_test: tests/net_test.c src/net.c src/net.h $(NETMSG_SRC) $(NETMSG_HDR) $(RELAY_SRC) $(RELAY_HDR) | build
 	$(CC) $(TEST_CFLAGS) $(CFLAGS) -Irelay -pthread -o $@ tests/net_test.c src/net.c $(NETMSG_SRC) $(RELAY_SRC) $(TEST_LIBS)
 
-build/core_test: tests/core_test.c tests/core_stubs.c $(CORE_SRC) $(wildcard src/*.h) | build
-	$(CC) $(TOH_CFLAGS) $(CFLAGS) -Isrc -o $@ tests/core_test.c tests/core_stubs.c $(CORE_SRC) $(CORE_LIBS)
+# the game's own object files, with tests/core_stubs.c in place of the rest
+build/core_test: build/tests/core_test.o build/tests/core_stubs.o $(patsubst src/%.c,build/%.o,$(CORE_SRC))
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^ $(CORE_LIBS) -pthread
 
 build/relay_test: tests/relay_test.c $(RELAY_SRC) $(RELAY_HDR) | build
 	$(CC) $(TEST_CFLAGS) $(CFLAGS) -Irelay -pthread -o $@ tests/relay_test.c $(RELAY_SRC)

@@ -902,7 +902,7 @@ the view on it. Your buttons:
 | Button | Same as |
 |---|---|
 | **Start round** / **Next** / **Resolve** / **Next round** (hover: what it does) | `:i next` |
-| **Add all** | `:i` |
+| **Add all** (characters, not walls) | `:i` |
 | **Add selected** (greyed out without a selection) | `:i add` |
 | **Remove selected** (greyed out when none of the selection is in the order) | `:i remove` |
 | **Markers** | `:i show` |
@@ -924,8 +924,8 @@ While initiative runs, players move their characters only with move actions on t
 
 | Command | Short | Action |
 |---|---|---|
-| `:i` | | Add every entity to the initiative order |
-| `:i add` | `:i a` | Add the selected entities |
+| `:i` | | Add every character to the initiative order (no walls) |
+| `:i add` | `:i a` | Add the selected characters and walls. A wall, e.g. a trap, shows as `Wall #3` |
 | `:i remove` | `:i r` | Remove the selected entities |
 | `:i next` | `:i n` | Next turn. The first `:i next` starts the round. In the declaration phase it ends the current character's declaring turn; in the resolution phase it resolves the current character (see **Rounds** below). |
 | `:i show` | `:i s` | Show / hide the turn markers |

@@ -786,7 +786,7 @@ static void cmd_help(Args *a) {
     } else if (!strcmp(arg, "gamemaster") || !strcmp(arg, ":gm")) {
         console_log(":gm or gamemaster # Toggle gamemaster mode (move without range limits)");
     } else if (!strcmp(arg, "init") || !strcmp(arg, ":i")) {
-        console_log(":i  or init # Add all entities to the initiative order");
+        console_log(":i  or init # Add all characters to the initiative order");
         console_log("  add | remove | clear | show | next");
         console_log("  A round: everyone declares in order (right click your character on its turn for its");
         console_log("  actions; next ends your turn), then the GM resolves them in order with next");

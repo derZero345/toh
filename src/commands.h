@@ -34,7 +34,7 @@ bool cmd_waypoint_set(const char *name, Hex tile);
 bool cmd_waypoint_delete(const char *name); /* tp waypoint delete; logs */
 
 /* ---- initiative (:i …; ops refuse what players may not do) ---- */
-void cmd_init_add_all(void);         /* :i: every entity not in the order yet, each with a fresh roll */
+void cmd_init_add_all(void);         /* :i: every character not in the order yet, each with a fresh roll; no walls */
 void cmd_init_add_selected(void);    /* :i add */
 void cmd_init_remove_selected(void); /* :i remove */
 void cmd_init_next(void);            /* :i next: names the current turn, so a crossing "next" can't skip one */

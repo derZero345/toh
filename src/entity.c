@@ -346,5 +346,5 @@ HpBar hp_bar_layout(int hp, int max, float frame_x, float frame_w) {
 
 void entity_display_name(const Entity *e, char *out, size_t cap) {
     if (e->name[0]) snprintf(out, cap, "%s", e->name);
-    else snprintf(out, cap, "Character #%u", e->id);
+    else snprintf(out, cap, "%s #%u", e->type == ENTITY_CHARACTER ? "Character" : "Wall", e->id);
 }

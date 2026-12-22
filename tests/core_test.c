@@ -6148,14 +6148,22 @@ static void test_init_commands(void) {
     stub_client = false;
     Entity *a = add_character((Hex){ 0, 0 }, 3, "");
     Entity *b = add_character((Hex){ 0, 1 }, 3, "");
-    add_wall((Hex){ 3, 3 });
+    Entity *wall = add_wall((Hex){ 3, 3 });
     da_push(&gh->selectedEntities, a->id);
     cmd_init_add_selected();
     CHECK(gh->init.count == 1 && game_is_in_initiative(a));
     cmd_init_add_selected(); /* already in: nothing */
     CHECK(gh->init.count == 1);
-    cmd_init_add_all(); /* every entity, walls too, as :i */
-    CHECK(gh->init.count == 3 && game_is_in_initiative(b));
+    cmd_init_add_all(); /* every character, as :i; no walls */
+    CHECK(gh->init.count == 2 && game_is_in_initiative(b) && !game_is_in_initiative(wall));
+    da_push(&gh->selectedEntities, wall->id);
+    cmd_init_add_selected(); /* a wall only when it is selected, e.g. for a trap */
+    CHECK(gh->init.count == 3 && game_is_in_initiative(wall));
+    char name[CHAR_NAME_MAX + 16], want[32];
+    entity_display_name(wall, name, sizeof(name));
+    snprintf(want, sizeof(want), "Wall #%u", wall->id);
+    CHECK(!strcmp(name, want));
+    da_remove_at(&gh->selectedEntities, 1);
     CHECK(!gh->currentTurn);
     cmd_init_next(); /* starts the round */
     CHECK(gh->currentTurn == gh->init.items[0].entity);

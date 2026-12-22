@@ -107,7 +107,7 @@ typedef struct { Condition items[CONDITIONS_MAX]; int count; } ConditionList;
 typedef struct Entity {
     uint32_t id;                 /* unique while the program runs (entity_register), never 0 */
     char owner[PLAYER_NAME_MAX]; /* characters: player who controls it, "" = nobody (only the GM) */
-    char name[CHAR_NAME_MAX];    /* characters: "" = no name, shown as "Character #<id>" */
+    char name[CHAR_NAME_MAX];    /* characters: "" = no name, shown as "Character #<id>" (walls: "Wall #<id>") */
     char party[CHAR_NAME_MAX];   /* characters: party name, "" = none (parties: party.h) */
     EntityType type;
     Texture *image;
@@ -170,7 +170,7 @@ typedef struct {
     float critical_x;     /* -max/2, left of the frame */
 } HpBar;
 HpBar       hp_bar_layout(int hp, int max, float frame_x, float frame_w);
-/* The character's name, or "Character #<id>". */
+/* The character's name, or "Character #<id>"; a wall is "Wall #<id>". */
 void        entity_display_name(const Entity *e, char *out, size_t cap);
 /* Gives e the next id and appends it to gh->entities. Every entity on the table goes through this. */
 void    entity_register(Entity *e);

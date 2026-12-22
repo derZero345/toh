@@ -292,7 +292,13 @@ static void roll_initiative(Entity **entities, int n) {
     op_free(&op);
 }
 
-void cmd_init_add_all(void) { roll_initiative(gh->entities.items, gh->entities.count); }
+void cmd_init_add_all(void) {
+    EntityList chars = { 0 };
+    for (int i = 0; i < gh->entities.count; i++)
+        if (gh->entities.items[i]->type == ENTITY_CHARACTER) da_push(&chars, gh->entities.items[i]);
+    roll_initiative(chars.items, chars.count);
+    da_free(&chars);
+}
 
 void cmd_init_add_selected(void) {
     EntityList sel = { 0 };
